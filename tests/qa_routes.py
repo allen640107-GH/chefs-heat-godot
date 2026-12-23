@@ -47,6 +47,8 @@ ROUTES = [
  ("chicken_ok_tutorial",4,"tutorial",CHK,"S"), ("chicken_ok_battle",4,"battle",CHK,"S"),
  ("chicken_overcooked",4,"battle",[["heat2",18],["chicken_in",0],["",20],["turn",0],["",20],["heat4",4],["",2],["serve",0]],"A B 失敗"),
  ("chicken_nocrisp",4,"battle",[["heat2",18],["chicken_in",0],["",9],["turn",0],["",9],["serve",0]],"B 失敗"),
+ ("chicken_pale_cooked",4,"battle",[["heat2",18],["chicken_in",0],["",9],["turn",0],["",9],["serve",0]],"B"),
+ ("greens_near_miss",3,"battle",[["heat4",7],["oil",1],["garlic",0],["",3],["greens_in",0],ST,["stir",0],["",2.6],["serve",0]],"A"),
  ("chicken_hot_burnt",4,"battle",[["heat4",12],["chicken_in",0],["",6],["turn",0],["",5],["serve",0]],"失敗"),
  ("chicken_hot_raw_inside",4,"battle",[["heat4",12],["chicken_in",0],["",4],["serve",0]],"失敗"),
  ("chicken_low_soggy",4,"battle",[["heat1",20],["chicken_in",0],["",10],["turn",0],["",10],["serve",0]],"失敗"),
@@ -95,6 +97,14 @@ async def main():
             if "outraw" in name and not any("外焦內生" in x for x in (r.get("reasons") or [])): row["pass"] = False
             if row["grade"] == "S" and row["reasons"] != ["火候掌控完美，這道菜可以端上桌了！"]: row["pass"] = False
             if row["chef"] == "eating" and DISH[dish] != "steak": row["pass"] = False
+            img = st.get("result_img", ""); row["img"] = img
+            core = r.get("core")
+            if DISH[dish] == "chicken" and core is not None:
+                raw_imgs = ("plated_chicken_raw", "plated_chicken_outraw", "plated_chicken_soggyraw")
+                if (img in raw_imgs) != (core < 70): row["pass"] = False
+            if name == "chicken_pale_cooked" and img != "plated_chicken_pale": row["pass"] = False
+            if row["grade"] != "S" and any("火候掌控完美" in x for x in (r.get("reasons") or [])): row["pass"] = False
+            if name == "greens_near_miss" and (r.get("heat", 100) >= 90 or r.get("done_text") == "熟度剛好・翠綠"): row["pass"] = False
             if not row["pass"]: bad.append(name)
             results.append(row)
             print(json.dumps(row, ensure_ascii=False), flush=True)

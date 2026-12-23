@@ -115,7 +115,7 @@ func _ready() -> void:
 		tex[n] = load(IMG + n + ".png")
 	for n in ["icon_oil", "icon_egg", "icon_spatula", "icon_butter", "icon_garlic", "icon_greens", "icon_chicken", "icon_plate", "icon_flame", "icon_hat"]:
 		tex[n] = load(IMG + n + ".png")
-	for n in ["plated_chicken_burnt", "plated_chicken_raw", "plated_chicken_soggy", "plated_egg_burnt", "plated_egg_raw", "plated_greens_burnt", "plated_greens_raw", "plated_scramble_burnt", "plated_scramble_raw", "plated_steak_burnt", "plated_steak_outraw", "plated_steak_rare"]:
+	for n in ["plated_chicken_burnt", "plated_chicken_raw", "plated_chicken_soggy", "plated_chicken_pale", "plated_chicken_outraw", "plated_chicken_soggyraw", "plated_egg_burnt", "plated_egg_raw", "plated_greens_burnt", "plated_greens_raw", "plated_scramble_burnt", "plated_scramble_raw", "plated_steak_burnt", "plated_steak_outraw", "plated_steak_rare"]:
 		tex[n] = load(IMG + n + ".webp")
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_load_save()   # 先讀存檔，音訊初始化時才能套用上次的音樂／音效開關
@@ -285,6 +285,13 @@ func play_sfx(n: String, pitch := 1.0, vol_db := 0.0) -> void:
 	p.volume_db = vol_db
 	p.play()
 
+# 音訊資源只載入一次並保留參照，避免重複讀取
+var _streams := {}
+func _stream(path: String) -> AudioStream:
+	if not _streams.has(path):
+		_streams[path] = load(path)
+	return _streams[path]
+
 func play_voice(key: String) -> void:
 	var persona: String = save.get("persona", "toxic")
 	if persona == "mute":
@@ -296,12 +303,12 @@ func play_voice(key: String) -> void:
 	if not ResourceLoader.exists(path):
 		return
 	voice.stop()   # 新台詞打斷前一句，避免疊音
-	voice.stream = load(path)
+	voice.stream = _stream(path)
 	voice.volume_db = 1.5
 	voice.play()
 
 func _bgm_stream(track: String) -> AudioStreamOggVorbis:
-	var st: AudioStreamOggVorbis = load("res://assets/audio/%s.ogg" % track)
+	var st: AudioStreamOggVorbis = _stream("res://assets/audio/%s.ogg" % track)
 	st.loop = true
 	return st
 
@@ -371,7 +378,7 @@ func target_stopped(i: int) -> bool:
 func play_jingle(success: bool) -> void:
 	if jingle == null:
 		return
-	jingle.stream = load("res://assets/audio/%s.ogg" % ("bgm_result_success" if success else "bgm_result_fail"))
+	jingle.stream = _stream("res://assets/audio/%s.ogg" % ("bgm_result_success" if success else "bgm_result_fail"))
 	jingle.play()
 
 func _update_loops(dt: float) -> void:
@@ -1158,7 +1165,15 @@ func finish() -> void:
 	var names := ["失敗", "B", "A", "S"]
 	grade = names[mini(names.find(grade), cap)]
 	if reasons.is_empty():
-		reasons.append("火候掌控完美，這道菜可以端上桌了！")
+		if grade == "S":
+			reasons.append("火候掌控完美，這道菜可以端上桌了！")
+		else:
+			# 沒踩到任何扣分項、但差一點拿 S：給具體原因，評語與火候欄不能寫「完美」
+			var near := _near_miss(d)
+			reasons.append(near[1])
+			if d == "greens" and visual == "perfect" and near[0] != "":
+				done_text = near[0]
+			heat_score = minf(heat_score, 89.0)
 	result = {
 		"grade": grade, "doneness": doneness, "heat": heat_score, "look": look, "total": total,
 		"reasons": reasons, "done_text": done_text, "look_text": look_text, "visual": visual,
@@ -1203,6 +1218,21 @@ func finish() -> void:
 		chef_mood = "facepalm"
 	fx.result_t = 0.0
 	queue_redraw()
+
+func _near_miss(d: String) -> Array:
+	var over := false
+	var under := false
+	match d:
+		"egg": over = S.white > 1.15; under = S.white < 1.0
+		"steak": over = S.core > 62.0; under = S.core < 57.0
+		"scramble": over = S.set > 1.0; under = S.set < 1.0
+		"greens": over = S.green > 1.1; under = S.green < 1.0
+		"chicken": over = S.core > 86.0; under = S.core < 74.0
+	if over:
+		return ["熟度稍過", "多煮了幾秒，口感稍微老了一點，下次早一點起鍋。"]
+	if under:
+		return ["熟度稍嫩", "火候還差一點點，下次多等幾秒再起鍋。"]
+	return ["", "整體不錯，但火力控制還不夠穩，離滿分只差一步。"]
 
 func _fail_voice_key(d: String, reasons: Array) -> String:
 	var txt := " ".join(reasons)
@@ -2366,12 +2396,18 @@ func _result_image() -> Texture2D:
 			return tex["plated_steak_rare"]
 		return tex["steak_light_butter" if not "奶油蒜頭都沒下" in rs else "steak_light"]
 	if d == "chicken":
-		if "外焦內生" in rs or v == "burnt":
+		# 切面必須和熟度一致：只有內部真的沒熟（core < 70）才給帶粉紅的切面
+		var raw_inside := float(result.get("core", 100.0)) < 70.0
+		if "外焦內生" in rs:
+			return tex["plated_chicken_outraw"]
+		if v == "burnt":
 			return tex["plated_chicken_burnt"]
 		if "吸油" in rs:
-			return tex["plated_chicken_soggy"]
-		if v == "raw":
+			return tex["plated_chicken_soggyraw" if raw_inside else "plated_chicken_soggy"]
+		if raw_inside:
 			return tex["plated_chicken_raw"]
+		if v == "raw":
+			return tex["plated_chicken_pale"]   # 已熟透，只是外皮偏淡
 		return tex["chicken_light"]
 	if v == "raw":
 		return tex["plated_" + d + "_raw"]
@@ -2608,6 +2644,11 @@ func _state_dict() -> Dictionary:
 				out["s_" + k] = S[k]
 	if not result.is_empty():
 		out["result"] = result
+		var shown := _result_image()
+		for k in tex.keys():
+			if tex[k] == shown:
+				out["result_img"] = k
+				break
 	var rects := {}
 	for k in ui.keys():
 		var r: Rect2 = ui[k]
