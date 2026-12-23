@@ -57,6 +57,22 @@ const KEY_MOOD := {
 }
 var idle_t := 0.0
 var anim := {"flip": 0.0, "shake": 0.0, "stir": 0.0, "drop": 0.0, "oil": 0.0}
+# 60 FPS 平滑動畫狀態（全部以 delta 連續插值）
+var fx := {
+	"flame": 0.0,          # 目前顯示的火焰強度（切換火力時平滑過渡）
+	"knob": 0.0,           # 瓦斯旋鈕角度（以火力為單位，平滑旋轉）
+	"oil": 0.0,            # 倒油後油亮光澤漸進浮現 0→1
+	"chef_prev": "",       # 上一個表情（交叉淡出）
+	"chef_cur": "normal",
+	"chef_mix": 1.0,       # 表情切換進度
+	"speak": 0.0,          # 說話彈跳強度
+	"bubble_in": 1.0,      # 氣泡彈出進度
+	"bubble_key": "",
+	"press_id": "",
+	"press_t": 0.0,
+	"result_t": 0.0,
+	"land": 0.0,           # 翻面落地回彈
+}
 var result := {}
 var hint_text := ""
 
@@ -74,14 +90,20 @@ var console_msgs := []
 
 func _ready() -> void:
 	font = load(FONT_PATH)
-	for n in ["bg_kitchen_stove", "bg_serving_table"]:
+	for n in ["bg_kitchen_stove", "bg_serving_table", "bg_menu"]:
 		tex[n] = load(IMG + n + ".webp")
-	for n in ["pan_skillet", "pot_deep", "chef_normal", "chef_worried", "chef_thumbsup", "chef_laugh", "chef_fail", "chef_shocked", "chef_impatient", "chef_disgust", "chef_amazed"]:
+	for n in ["pan_skillet", "pot_deep", "chef_normal", "chef_worried", "chef_thumbsup", "chef_laugh", "chef_fail", "chef_shocked", "chef_impatient", "chef_disgust", "chef_amazed", "chef_eating", "chef_facepalm"]:
 		tex[n] = load(IMG + n + ".png")
 	for d in ["egg", "steak", "scramble", "greens", "chicken"]:
 		for k in range(4):
 			tex["%s_%d" % [d, k]] = load(IMG + "%s_%d.png" % [d, k])
 		tex["plated_" + d] = load(IMG + "plated_%s.png" % d)
+	for n in ["egg_light", "scramble_light", "greens_light", "chicken_light", "steak_light", "steak_butter"]:
+		tex[n] = load(IMG + n + ".png")
+	for n in ["icon_oil", "icon_egg", "icon_spatula", "icon_butter", "icon_garlic", "icon_greens", "icon_chicken", "icon_plate", "icon_flame", "icon_hat"]:
+		tex[n] = load(IMG + n + ".png")
+	for n in ["plated_chicken_burnt", "plated_chicken_raw", "plated_chicken_soggy", "plated_egg_burnt", "plated_egg_raw", "plated_greens_burnt", "plated_greens_raw", "plated_scramble_burnt", "plated_scramble_raw", "plated_steak_burnt", "plated_steak_outraw", "plated_steak_rare"]:
+		tex[n] = load(IMG + n + ".webp")
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_setup_audio()
 	_load_save()
@@ -289,10 +311,14 @@ func say(key: String, mood := "normal", cooldown := 6.0, force := false) -> void
 	last_variant[key] = pick
 	bubble_text = variants[pick]
 	bubble_t = 4.2
+	fx.bubble_in = 0.0
+	fx.speak = 1.0
 	play_voice(key if pick == 0 else "%s_%d" % [key, pick + 1])
 
-func chef_texture() -> Texture2D:
-	match chef_mood:
+func chef_texture_for(m: String) -> Texture2D:
+	match m:
+		"eating": return tex.chef_eating
+		"facepalm": return tex.chef_facepalm
 		"worried": return tex.chef_worried
 		"thumbsup": return tex.chef_thumbsup
 		"laugh": return tex.chef_laugh
@@ -302,6 +328,9 @@ func chef_texture() -> Texture2D:
 		"disgust": return tex.chef_disgust
 		"amazed": return tex.chef_amazed
 	return tex.chef_normal
+
+func chef_texture() -> Texture2D:
+	return chef_texture_for(chef_mood)
 
 # =====================================================================
 # 操作
@@ -374,6 +403,7 @@ func act(id: String) -> void:
 			S.side_time = 0.0
 			anim.flip = 1.0
 			anim.shake = 1.0
+			fx.land = 1.0
 			play_sfx("flip")
 			say("flipped", "thumbsup", 8.0)
 		"butter":
@@ -681,6 +711,7 @@ func _spawn_particles(dt: float) -> void:
 
 func _update_particles(dt: float) -> void:
 	for p in particles:
+		p["age"] = float(p.get("age", 0.0)) + dt
 		p.x += p.vx * dt
 		p.y += p.vy * dt
 		var decay := 0.55
@@ -956,6 +987,11 @@ func finish() -> void:
 			play_sfx("grade_fail")
 			var fk := _fail_voice_key(d, reasons)
 			say(fk, "fail", 0.0, true)
+	if grade in ["S", "A"]:
+		chef_mood = "eating"
+	elif grade == "失敗":
+		chef_mood = "facepalm"
+	fx.result_t = 0.0
 	queue_redraw()
 
 func _fail_voice_key(d: String, reasons: Array) -> String:
@@ -1053,7 +1089,51 @@ func _process(dt: float) -> void:
 		if bubble_t <= 0.0 and screen != "result":
 			chef_mood = "normal"
 	_update_loops(dt)
+	_update_fx(dt)
 	queue_redraw()
+
+func _ease_out_back(x: float) -> float:
+	var c1 := 1.70158
+	var c3 := c1 + 1.0
+	var u := x - 1.0
+	return 1.0 + c3 * u * u * u + c1 * u * u
+
+func _smooth(x: float) -> float:
+	x = clampf(x, 0.0, 1.0)
+	return x * x * (3.0 - 2.0 * x)
+
+func _update_fx(dt: float) -> void:
+	var heat_now := 0.0
+	if screen == "play" and not S.is_empty():
+		heat_now = float(S.heat)
+	# 火焰強度與旋鈕：指數平滑趨近，切換火力不跳格
+	var k := 1.0 - exp(-dt * 7.0)
+	fx.flame = lerpf(float(fx.flame), heat_now, k)
+	fx.knob = lerpf(float(fx.knob), heat_now, 1.0 - exp(-dt * 9.0))
+	var oil_target := 0.0
+	if screen == "play" and not S.is_empty() and S.get("oil", false):
+		oil_target = 1.0
+	if screen == "play" and not S.is_empty() and S.dish == "chicken":
+		oil_target = 1.0
+	fx.oil = move_toward(float(fx.oil), oil_target, dt * 0.9)
+	if screen != "play":
+		fx.oil = 0.0 if screen == "title" else fx.oil
+	# 表情切換
+	if chef_mood != fx.chef_cur:
+		fx.chef_prev = fx.chef_cur
+		fx.chef_cur = chef_mood
+		fx.chef_mix = 0.0
+	fx.chef_mix = minf(1.0, float(fx.chef_mix) + dt / 0.32)
+	# 說話彈跳：配音播放中維持
+	var talking: bool = voice != null and voice.playing
+	fx.speak = move_toward(float(fx.speak), 1.0 if talking else 0.0, dt * (6.0 if talking else 2.5))
+	fx.bubble_in = minf(1.0, float(fx.bubble_in) + dt / 0.38)
+	fx.press_t = float(fx.press_t) + dt
+	if screen == "result":
+		fx.result_t = float(fx.result_t) + dt
+	# 翻面落地回彈
+	if anim.flip <= 0.0 and fx.land > 0.0:
+		fx.land = maxf(0.0, float(fx.land) - dt * 3.0)
 
 func _input(event: InputEvent) -> void:
 	var pos := Vector2.ZERO
@@ -1071,6 +1151,8 @@ func _input(event: InputEvent) -> void:
 	var p: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * pos
 	for b in buttons:
 		if b.enabled and (b.rect as Rect2).has_point(p):
+			fx.press_id = b.id
+			fx.press_t = 0.0
 			_press(b.id)
 			get_viewport().set_input_as_handled()
 			return
@@ -1191,20 +1273,60 @@ func _draw() -> void:
 		"play": _draw_play()
 		"result": _draw_result()
 
+const BTN_ICONS := {
+	"oil": "icon_oil", "egg_in": "icon_egg", "scramble_in": "icon_egg", "flip": "icon_spatula", "stir": "icon_spatula",
+	"turn": "icon_spatula", "butter": "icon_butter", "garlic": "icon_garlic", "greens_in": "icon_greens",
+	"chicken_in": "icon_chicken", "serve": "icon_plate", "retry": "icon_flame", "next": "icon_plate",
+}
+
+func _press_scale(id: String) -> float:
+	if fx.press_id != id:
+		return 1.0
+	var t: float = fx.press_t
+	if t > 0.45:
+		return 1.0
+	if t < 0.08:
+		return lerpf(1.0, 0.92, t / 0.08)
+	var u := (t - 0.08) / 0.37
+	return lerpf(0.92, 1.0, _ease_out_back(u))
+
 func _btn(id: String, rect: Rect2, label: String, col: Color, fs: int, enabled := true, sub := "") -> void:
+	buttons.append({"rect": rect, "id": id, "enabled": enabled})
+	ui["btn_" + id] = rect
+	var ps := _press_scale(id)
+	var pushed := ps < 0.999
+	if pushed:
+		draw_set_transform(rect.get_center(), 0.0, Vector2(ps, ps))
+		rect = Rect2(-rect.size * 0.5, rect.size)
 	var c := col if enabled else col.darkened(0.55)
 	rr(Rect2(rect.position + Vector2(0, 5), rect.size), Color(0, 0, 0, 0.35), rect.size.y * 0.32)
 	rr(rect, c, rect.size.y * 0.32, Color(1, 1, 1, 0.55), 3)
 	var gloss := Rect2(rect.position + Vector2(rect.size.x * 0.06, rect.size.y * 0.08), Vector2(rect.size.x * 0.88, rect.size.y * 0.36))
 	rr(gloss, Color(1, 1, 1, 0.18 if enabled else 0.06), gloss.size.y * 0.5)
 	var tc := Color.WHITE if enabled else Color(1, 1, 1, 0.6)
+	var icon_name: String = BTN_ICONS.get(id, "")
+	var text_rect := rect
+	if icon_name != "":
+		var ifs := fs
+		var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, ifs).x
+		var isz := rect.size.y * 0.50
+		var gapx := rect.size.y * 0.12
+		var padx := 16.0
+		while ifs > 20 and isz + gapx + tw + padx > rect.size.x:
+			ifs -= 1
+			tw = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, ifs).x
+		if isz + gapx + tw + padx <= rect.size.x:
+			fs = ifs
+			var gx := rect.position.x + (rect.size.x - (isz + gapx + tw)) * 0.5
+			draw_texture_rect(tex[icon_name], Rect2(gx, rect.position.y + (rect.size.y - isz) * 0.5, isz, isz), false, Color(1, 1, 1, 1.0 if enabled else 0.5))
+			text_rect = Rect2(gx + isz + gapx, rect.position.y, tw + 4, rect.size.y)
 	if sub == "":
-		txt_center(label, rect, fs, tc, 6)
+		txt_center(label, text_rect, fs, tc, 6)
 	else:
-		txt_center(label, Rect2(rect.position, Vector2(rect.size.x, rect.size.y * 0.62)), fs, tc, 6)
-		txt_center(sub, Rect2(rect.position + Vector2(0, rect.size.y * 0.55), Vector2(rect.size.x, rect.size.y * 0.42)), int(fs * 0.62), Color(1, 1, 0.85), 4)
-	buttons.append({"rect": rect, "id": id, "enabled": enabled})
-	ui["btn_" + id] = rect
+		txt_center(label, Rect2(text_rect.position, Vector2(text_rect.size.x, text_rect.size.y * 0.62)), fs, tc, 6)
+		txt_center(sub, Rect2(text_rect.position + Vector2(0, text_rect.size.y * 0.55), Vector2(text_rect.size.x, text_rect.size.y * 0.42)), int(fs * 0.62), Color(1, 1, 0.85), 4)
+	if pushed:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _top_controls(x_right: float, y: float, h: float, fs: int) -> void:
 	# 由右至左：靜音、音量、大廚個性
@@ -1229,8 +1351,8 @@ func _draw_sound_icons() -> void:
 	pass
 
 func _draw_title() -> void:
-	draw_bg("bg_kitchen_stove")
-	draw_rect(Rect2(Vector2.ZERO, VS), Color(0.05, 0.02, 0.0, 0.38))
+	draw_bg("bg_menu")
+	draw_rect(Rect2(Vector2.ZERO, VS), Color(0.05, 0.02, 0.0, 0.30))
 	var W := VS.x
 	var H := VS.y
 	var port := layout_kind == "port"
@@ -1469,6 +1591,17 @@ func _draw_bottom(acts: Array, bottom_h: float, btn_h: float) -> void:
 			x += bw + gap
 
 func _heat_btn(h: int, r: Rect2, fs: int) -> void:
+	buttons.append({"rect": r, "id": "heat%d" % h, "enabled": true})
+	ui["btn_heat%d" % h] = r
+	var ps := _press_scale("heat%d" % h)
+	if ps < 0.999:
+		draw_set_transform(r.get_center(), 0.0, Vector2(ps, ps))
+		r = Rect2(-r.size * 0.5, r.size)
+	_heat_btn_draw(h, r, fs)
+	if ps < 0.999:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _heat_btn_draw(h: int, r: Rect2, fs: int) -> void:
 	var sel: bool = int(S.heat) == h
 	var col: Color = HEAT_COLORS[h].darkened(0.25)
 	if sel:
@@ -1479,143 +1612,241 @@ func _heat_btn(h: int, r: Rect2, fs: int) -> void:
 		var pulse := 0.5 + 0.5 * sin(t_anim * 5.0)
 		rr(r.grow(3), Color(0, 0, 0, 0), 20, Color(1, 0.95, 0.5, 0.4 + 0.5 * pulse), 4)
 	txt_center(HEAT_NAMES[h], r, fs, Color.WHITE, 6)
-	buttons.append({"rect": r, "id": "heat%d" % h, "enabled": true})
-	ui["btn_heat%d" % h] = r
 
 # ---------- 鍋子與食材 ----------
+func _chain(names: Array, v: float) -> Array:
+	# 多階段圖鏈：v 為 0..(n-1) 的連續值，回傳相鄰兩張與平滑混合比例
+	var n := names.size()
+	v = clampf(v, 0.0, float(n - 1))
+	var i := mini(int(floor(v)), n - 2)
+	return [names[i], names[i + 1], _smooth(v - i)]
+
 func _stage_images() -> Array:
-	# 回傳 [圖名, 下一張圖名, 混合比例]
+	# 回傳 [圖名, 下一張圖名, 混合比例]；階段：生 → 半熟 → 完美金黃 → 微焦 → 焦黑
 	var d: String = S.dish
-	var v := 0.0
+	var out: Array
 	match d:
 		"egg":
-			if not S.food: return ["", "", 0.0]
-			v = S.white / 1.0 * 2.0
-			if S.bottom > 0.3 or S.broken:
-				v = 3.0 * clampf(maxf(S.bottom, 0.8 if S.broken else 0.0), 0, 1)
-				if S.white < 0.85: v = maxf(2.0, v)
-				var k := clampf((v - 2.0), 0, 1)
-				return ["egg_2", "egg_3", k]
+			if not S.food:
+				return ["", "", 0.0]
+			var burn := maxf(float(S.bottom), 0.8 if S.broken else 0.0)
+			if burn > 0.3:
+				out = _chain(["egg_2", "egg_light", "egg_3"], (burn - 0.3) / 0.7 * 2.0)
+			else:
+				out = _chain(["egg_0", "egg_1", "egg_2"], float(S.white) * 2.0)
 		"steak":
-			var s: float = S.side_a if int(S.face) == 0 else S.side_b
-			if S.flips == 0:
-				v = clampf(S.side_a / 0.55, 0, 1)
-				return ["steak_0", "steak_2", v * 0.85]   # steak_1 為半切半煎的瑕疵圖，不使用
-			var both: float = minf(S.side_a, S.side_b)
 			var mx: float = maxf(S.side_a, S.side_b)
 			if mx > 1.0:
-				return ["steak_2", "steak_3", clampf((mx - 1.0) / 0.35, 0, 1)]
-			return ["steak_0", "steak_2", clampf(both / 0.6, 0, 1)]   # 翻面後朝上的是原本的生面，由生轉金黃
+				out = _chain(["steak_2", "steak_light", "steak_3"], (mx - 1.0) / 0.35 * 2.0)
+			elif S.flips == 0:
+				out = _chain(["steak_0", "steak_2"], clampf(float(S.side_a) / 0.55, 0, 1) * 0.85)
+			else:
+				var both: float = minf(S.side_a, S.side_b)
+				out = _chain(["steak_0", "steak_2"], clampf(both / 0.6, 0, 1))
+			# 下奶油後：隨融化程度平滑換成奶油蒜頭融化態（焦掉時不換）
+			if S.butter and mx <= 1.0:
+				var bm: float = _smooth(clampf(float(S.butter_melt) * 1.3 + 0.15, 0, 1))
+				out = [out, ["steak_butter", "steak_butter", 0.0], bm]
 		"scramble":
-			if not S.food: return ["", "", 0.0]
+			if not S.food:
+				return ["", "", 0.0]
+			var bad := maxf(float(S.dry) / 0.6, float(S.bottom) / 0.8)
 			if S.dry > 0.25 or S.bottom > 0.35:
-				return ["scramble_2", "scramble_3", clampf(maxf(S.dry / 0.6, S.bottom / 0.8), 0, 1)]
-			v = S.set / 0.9 * 2.0
+				out = _chain(["scramble_2", "scramble_light", "scramble_3"], clampf(bad, 0, 1) * 2.0)
+			else:
+				out = _chain(["scramble_0", "scramble_1", "scramble_2"], float(S.set) / 0.9 * 2.0)
 		"greens":
 			if not S.greens:
 				return ["", "", 0.0]
 			if S.burn > 0.25:
-				return ["greens_1", "greens_3", clampf(S.burn / 0.6, 0, 1)]
-			if S.water > 0.35:
-				return ["greens_1", "greens_2", clampf((S.water - 0.35) / 0.4, 0, 1)]
-			return ["greens_0", "greens_1", clampf(S.green / 0.9, 0, 1)]
-		"chicken":
-			if not S.food: return ["", "", 0.0]
-			if S.surf > 1.0:
-				return ["chicken_2", "chicken_3", clampf((S.surf - 1.0) / 0.35, 0, 1)]
-			if S.surf < 0.35:
-				return ["chicken_0", "chicken_1", clampf(S.surf / 0.35, 0, 1)]
-			return ["chicken_1", "chicken_2", clampf((S.surf - 0.35) / 0.5, 0, 1)]
-	v = clampf(v, 0, 2.999)
-	var i := int(floor(v))
-	return ["%s_%d" % [d, i], "%s_%d" % [d, mini(i + 1, 3)], v - i]
+				out = _chain(["greens_1", "greens_light", "greens_3"], clampf(float(S.burn) / 0.6, 0, 1) * 2.0)
+			elif S.water > 0.35:
+				out = _chain(["greens_1", "greens_2"], clampf((float(S.water) - 0.35) / 0.4, 0, 1))
+			else:
+				out = _chain(["greens_0", "greens_1"], clampf(float(S.green) / 0.9, 0, 1))
+		_:
+			if not S.food:
+				return ["", "", 0.0]
+			var sf: float = S.surf
+			if sf > 1.0:
+				out = _chain(["chicken_2", "chicken_light", "chicken_3"], (sf - 1.0) / 0.35 * 2.0)
+			elif sf < 0.35:
+				out = _chain(["chicken_0", "chicken_1"], sf / 0.35)
+			else:
+				out = _chain(["chicken_1", "chicken_2"], (sf - 0.35) / 0.5)
+	return out
+
+func _draw_food_layers(imgs: Array, r: Rect2, mod: Color, rot_center := false) -> void:
+	# 支援巢狀疊加：imgs 可能是 [a, b, m] 或 [[a,b,m], [c,d,m2], blend]
+	if imgs[0] is Array:
+		_draw_food_layers(imgs[0], r, mod, rot_center)
+		var bl: float = imgs[2]
+		if bl > 0.005:
+			_draw_food_layers(imgs[1], r, Color(mod.r, mod.g, mod.b, mod.a * bl), rot_center)
+		return
+	var a1: Texture2D = tex[imgs[0]]
+	var a2: Texture2D = tex[imgs[1]]
+	var m: float = imgs[2]
+	draw_texture_rect(a1, r, false, mod)
+	if m > 0.003 and imgs[1] != imgs[0]:
+		# 雙層交叉淡入＋細微色澤過渡（混合中段略提暖色）
+		var warm := sin(m * PI) * 0.06
+		draw_texture_rect(a2, r, false, Color(minf(1.0, mod.r + warm), minf(1.0, mod.g + warm * 0.5), mod.b, mod.a * m))
 
 func _draw_stage(stage: Rect2) -> void:
 	var d: String = S.dish
 	var imgs := _stage_images()
-	var has_food: bool = imgs[0] != ""
+	var has_food: bool = not imgs.is_empty() and imgs[0] != ""
 	var pan_name := "pot_deep" if d == "chicken" else "pan_skillet"
-	var ref: Texture2D = tex[imgs[0]] if has_food else tex[pan_name]
+	var ref: Texture2D
+	if has_food:
+		var first = imgs[0]
+		while first is Array:
+			first = first[0]
+		ref = tex[first]
+	else:
+		ref = tex[pan_name]
 	var shake := Vector2(sin(t_anim * 60.0), cos(t_anim * 47.0)) * 6.0 * float(anim.shake)
-	# 翻炒時左右輕晃
 	shake.x += sin(float(anim.stir) * PI * 4.0) * 10.0 * float(anim.stir)
+	# 翻面落地：平底鍋輕震回彈
+	if anim.flip <= 0.0 and float(fx.land) > 0.0:
+		shake.y += sin(float(fx.land) * PI * 3.0) * 7.0 * float(fx.land)
 	var avail := stage.grow(-4)
 	var ts := ref.get_size()
 	var sc: float
 	if has_food:
 		sc = minf(avail.size.x * 0.92 / ts.x, avail.size.y * 0.92 / ts.y)
 	else:
-		# 空鍋以同一比例顯示（依鍋身寬度對齊）
 		var refw: float = tex[d + "_1"].get_size().x
 		sc = minf(avail.size.x * 0.92 / refw, avail.size.y * 0.92 / refw)
-		if d == "chicken":
-			sc *= 1.0
 	var psz := ts * sc
 	var pan_rect := Rect2(Vector2(stage.get_center().x - psz.x * 0.5, stage.get_center().y - psz.y * 0.5 + stage.size.y * 0.03) + shake, psz)
 	var body_cx := pan_rect.position.x + psz.x * (0.5 if (has_food or d == "chicken") else 0.40)
 	_draw_flame(Vector2(body_cx, pan_rect.end.y + psz.y * 0.02), psz.x * 0.42)
-	# 鍋底陰影
 	draw_set_transform(Vector2(body_cx, pan_rect.end.y - psz.y * 0.02), 0.0, Vector2(1.0, 0.28))
 	draw_circle(Vector2.ZERO, psz.x * 0.42, Color(0, 0, 0, 0.28))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var center := Vector2(body_cx, pan_rect.position.y + psz.y * 0.50)
+	# 翻面：進度 0→1，拋物線弧度＋3D 壓扁翻轉
 	var flip: float = anim.flip
-	var sq := absf(cos(flip * PI)) if flip > 0.0 else 1.0
-	sq = maxf(sq, 0.10)
-	var lift := sin(flip * PI) * psz.y * 0.35
-	var drop_off: float = -float(anim.drop) * psz.y * 0.5
+	var fp := 1.0 - flip
+	var sq := 1.0
+	var lift := 0.0
+	if flip > 0.0:
+		sq = maxf(absf(cos(fp * PI)), 0.08)
+		lift = sin(fp * PI) * psz.y * 0.38
+	var drop: float = anim.drop
+	var dp := 1.0 - drop
+	var drop_off := 0.0
+	var drop_scale := 1.0
+	if drop > 0.0:
+		# 食材從上方落入，落鍋時微微壓扁擴散再回彈
+		drop_off = -(1.0 - _ease_out_cubic(minf(dp / 0.7, 1.0))) * psz.y * 0.9
+		if dp > 0.7:
+			var q := (dp - 0.7) / 0.3
+			drop_scale = 1.0 + sin(q * PI) * 0.08
 	if not has_food:
 		draw_texture_rect(ref, pan_rect, false)
-		if S.oil and d != "chicken":
-			_draw_oil_sheen(center, psz.x * 0.33, psz.y * 0.30, clampf(anim.oil, 0, 1))
-		# 下鍋瞬間：食材從上方落入
+		if d != "chicken" and float(fx.oil) > 0.01:
+			_draw_oil_sheen(center, psz.x * 0.33, psz.y * 0.30, float(fx.oil))
+		elif d == "greens" and S.get("garlic", false):
+			pass
 	else:
 		var mod := Color.WHITE
 		if d == "chicken" and S.absorb > 0.3:
 			mod = Color(0.86, 0.80, 0.64)
 		if S.stuck:
 			mod = Color(0.82, 0.74, 0.64)
-		# 翻面：整鍋食材拋起、垂直翻轉（壓扁再展開）
-		var r := Rect2(pan_rect.position.x, center.y - psz.y * 0.5 * sq - lift + drop_off * 0.3, psz.x, psz.y * sq)
-		var a1: Texture2D = tex[imgs[0]]
-		var a2: Texture2D = tex[imgs[1]]
-		var m: float = imgs[2]
-		var rot := sin(flip * PI) * 0.12
+		var hh := psz.y * sq
+		var ww := psz.x * drop_scale
+		var cy := center.y - lift + drop_off
+		var r := Rect2(center.x - ww * 0.5 + (pan_rect.position.x + psz.x * 0.5 - center.x), cy - hh * 0.5 * drop_scale + hh * 0.5 * (drop_scale - 1.0), ww, hh * drop_scale)
+		# 翻面空中陰影（離鍋越高陰影越小越淡）
 		if flip > 0.0:
+			var sh := lift / (psz.y * 0.38)
+			draw_set_transform(Vector2(center.x, pan_rect.end.y - psz.y * 0.18), 0.0, Vector2(1.0, 0.25))
+			draw_circle(Vector2.ZERO, psz.x * 0.36 * (1.0 - sh * 0.3), Color(0, 0, 0, 0.25 * sh))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var rot := sin(fp * PI) * 0.14 if flip > 0.0 else 0.0
+		if d == "chicken" and anim.stir > 0.0 and flip > 0.0:
+			rot = sin(fp * PI * 2.0) * 0.10
+		if absf(rot) > 0.0001:
 			draw_set_transform(r.get_center(), rot, Vector2.ONE)
-			var rr2 := Rect2(-r.size * 0.5, r.size)
-			draw_texture_rect(a1, rr2, false, mod)
-			if m > 0.01 and imgs[1] != imgs[0]:
-				draw_texture_rect(a2, rr2, false, Color(mod.r, mod.g, mod.b, m))
+			_draw_food_layers(imgs, Rect2(-r.size * 0.5, r.size), mod)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
-			draw_texture_rect(a1, r, false, mod)
-			if m > 0.01 and imgs[1] != imgs[0]:
-				draw_texture_rect(a2, r, false, Color(mod.r, mod.g, mod.b, m))
-		if d == "steak" and S.butter:
-			_draw_butter(Vector2(center.x + psz.x * 0.03, r.position.y + r.size.y * 0.36), psz.x * 0.07, S.butter_melt)
-		# 翻面時畫出鍋鏟
-		if flip > 0.0 and d == "steak":
-			pass
-	# 粒子（以鍋中心為原點，鍋寬為單位）
+			_draw_food_layers(imgs, r, mod)
+		# 鍋鏟掃過：翻面／翻炒時從右側掃入再退出（使用精緻鍋鏟圖示）
+		var sw := 0.0
+		if flip > 0.0:
+			sw = fp
+		elif anim.stir > 0.0:
+			sw = 1.0 - float(anim.stir)
+		if sw > 0.0:
+			_draw_spatula_sweep(center, psz, sw, flip > 0.0)
+	# 粒子
 	for p in particles:
 		var pp := center + Vector2(p.x * psz.x, p.y * psz.y - psz.y * 0.05) - Vector2(0, lift * 0.3)
 		var life: float = p.life
+		var age: float = p.get("age", 1.0)
+		var fin := clampf(age * 4.0, 0.0, 1.0)
 		match p.k:
 			"steam":
-				draw_circle(pp, psz.x * 0.035 * p.s * (1.6 - life * 0.6), Color(1, 1, 1, 0.30 * life))
+				pp.x += sin(age * 3.0 + p.s * 9.0) * psz.x * 0.02
+				var sa := 0.30 * minf(life * 1.6, 1.0) * fin
+				draw_circle(pp, psz.x * 0.035 * p.s * (1.7 - life * 0.7), Color(1, 1, 1, sa))
+				draw_circle(pp + Vector2(psz.x * 0.012, -psz.x * 0.01), psz.x * 0.022 * p.s * (1.7 - life * 0.7), Color(1, 1, 1, sa * 0.7))
 			"smoke":
 				var dk: float = p.get("dk", 0.5)
-				var c := Color(0.75, 0.75, 0.75).lerp(Color(0.12, 0.11, 0.10), dk)
-				draw_circle(pp, psz.x * 0.05 * p.s * (1.8 - life * 0.8), Color(c.r, c.g, c.b, 0.42 * life))
+				var c := Color(0.78, 0.78, 0.78).lerp(Color(0.12, 0.11, 0.10), dk)
+				pp.x += sin(age * 2.4 + p.s * 7.0) * psz.x * 0.025
+				draw_circle(pp, psz.x * 0.05 * p.s * (1.9 - life * 0.9), Color(c.r, c.g, c.b, 0.40 * minf(life * 1.5, 1.0) * fin))
 			"oil":
 				draw_circle(pp, psz.x * 0.008 * p.s, Color(1.0, 0.85, 0.35, 0.9 * life))
 			"bubble":
-				draw_circle(pp, psz.x * 0.009 * p.s, Color(1.0, 0.95, 0.7, 0.75 * life))
-				draw_circle(pp + Vector2(-psz.x * 0.003, -psz.x * 0.003), psz.x * 0.003 * p.s, Color(1, 1, 1, 0.8 * life))
+				var ba := 0.75 * minf(life * 2.0, 1.0) * fin
+				draw_circle(pp, psz.x * 0.009 * p.s, Color(1.0, 0.95, 0.7, ba))
+				draw_circle(pp + Vector2(-psz.x * 0.003, -psz.x * 0.003), psz.x * 0.003 * p.s, Color(1, 1, 1, ba))
 			"butter":
-				draw_circle(pp, psz.x * 0.010 * p.s, Color(1.0, 0.95, 0.65, 0.7 * life))
+				draw_circle(pp, psz.x * 0.010 * p.s, Color(1.0, 0.95, 0.65, 0.7 * life * fin))
+	# 瓦斯旋鈕（隨火力滑順旋轉）
+	var kr := clampf(minf(stage.size.x, stage.size.y) * 0.075, 22.0, 40.0)
+	_draw_knob(Vector2(stage.end.x - kr - 6.0, stage.end.y - kr - 6.0), kr)
 	ui["pan"] = pan_rect
+
+func _draw_knob(c: Vector2, r: float) -> void:
+	var ang := -2.35 + float(fx.knob) / 4.0 * 4.7
+	draw_circle(c + Vector2(0, 3), r, Color(0, 0, 0, 0.35))
+	draw_circle(c, r, Color(0.18, 0.17, 0.17))
+	draw_circle(c, r * 0.86, Color(0.32, 0.31, 0.33))
+	draw_circle(c, r * 0.70, Color(0.12, 0.12, 0.13))
+	# 刻度
+	for i in range(5):
+		var a := -2.35 + i / 4.0 * 4.7
+		var p1 := c + Vector2(cos(a), sin(a)) * r * 0.90
+		var p2 := c + Vector2(cos(a), sin(a)) * r * 1.0
+		draw_line(p1, p2, Color(1, 0.9, 0.6, 0.9), 2.0)
+	var d := Vector2(cos(ang), sin(ang))
+	draw_line(c + d * r * 0.15, c + d * r * 0.66, Color(1.0, 0.82, 0.25), r * 0.16)
+	draw_circle(c, r * 0.14, Color(0.85, 0.7, 0.3))
+
+func _ease_out_cubic(x: float) -> float:
+	var u := 1.0 - clampf(x, 0.0, 1.0)
+	return 1.0 - u * u * u
+
+func _draw_spatula_sweep(center: Vector2, psz: Vector2, sw: float, flipping: bool) -> void:
+	var t: Texture2D = tex["icon_spatula"]
+	var vis := sin(clampf(sw, 0.0, 1.0) * PI)
+	var slide := (1.0 - _ease_out_cubic(minf(sw * 2.0, 1.0))) * psz.x * 0.6
+	var back := maxf(sw * 2.0 - 1.0, 0.0) * psz.x * 0.7
+	var pos := center + Vector2(psz.x * 0.30 + slide + back, psz.y * (0.22 - (sin(sw * PI) * 0.18 if flipping else 0.05)))
+	var size := psz.x * 0.34
+	var tsz := t.get_size()
+	var s2 := size / maxf(tsz.x, tsz.y)
+	var ang := -0.35 + sin(sw * PI) * 0.45 - (0.25 if flipping else 0.0)
+	draw_set_transform(pos, ang, Vector2.ONE)
+	draw_texture_rect(t, Rect2(-tsz * s2 * 0.5, tsz * s2), false, Color(1, 1, 1, clampf(vis * 1.4, 0, 1)))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_spatula(c: Vector2, L: float, flip: float) -> void:
 	var ang := -0.5 - sin(flip * PI) * 0.5
@@ -1627,18 +1858,29 @@ func _draw_spatula(c: Vector2, L: float, flip: float) -> void:
 	draw_line(head + dir * L * 0.05, head + dir * L * 0.9, Color(0.25, 0.15, 0.10), L * 0.06)
 
 func _draw_oil_sheen(c: Vector2, rx: float, ry: float, pouring: float) -> void:
+	var p := _smooth(pouring)
+	var grow := 0.55 + 0.45 * p
 	var pts := PackedVector2Array()
-	for i in range(40):
-		var a := i / 40.0 * TAU
-		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
-	draw_colored_polygon(pts, Color(1.0, 0.86, 0.35, 0.22 + 0.15 * pouring))
-	# 高光
+	for i in range(48):
+		var a := i / 48.0 * TAU
+		var wob := 1.0 + 0.035 * sin(a * 3.0 + t_anim * 2.2) + 0.02 * sin(a * 5.0 - t_anim * 3.1)
+		pts.append(c + Vector2(cos(a) * rx * grow * wob, sin(a) * ry * grow * wob))
+	draw_colored_polygon(pts, Color(1.0, 0.86, 0.35, 0.30 * p))
+	# 流動高光
 	var hp := PackedVector2Array()
-	var hc := c + Vector2(-rx * 0.3, -ry * 0.35)
+	var hc := c + Vector2(-rx * 0.3 + sin(t_anim * 1.3) * rx * 0.06, -ry * 0.35)
 	for i in range(24):
 		var a := i / 24.0 * TAU
 		hp.append(hc + Vector2(cos(a) * rx * 0.35, sin(a) * ry * 0.22))
-	draw_colored_polygon(hp, Color(1, 1, 0.9, 0.28))
+	draw_colored_polygon(hp, Color(1, 1, 0.9, 0.30 * p))
+	# 細小波紋圈
+	for k in range(2):
+		var ph := fmod(t_anim * 0.45 + k * 0.5, 1.0)
+		var ring := PackedVector2Array()
+		for i in range(40):
+			var a := i / 40.0 * TAU
+			ring.append(c + Vector2(cos(a) * rx * grow * ph, sin(a) * ry * grow * ph))
+		draw_polyline(ring, Color(1, 1, 0.85, 0.22 * p * (1.0 - ph)), 2.0, true)
 
 func _draw_butter(c: Vector2, s: float, melt: float) -> void:
 	var h := s * 0.7 * (1.0 - melt * 0.75)
@@ -1646,29 +1888,36 @@ func _draw_butter(c: Vector2, s: float, melt: float) -> void:
 	rr(Rect2(c.x - w * 0.5, c.y - h * 0.5, w, h), Color(1.0, 0.92, 0.55, 0.95 - melt * 0.35), h * 0.3, Color(0.85, 0.7, 0.3, 0.8), 2)
 
 func _draw_flame(base: Vector2, width: float) -> void:
-	var h: int = S.heat
-	if h == 0:
+	var fl: float = fx.flame
+	if fl < 0.02:
 		return
-	var size: float = [0.0, 0.45, 0.65, 0.85, 1.15][h]
-	var n := 9
+	var sizes := [0.0, 0.45, 0.65, 0.85, 1.15]
+	var i0 := clampi(int(floor(fl)), 0, 4)
+	var i1 := mini(i0 + 1, 4)
+	var size: float = lerpf(sizes[i0], sizes[i1], fl - i0)
+	if i0 == 0:
+		size = lerpf(0.0, 0.45, fl) * 1.0
+	var alpha := clampf(fl * 1.5, 0.0, 1.0)
+	var n := 11
 	for i in range(n):
-		var fx := base.x + (i - (n - 1) * 0.5) * width / n * 1.6
-		var flick := 0.85 + 0.15 * sin(t_anim * 13.0 + i * 1.7) + 0.06 * sin(t_anim * 29.0 + i)
+		var fx_ := base.x + (i - (n - 1) * 0.5) * width / n * 1.6
+		var flick := 0.86 + 0.10 * sin(t_anim * 11.0 + i * 1.7) + 0.05 * sin(t_anim * 23.0 + i * 2.9) + 0.03 * sin(t_anim * 37.0 + i * 0.7)
 		var fh := width * 0.55 * size * flick
 		var fw := width / n * 0.9
-		var outer := Color(0.25, 0.55, 1.0, 0.75)
-		var inner := Color(0.65, 0.85, 1.0, 0.9)
-		if h == 1:
-			outer = Color(0.35, 0.5, 1.0, 0.65)
-		_flame_shape(Vector2(fx, base.y), fw, fh, outer)
-		_flame_shape(Vector2(fx, base.y), fw * 0.5, fh * 0.55, inner)
+		var sway := sin(t_anim * 6.0 + i * 1.3) * fw * 0.25
+		_flame_shape(Vector2(fx_, base.y), fw * 1.15, fh * 1.08, Color(0.15, 0.35, 1.0, 0.28 * alpha), sway)
+		_flame_shape(Vector2(fx_, base.y), fw, fh, Color(0.25, 0.55, 1.0, 0.72 * alpha), sway * 0.8)
+		_flame_shape(Vector2(fx_, base.y), fw * 0.5, fh * 0.55, Color(0.70, 0.88, 1.0, 0.9 * alpha), sway * 0.5)
 
-func _flame_shape(b: Vector2, w: float, h: float, col: Color) -> void:
+func _flame_shape(b: Vector2, w: float, h: float, col: Color, sway := 0.0) -> void:
 	var pts := PackedVector2Array()
+	var tip := sin(t_anim * 9.0 + b.x * 0.05) * w * 0.3 + sway
 	pts.append(b + Vector2(-w, 0))
-	pts.append(b + Vector2(-w * 0.7, -h * 0.5))
-	pts.append(b + Vector2(sin(t_anim * 9.0 + b.x) * w * 0.3, -h))
-	pts.append(b + Vector2(w * 0.7, -h * 0.5))
+	pts.append(b + Vector2(-w * 0.75 + sway * 0.3, -h * 0.45))
+	pts.append(b + Vector2(-w * 0.25 + sway * 0.7, -h * 0.8))
+	pts.append(b + Vector2(tip, -h))
+	pts.append(b + Vector2(w * 0.25 + sway * 0.7, -h * 0.8))
+	pts.append(b + Vector2(w * 0.75 + sway * 0.3, -h * 0.45))
 	pts.append(b + Vector2(w, 0))
 	draw_colored_polygon(pts, col)
 
@@ -1756,28 +2005,54 @@ func _temp_color(f: float) -> Color:
 
 # ---------- 大廚與氣泡 ----------
 func _draw_chef(cr: Rect2, br: Rect2) -> void:
-	var t := chef_texture()
-	var bob := sin(t_anim * 2.2) * 4.0
-	draw_tex_fit(t, Rect2(cr.position + Vector2(0, bob), cr.size))
+	var breath := sin(t_anim * 1.8)
+	var sp: float = fx.speak
+	var talk_bounce := absf(sin(t_anim * 9.0)) * 6.0 * sp
+	var bob := breath * 4.0 - talk_bounce
+	var scl := Vector2(1.0 + breath * 0.008, 1.0 + breath * 0.016 + sp * 0.012 * absf(sin(t_anim * 9.0)))
+	var mix: float = fx.chef_mix
+	var e := _ease_out_back(mix)
+	var pivot := Vector2(cr.get_center().x, cr.end.y)
+	var base_off := Vector2(0, bob)
+	# 舊表情淡出
+	if mix < 1.0 and fx.chef_prev != "":
+		var k_old := 1.0 - _smooth(mix)
+		draw_set_transform(pivot + base_off, 0.0, scl * (1.0 + 0.03 * _smooth(mix)))
+		draw_tex_fit(chef_texture_for(fx.chef_prev), Rect2(cr.position - pivot, cr.size), Color(1, 1, 1, k_old))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var pop := 0.94 + 0.06 * e if mix < 1.0 else 1.0
+	draw_set_transform(pivot + base_off, 0.0, scl * pop)
+	draw_tex_fit(chef_texture_for(fx.chef_cur), Rect2(cr.position - pivot, cr.size), Color(1, 1, 1, _smooth(minf(mix * 1.6, 1.0)) if mix < 1.0 else 1.0))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var persona: String = save.get("persona", "toxic")
 	if persona == "mute" or bubble_text == "" or (bubble_t <= 0.0 and screen != "result"):
 		return
 	ui["bubble"] = br
-	rr(Rect2(br.position + Vector2(0, 5), br.size), Color(0, 0, 0, 0.3), 26)
-	rr(br, Color(1, 1, 1, 0.96), 26, Color("3a2a1a"), 4)
-	# 尾巴
-	var tail_x := br.end.x - br.size.x * 0.18
-	draw_colored_polygon(PackedVector2Array([Vector2(tail_x, br.end.y - 2), Vector2(tail_x + 26, br.end.y - 2), Vector2(tail_x + 30, br.end.y + 24)]), Color(1, 1, 1, 0.96))
+	var bi: float = fx.bubble_in
+	var bs := 0.6 + 0.4 * _ease_out_back(bi) if bi < 1.0 else 1.0
+	var fade_out := 1.0
+	if screen != "result" and bubble_t < 0.35:
+		fade_out = clampf(bubble_t / 0.35, 0.0, 1.0)
+		bs *= 0.92 + 0.08 * fade_out
+	var banchor := Vector2(br.end.x - br.size.x * 0.18, br.end.y)
+	draw_set_transform(banchor, 0.0, Vector2(bs, bs))
+	var lb := Rect2(br.position - banchor, br.size)
+	var al := clampf(bi * 2.0, 0.0, 1.0) * fade_out
+	rr(Rect2(lb.position + Vector2(0, 5), lb.size), Color(0, 0, 0, 0.3 * al), 26)
+	rr(lb, Color(1, 1, 1, 0.96 * al), 26, Color(0.227, 0.165, 0.102, al), 4)
+	var tail_x := lb.end.x - lb.size.x * 0.18
+	draw_colored_polygon(PackedVector2Array([Vector2(tail_x, lb.end.y - 2), Vector2(tail_x + 26, lb.end.y - 2), Vector2(tail_x + 30, lb.end.y + 24)]), Color(1, 1, 1, 0.96 * al))
 	var fs := int(clampf(minf(br.size.x, br.size.y) * 0.24, 22, 38))
 	var lines := wrap_lines(bubble_text, fs, br.size.x - 28)
 	while lines.size() * fs * 1.22 > br.size.y - 12 and fs > 18:
 		fs -= 2
 		lines = wrap_lines(bubble_text, fs, br.size.x - 28)
 	var lh := fs * 1.22
-	var yy := br.position.y + (br.size.y - lh * lines.size()) * 0.5 + fs * 0.95
+	var yy := lb.position.y + (lb.size.y - lh * lines.size()) * 0.5 + fs * 0.95
 	for ln in lines:
-		txt(ln, Vector2(br.position.x + 14, yy), fs, Color("1a1a1a"), br.size.x - 28, HORIZONTAL_ALIGNMENT_CENTER)
+		txt(ln, Vector2(lb.position.x + 14, yy), fs, Color(0.1, 0.1, 0.1, al), br.size.x - 28, HORIZONTAL_ALIGNMENT_CENTER)
 		yy += lh
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 # =====================================================================
 # 結算畫面
@@ -1785,18 +2060,33 @@ func _draw_chef(cr: Rect2, br: Rect2) -> void:
 func _result_image() -> Texture2D:
 	var d: String = result.dish
 	var v: String = result.visual
+	var rs := " ".join(result.reasons)
 	if v == "perfect":
 		return tex["plated_" + d]
+	if d == "steak":
+		if "外焦內生" in rs:
+			return tex["plated_steak_outraw"]
+		if v == "burnt" or "焦黑" in rs or result.look_text == "表面焦黑":
+			return tex["plated_steak_burnt"]
+		if v == "raw":
+			return tex["plated_steak_rare"]
+		return tex["steak_light"]
+	if d == "chicken":
+		if "外焦內生" in rs or v == "burnt":
+			return tex["plated_chicken_burnt"]
+		if "吸油" in rs:
+			return tex["plated_chicken_soggy"]
+		if v == "raw":
+			return tex["plated_chicken_raw"]
+		return tex["chicken_light"]
 	if v == "raw":
-		return tex[d + "_0"] if d != "steak" else tex["steak_0"]
+		return tex["plated_" + d + "_raw"]
 	if v == "burnt":
-		return tex[d + "_3"]
+		return tex["plated_" + d + "_burnt"]
 	# over
-	if d == "greens":
-		return tex["greens_2"] if "出水" in " ".join(result.reasons) else tex["greens_3"]
-	if d == "chicken" and "吸油" in " ".join(result.reasons):
-		return tex["chicken_1"]
-	return tex[d + "_3"] if d != "egg" else tex["egg_3"]
+	if d == "greens" and "出水" in rs:
+		return tex["greens_2"]
+	return tex[d + "_light"]
 
 func _score_row(label: String, stars: int, lx: float, y: float, lw: float, cfs: int, row_h: float) -> float:
 	var star_w := cfs * 5.2
@@ -1855,7 +2145,12 @@ func _draw_result() -> void:
 	ui["result_card"] = card
 	# 成品圖
 	var it := _result_image()
-	var shown := draw_tex_fit(it, img_r)
+	var rt: float = clampf(float(fx.result_t) / 0.55, 0.0, 1.0)
+	var rsc := 0.7 + 0.3 * _ease_out_back(rt)
+	draw_set_transform(img_r.get_center(), 0.0, Vector2(rsc, rsc))
+	var shown := draw_tex_fit(it, Rect2(-img_r.size * 0.5, img_r.size))
+	shown = Rect2(img_r.get_center() + shown.position * rsc, shown.size * rsc)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if result.visual == "perfect":
 		for i in range(3):
 			var sx := shown.position.x + shown.size.x * (0.35 + 0.15 * i)

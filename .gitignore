@@ -1,3 +1,4 @@
 .godot/
 *.src.mp3
 *.tmp
+*.src.mp3.import

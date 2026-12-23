@@ -8,7 +8,7 @@ async def main():
         errs = []
         pg.on("console", lambda m: errs.append(m.type + ": " + m.text) if m.type in ("error", "warning") else None)
         pg.on("pageerror", lambda e: errs.append("pageerror " + str(e)))
-        await pg.goto(URL)
+        await pg.goto(URL + ("&" if "?" in URL else "?") + "nc=%d" % __import__("time").time())
         await pg.wait_for_function("window.__ch !== undefined", timeout=60000)
         await pg.wait_for_timeout(2500)
         await pg.mouse.click(5, 5)
