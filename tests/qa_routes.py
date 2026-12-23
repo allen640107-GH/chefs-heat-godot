@@ -1,93 +1,105 @@
-
-import asyncio, sys, json, os
+#!/usr/bin/env python3
+"""全路線 QA：python3 tests/qa_routes.py <URL> <輸出資料夾>。以 window.__ch 操作，檢查評級／評語／狀態。"""
+import asyncio, sys, json, os, time
 from playwright.async_api import async_playwright
 URL = sys.argv[1]; OUT = sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
-# (名稱, 料理index, 模式, 步驟)
+ST = ["", 3]
+def ok_steak(extra_butter=True):
+    s = [["heat4",12],["flip",0],["",2.5],["heat2",0]]
+    s += [["butter",3.5]] if extra_butter else [["",3.5]]
+    return s + [["serve",0]]
+EGG = [["heat2",8],["oil",4],["egg_in",0],["",12],["serve",0]]
+SCR = [["heat2",8],["oil",3],["scramble_in",0],ST,["stir",0],ST,["stir",0],ST,["stir",0],["",2],["serve",0]]
+GRN = [["heat4",7],["oil",1],["garlic",0],["",3],["greens_in",0],ST,["stir",0],["",2],["stir",0],["",1.5],["serve",0]]
+CHK = [["heat2",18],["chicken_in",0],["",9],["turn",0],["",9],["turn",0],["heat4",4],["",0.5],["serve",0]]
+# 名稱, 料理, 模式, 步驟, 允許評級
 ROUTES = [
- ("egg_ok_tutorial", 0, "tutorial", [["heat2",8],["oil",4],["egg_in",0],["",12],["serve",0]]),
- ("egg_ok_battle", 0, "battle", [["heat2",8],["oil",4],["egg_in",0],["",12],["serve",0]]),
- ("egg_no_oil_stuck", 0, "battle", [["heat2",8],["egg_in",0],["",12],["serve",0]]),
- ("egg_high_broken", 0, "battle", [["heat4",6],["oil",2],["egg_in",0],["",9],["serve",0]]),
- ("egg_early_raw", 0, "tutorial", [["heat2",8],["oil",4],["egg_in",0],["",3],["serve",0]]),
- ("egg_burnt", 0, "battle", [["heat4",7],["oil",2],["egg_in",0],["",25],["serve",0]]),
- ("steak_ok_tutorial", 1, "tutorial", [["heat4",7],["",2],["heat3",0],["flip",0],["",5],["heat2",0],["butter",2],["serve",0]]),
- ("steak_ok_battle", 1, "battle", [["heat4",7],["",2],["heat3",0],["flip",0],["",5],["heat2",0],["butter",2],["serve",0]]),
- ("steak_no_flip", 1, "battle", [["heat4",9],["",8],["serve",0]]),
- ("steak_high_burnt", 1, "battle", [["heat4",10],["flip",0],["",14],["serve",0]]),
- ("steak_early_raw", 1, "tutorial", [["heat2",4],["serve",0]]),
- ("steak_overdone", 1, "battle", [["heat4",8],["flip",0],["",6],["butter",12],["serve",0]]),
- ("scramble_ok_tutorial", 2, "tutorial", [["heat2",8],["oil",3],["scramble_in",0],["",3],["stir",0],["",3],["stir",0],["",3],["stir",0],["",2],["serve",0]]),
- ("scramble_ok_battle", 2, "battle", [["heat2",8],["oil",3],["scramble_in",0],["",3],["stir",0],["",3],["stir",0],["",3],["stir",0],["",2],["serve",0]]),
- ("scramble_no_oil", 2, "battle", [["heat2",8],["scramble_in",0],["",3],["stir",0],["",3],["stir",0],["",4],["serve",0]]),
- ("scramble_no_stir_burnt", 2, "tutorial", [["heat3",7],["oil",3],["scramble_in",0],["",30],["serve",0]]),
- ("scramble_early_raw", 2, "battle", [["heat2",8],["oil",3],["scramble_in",0],["",2],["serve",0]]),
- ("scramble_dry", 2, "battle", [["heat2",8],["oil",3],["scramble_in",0],["",3],["stir",0],["",3],["stir",0],["",3],["stir",0],["",16],["serve",0]]),
- ("greens_ok_tutorial", 3, "tutorial", [["heat4",7],["garlic",0],["",4],["greens_in",0],["",3],["stir",0],["",2],["stir",0],["serve",0]]),
- ("greens_ok_battle", 3, "battle", [["heat4",7],["garlic",0],["",4],["greens_in",0],["",3],["stir",0],["",2],["stir",0],["serve",0]]),
- ("greens_low_watery", 3, "battle", [["heat1",8],["garlic",0],["",5],["greens_in",0],["",25],["serve",0]]),
- ("greens_burnt", 3, "tutorial", [["heat4",7],["garlic",0],["",4],["greens_in",0],["",3],["stir",0],["",3],["stir",0],["",25],["serve",0]]),
- ("greens_early_raw", 3, "battle", [["heat4",7],["garlic",0],["",4],["greens_in",0],["",1],["serve",0]]),
- ("chicken_ok_tutorial", 4, "tutorial", [["heat2",18],["chicken_in",0],["",7],["turn",0],["",6],["turn",0],["heat4",4],["",1],["serve",0]]),
- ("chicken_ok_battle", 4, "battle", [["heat2",18],["chicken_in",0],["",7],["turn",0],["",6],["turn",0],["heat4",4],["",1],["serve",0]]),
- ("chicken_hot_burnt", 4, "battle", [["heat4",12],["chicken_in",0],["",6],["turn",0],["",5],["serve",0]]),
- ("chicken_hot_raw_inside", 4, "battle", [["heat4",12],["chicken_in",0],["",4],["serve",0]]),
- ("chicken_low_soggy", 4, "battle", [["heat1",20],["chicken_in",0],["",10],["turn",0],["",10],["serve",0]]),
- ("chicken_early_raw", 4, "tutorial", [["heat2",18],["chicken_in",0],["",6],["serve",0]]),
- ("egg_B_candidate", 0, "battle", [["heat2",8],["oil",4],["egg_in",0],["",7],["serve",0]]),
- ("steak_B_nobutter", 1, "battle", [["heat4",7],["",2],["heat3",0],["flip",0],["",5],["heat2",0],["",2],["serve",0]]),
- ("scramble_B_candidate", 2, "battle", [["heat2",8],["oil",3],["scramble_in",0],["",3],["stir",0],["",3],["stir",0],["",3],["stir",0],["",9],["serve",0]]),
- ("greens_B_slightly_raw", 3, "battle", [["heat4",7],["garlic",0],["",4],["greens_in",0],["",3],["stir",0],["",2],["stir",0],["serve",0]]),
- ("chicken_B_nocrip", 4, "battle", [["heat2",18],["chicken_in",0],["",7],["turn",0],["",7],["turn",0],["",1],["serve",0]]),
- ("steak_outraw", 1, "battle", [["heat4",10],["",5],["serve",0]]),
- ("egg_B_long", 0, "battle", [["heat2",8],["oil",4],["egg_in",0],["",17],["serve",0]]),
- ("steak_B_late", 1, "battle", [["heat4",7],["",2],["heat3",0],["flip",0],["",5],["heat2",0],["butter",6],["serve",0]]),
- ("scramble_B_late", 2, "battle", [["heat2",8],["oil",3],["scramble_in",0],["",3],["stir",0],["",3],["stir",0],["",3],["stir",0],["",12],["serve",0]]),
- ("greens_B_late", 3, "battle", [["heat4",7],["garlic",0],["",4],["greens_in",0],["",3],["stir",0],["",3],["stir",0],["",6],["serve",0]]),
- ("chicken_B_late", 4, "battle", [["heat2",18],["chicken_in",0],["",7],["turn",0],["",6],["turn",0],["heat4",4],["",6],["serve",0]]),
- ("steak_outraw2", 1, "battle", [["heat4",7],["",3],["serve",0]]),
- ("steak_outraw3", 1, "battle", [["heat4",8],["flip",0],["",2],["serve",0]]),
+ ("egg_ok_tutorial",0,"tutorial",EGG,"S"), ("egg_ok_battle",0,"battle",EGG,"S"),
+ ("egg_no_oil",0,"battle",[["heat2",8],["egg_in",0],["",12],["serve",0]],"失敗"),
+ ("egg_high_broken",0,"battle",[["heat4",6],["oil",2],["egg_in",0],["",9],["serve",0]],"B 失敗"),
+ ("egg_early_raw",0,"tutorial",[["heat2",8],["oil",4],["egg_in",0],["",3],["serve",0]],"失敗"),
+ ("egg_slightly_raw",0,"battle",[["heat2",8],["oil",4],["egg_in",0],["",9],["serve",0]],"B"),
+ ("egg_burnt",0,"battle",[["heat4",7],["oil",2],["egg_in",0],["",25],["serve",0]],"失敗"),
+ ("egg_cold_heat_off",0,"battle",[["egg_in",0],["",150],["serve",0]],"失敗"),
+ ("steak_ok_tutorial",1,"tutorial",ok_steak(),"S"), ("steak_ok_battle",1,"battle",ok_steak(),"S"),
+ ("steak_no_butter",1,"battle",ok_steak(False),"B 失敗"),
+ ("steak_no_butter_done",1,"battle",[["heat4",12],["flip",0],["",2.5],["heat1",0],["",24],["serve",0]],"B"),
+ ("steak_noflip_12",1,"battle",[["heat4",12],["serve",0]],"失敗"),
+ ("steak_noflip_14",1,"battle",[["heat4",14],["serve",0]],"失敗"),
+ ("steak_noflip_med",1,"battle",[["heat3",26],["serve",0]],"失敗"),
+ ("steak_weak_side",1,"battle",[["heat3",18],["flip",0],["",10],["butter",3],["serve",0]],"B 失敗"),
+ ("steak_outraw_18",1,"battle",[["heat4",18],["serve",0]],"失敗"),
+ ("steak_outraw_20",1,"battle",[["heat4",20],["serve",0]],"失敗"),
+ ("steak_outraw_flip",1,"battle",[["heat4",9],["flip",0],["",10],["serve",0]],"失敗"),
+ ("steak_early_raw",1,"tutorial",[["heat2",4],["serve",0]],"失敗"),
+ ("steak_overdone",1,"battle",[["heat4",12],["flip",0],["",3],["heat2",0],["butter",30],["serve",0]],"B 失敗"),
+ ("scramble_ok_tutorial",2,"tutorial",SCR,"S"), ("scramble_ok_battle",2,"battle",SCR,"S"),
+ ("scramble_no_oil",2,"battle",[["heat2",8],["scramble_in",0],ST,["stir",0],ST,["stir",0],["",4],["serve",0]],"失敗"),
+ ("scramble_no_stir",2,"battle",[["heat2",8],["oil",3],["scramble_in",0],["",10],["serve",0]],"B 失敗"),
+ ("scramble_burnt",2,"tutorial",[["heat3",7],["oil",3],["scramble_in",0],["",30],["serve",0]],"失敗"),
+ ("scramble_cold_heat_off",2,"battle",[["scramble_in",0],["",40],["serve",0]],"失敗"),
+ ("greens_ok_tutorial",3,"tutorial",GRN,"S"), ("greens_ok_battle",3,"battle",GRN,"S"),
+ ("greens_no_oil",3,"battle",[x for x in GRN if x[0] != "oil"],"B 失敗"),
+ ("greens_watery",3,"battle",[["heat1",8],["oil",1],["garlic",0],["",5],["greens_in",0],["",25],["serve",0]],"失敗"),
+ ("greens_burnt",3,"tutorial",[["heat4",7],["oil",1],["garlic",0],["",4],["greens_in",0],ST,["stir",0],ST,["stir",0],["",25],["serve",0]],"失敗"),
+ ("greens_early_raw",3,"battle",[["heat4",7],["oil",1],["garlic",0],["",4],["greens_in",0],["",1],["serve",0]],"失敗"),
+ ("chicken_ok_tutorial",4,"tutorial",CHK,"S"), ("chicken_ok_battle",4,"battle",CHK,"S"),
+ ("chicken_overcooked",4,"battle",[["heat2",18],["chicken_in",0],["",20],["turn",0],["",20],["heat4",4],["",2],["serve",0]],"A B 失敗"),
+ ("chicken_nocrisp",4,"battle",[["heat2",18],["chicken_in",0],["",9],["turn",0],["",9],["serve",0]],"B 失敗"),
+ ("chicken_hot_burnt",4,"battle",[["heat4",12],["chicken_in",0],["",6],["turn",0],["",5],["serve",0]],"失敗"),
+ ("chicken_hot_raw_inside",4,"battle",[["heat4",12],["chicken_in",0],["",4],["serve",0]],"失敗"),
+ ("chicken_low_soggy",4,"battle",[["heat1",20],["chicken_in",0],["",10],["turn",0],["",10],["serve",0]],"失敗"),
 ]
 DISH = ["egg","steak","scramble","greens","chicken"]
 async def main():
-    results = []
+    results = []; bad = []
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", headless=True, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
-        pg = await b.new_page(viewport={"width": 1280, "height": 800}, device_scale_factor=1.5)
-        errs = []; audio_reqs = []
-        pg.on("console", lambda m: errs.append(m.type + ": " + m.text) if m.type == "error" else None)
+        pg = await b.new_page(viewport={"width": 1280, "height": 800})
+        errs = []
+        pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
         pg.on("pageerror", lambda e: errs.append("pageerror " + str(e)))
-        pg.on("response", lambda r: audio_reqs.append((r.url.split("/")[-1], r.status)) if (".ogg" in r.url or "audio" in r.url) else None)
-        await pg.goto(URL)
-        await pg.wait_for_function("window.__ch !== undefined", timeout=90000)
-        await pg.wait_for_timeout(2500)
-        await pg.mouse.click(5, 5)
-        for name, dish, mode, steps in ROUTES:
+        await pg.goto(URL + "?nc=%d" % time.time())
+        await pg.wait_for_function("window.__ch !== undefined", timeout=120000)
+        await pg.wait_for_timeout(2000)
+        await pg.mouse.click(640, 3)
+        only = os.environ.get("ONLY")
+        for name, dish, mode, steps, allow in ROUTES:
+            if only and only not in name: continue
             st = await pg.evaluate("__ch.state()")
-            if st["screen"] != "title":
-                await pg.evaluate("__ch.press('back')"); await pg.wait_for_timeout(200)
-            if st["mode"] != mode:
-                await pg.evaluate(f"__ch.press('mode_{mode}')")
+            if st["screen"] != "title": await pg.evaluate("__ch.press('back')")
+            await pg.evaluate(f"__ch.press('mode_{mode}')")
             await pg.evaluate(f"__ch.press('dish{dish}')")
-            await pg.wait_for_timeout(200)
-            mid = None
-            for i, (act, sec) in enumerate(steps):
+            await pg.wait_for_timeout(150)
+            pre = {}
+            for act, sec in steps:
+                if act == "serve": pre = await pg.evaluate("__ch.state()")
                 if act: await pg.evaluate(f"__ch.press('{act}')")
+                if act == "butter" and name.startswith("steak_ok"):
+                    await pg.evaluate("__ch.step(1.5)"); await pg.wait_for_timeout(900)
+                    await pg.screenshot(path=f"{OUT}/{name}_after_butter.png"); sec = max(sec - 1.5, 0)
+                if act == "flip" and name.startswith("steak_ok"):
+                    await pg.wait_for_timeout(900); await pg.screenshot(path=f"{OUT}/{name}_before_butter.png")
                 if sec: await pg.evaluate(f"__ch.step({sec})")
-                if i == len(steps) - 2 and len(steps) > 2:
-                    await pg.wait_for_timeout(500)
-                    await pg.screenshot(path=f"{OUT}/{name}_cooking.png")
-            await pg.wait_for_timeout(1200)
+            if name.startswith(("greens_ok", "chicken_ok", "scramble_ok", "egg_ok")):
+                pass
+            await pg.wait_for_timeout(1400)
             st = await pg.evaluate("__ch.state()")
             await pg.screenshot(path=f"{OUT}/{name}_result.png")
             r = st.get("result", {})
-            row = {"route": name, "dish": DISH[dish], "mode": st["mode"], "screen": st["screen"], "grade": r.get("grade"),
-                   "visual": r.get("visual"), "done_text": r.get("done_text"), "look_text": r.get("look_text"),
-                   "total": round(r.get("total", 0), 1), "reasons": r.get("reasons"), "bubble": st.get("bubble"), "chef": st.get("chef")}
+            keys = ["s_core","s_side_a","s_side_b","s_bottom","s_surf","s_crisp","s_absorb","s_pan","s_white","s_set","s_green","s_water","s_burn"]
+            row = {"route": name, "grade": r.get("grade"), "expect": allow, "total": round(r.get("total", 0), 1), "done": r.get("done_text"), "look": r.get("look_text"),
+                   "reasons": r.get("reasons"), "chef": st.get("chef"), "state": {k[2:]: round(pre[k], 2) for k in keys if k in pre}}
+            row["pass"] = r.get("grade") in allow.split()
+            if "outraw" in name and not any("外焦內生" in x for x in (r.get("reasons") or [])): row["pass"] = False
+            if row["grade"] == "S" and row["reasons"] != ["火候掌控完美，這道菜可以端上桌了！"]: row["pass"] = False
+            if row["chef"] == "eating" and DISH[dish] != "steak": row["pass"] = False
+            if not row["pass"]: bad.append(name)
             results.append(row)
-            print(json.dumps(row, ensure_ascii=False))
+            print(json.dumps(row, ensure_ascii=False), flush=True)
         print("ERRS", errs)
-        print("AUDIO_REQS", audio_reqs[:5], len(audio_reqs))
+        print("ROUTES", len(results), "FAILED", bad)
         await b.close()
     json.dump(results, open(f"{OUT}/routes.json", "w"), ensure_ascii=False, indent=1)
 asyncio.run(main())

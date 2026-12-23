@@ -18,7 +18,7 @@ const DISHES := [
 	{"id": "egg", "name": "完美荷包蛋", "stars": 1, "desc": "控油溫・中小火慢煎\n不黏鍋・不破黃", "img": "egg_2"},
 	{"id": "steak", "name": "香煎厚切牛排", "stars": 3, "desc": "大火封邊・翻面時機\n奶油蒜頭・五分熟", "img": "steak_2"},
 	{"id": "scramble", "name": "滑嫩炒蛋", "stars": 2, "desc": "火候與翻炒節奏\n不炒老・不焦底", "img": "scramble_2"},
-	{"id": "greens", "name": "蒜香炒青菜", "stars": 2, "desc": "爆香蒜頭・大火快炒\n收汁剛好就起鍋", "img": "greens_1"},
+	{"id": "greens", "name": "蒜香炒青菜", "stars": 2, "desc": "倒油爆香・大火快炒\n收汁剛好就起鍋", "img": "greens_1"},
 	{"id": "chicken", "name": "香脆炸雞腿", "stars": 3, "desc": "中小火炸熟內部\n最後高溫搶酥逼油", "img": "chicken_2"},
 ]
 const PERSONAS := ["toxic", "gentle", "mute"]
@@ -26,6 +26,9 @@ const PERSONA_NAMES := {"toxic": "毒舌大廚", "gentle": "溫柔師父", "mute
 
 var font: Font
 var tex := {}
+var bg_layer: Node2D
+var glow_layer: Node2D
+var flame_p := {}
 
 # ---------- 存檔 ----------
 var save := {"version": SAVE_VERSION, "persona": "toxic", "volume": 0.8, "muted": false, "mode": "tutorial", "best": {}}
@@ -51,7 +54,7 @@ var last_variant := {}
 const KEY_MOOD := {
 	"waiting": "impatient", "need_flip": "impatient", "stir_need": "impatient", "chicken_turn": "impatient", "crisp_time": "impatient",
 	"burn_warn": "shocked", "garlic_burn": "shocked", "oil_hot": "shocked",
-	"heat_high": "disgust", "heat_low": "disgust", "no_oil": "disgust", "oil_cold": "disgust", "watery": "disgust",
+	"heat_high": "disgust", "heat_low": "disgust", "no_oil": "disgust", "no_oil_greens": "disgust", "oil_cold": "disgust", "watery": "disgust",
 	"oil_too_hot": "shocked", "oil_too_low": "disgust", "butter_early": "disgust", "overstir": "disgust", "raw_warn": "worried",
 	"good": "amazed", "stir_good": "thumbsup", "flipped": "thumbsup", "butter_ok": "amazed", "reduce_ok": "amazed", "crisp_ok": "amazed",
 }
@@ -108,7 +111,7 @@ func _ready() -> void:
 		for k in range(4):
 			tex["%s_%d" % [d, k]] = load(IMG + "%s_%d.png" % [d, k])
 		tex["plated_" + d] = load(IMG + "plated_%s.png" % d)
-	for n in ["egg_light", "scramble_light", "greens_light", "chicken_light", "steak_light", "steak_butter"]:
+	for n in ["egg_light", "scramble_light", "greens_light", "chicken_light", "steak_light", "steak_butter", "steak_light_butter", "fx_flame", "fx_flame_core", "fx_glow", "fx_smoke"]:
 		tex[n] = load(IMG + n + ".png")
 	for n in ["icon_oil", "icon_egg", "icon_spatula", "icon_butter", "icon_garlic", "icon_greens", "icon_chicken", "icon_plate", "icon_flame", "icon_hat"]:
 		tex[n] = load(IMG + n + ".png")
@@ -118,19 +121,49 @@ func _ready() -> void:
 	_load_save()   # 先讀存檔，音訊初始化時才能套用上次的音樂／音效開關
 	_setup_audio()
 	mode = save.get("mode", "tutorial")
+	# 背景與爐火放在本節點後方的兩個圖層（火焰外光用加色混合）
+	bg_layer = Node2D.new()
+	bg_layer.show_behind_parent = true
+	bg_layer.draw.connect(_draw_bg_layer)
+	add_child(bg_layer)
+	glow_layer = Node2D.new()
+	glow_layer.show_behind_parent = true
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	glow_layer.material = add_mat
+	glow_layer.draw.connect(_draw_glow_layer)
+	add_child(glow_layer)
 	get_viewport().size_changed.connect(_on_resize)
 	_setup_js()
 	_on_resize()
 
+func _css_size() -> Vector2:
+	if OS.has_feature("web"):
+		var v = JavaScriptBridge.eval("window.innerWidth+','+window.innerHeight", true)
+		if typeof(v) == TYPE_STRING and "," in v:
+			var p: PackedStringArray = v.split(",")
+			return Vector2(float(p[0]), float(p[1]))
+	return Vector2(DisplayServer.window_get_size())
+
 func _on_resize() -> void:
-	VS = get_viewport_rect().size
-	var a := VS.x / maxf(VS.y, 1.0)
-	if a >= 1.3:
-		layout_kind = "land"
-	elif a >= 0.8:
-		layout_kind = "square"
-	else:
+	# 依實際視窗長寬比換基準解析度，讓手機上的字不會被縮得太小
+	var css := _css_size()
+	var a := css.x / maxf(css.y, 1.0)
+	var base := Vector2i(1280, 720)
+	if a < 0.8:
 		layout_kind = "port"
+		base = Vector2i(520, 520)
+	elif a < 1.3:
+		layout_kind = "square"
+		base = Vector2i(960, 720)
+	else:
+		layout_kind = "land"
+		if css.y < 560.0:
+			base = Vector2i(960, 540)
+	var win := get_window()
+	if win.content_scale_size != base:
+		win.content_scale_size = base
+	VS = get_viewport_rect().size
 	queue_redraw()
 
 # =====================================================================
@@ -569,7 +602,10 @@ func act(id: String) -> void:
 			S.garlic = true
 			anim.drop = 1.0
 			play_sfx("drop", 1.1, -3.0)
-			say("garlic_in", "normal", 0.0, true)
+			if S.oil:
+				say("garlic_in", "normal", 0.0, true)
+			else:
+				say("no_oil_greens", "worried", 0.0, true)
 		"greens_in":
 			if S.greens:
 				return
@@ -610,6 +646,8 @@ func _physics(dt: float) -> void:
 	var heat: int = S.heat
 	var target: float = HEAT_TARGET[heat]
 	var deep: bool = S.dish == "chicken"
+	if deep and heat == 2:
+		target = 167.0   # 深油鍋中小火穩在 160–170°C，與教學一致
 	if heat == 0:
 		# 關火：自然降回室溫（深油鍋降溫較慢）
 		S.pan += (AMBIENT - S.pan) * (1.0 - exp(-dt * (0.035 if deep else 0.06)))
@@ -645,19 +683,20 @@ func _sim_egg(dt: float, pan: float) -> void:
 			S.broken = true
 	else:
 		S.overheat = maxf(0.0, S.overheat - dt * 0.5)
-	if S.stuck:
+	if S.stuck and pan > 110.0:
 		S.bottom += 0.01 * dt
 
 func _sim_steak(dt: float, pan: float) -> void:
 	var contact := pan
 	if not S.oil:
 		contact = pan  # 牛排本身有油花
-	# 中心溫度：熱傳導慢
-	S.core += (contact - S.core) * (1.0 - exp(-dt * 0.015))
+	# 中心溫度：厚切牛排熱傳導慢；下奶油後淋油會加快傳熱
+	var k_core := 0.008 * (2.6 if S.butter else 1.0)
+	S.core += (contact - S.core) * (1.0 - exp(-dt * k_core))
 	# 表層梅納反應：只發生在接觸鍋面的那一面，高溫上升極快
 	var sear := 0.0
 	if pan > 140.0:
-		sear = pow((pan - 140.0) / 70.0, 1.7) * 0.105
+		sear = pow((pan - 140.0) / 70.0, 2.4) * 0.075  # 鍋越燙，表面焦化越暴衝
 	if int(S.face) == 0:
 		S.side_a += sear * dt
 	else:
@@ -689,13 +728,13 @@ func _sim_scramble(dt: float, pan: float) -> void:
 		S.bottom += (S.since_stir - 4.0) * 0.012 * dt * clampf((pan - 100.0) / 80.0, 0.2, 2.0)
 	if pan > 195.0:
 		S.bottom += 0.03 * dt
-	if S.stuck:
+	if S.stuck and pan > 110.0:
 		S.bottom += 0.025 * dt
 
 func _sim_greens(dt: float, pan: float) -> void:
 	if S.garlic and not S.greens:
 		if pan > 120.0:
-			S.garlic_brown += pow((pan - 120.0) / 80.0, 1.5) * 0.055 * dt
+			S.garlic_brown += pow((pan - 120.0) / 80.0, 1.5) * 0.055 * dt * (1.0 if S.oil else 1.8)
 	if not S.greens:
 		return
 	S.t_greens += dt
@@ -718,6 +757,8 @@ func _sim_greens(dt: float, pan: float) -> void:
 		S.burn += 0.03 * dt
 	if S.garlic_brown > 1.0:
 		S.burn += 0.02 * dt
+	if not S.oil and pan > 160.0:
+		S.burn += 0.012 * dt
 
 func _sim_chicken(dt: float, pan: float) -> void:
 	if not S.food:
@@ -725,10 +766,10 @@ func _sim_chicken(dt: float, pan: float) -> void:
 	S.t_food += dt
 	S.since_turn += dt
 	# 中心熟度：熱傳導慢
-	S.core += (pan - S.core) * (1.0 - exp(-dt * 0.028))
+	S.core += (pan - S.core) * (1.0 - exp(-dt * 0.022))
 	# 外皮上色：油溫高時非常快
 	if pan > 130.0:
-		S.surf += pow((pan - 130.0) / 60.0, 2.6) * 0.105 * dt
+		S.surf += pow((pan - 130.0) / 60.0, 2.6) * 0.092 * dt
 	# 吸油：油溫太低
 	if pan < 150.0:
 		S.absorb += (150.0 - pan) / 50.0 * 0.060 * dt
@@ -736,7 +777,7 @@ func _sim_chicken(dt: float, pan: float) -> void:
 	if pan > 198.0:
 		S.hot_time += dt
 	# 搶酥：內部熟了之後，高油溫讓外皮酥脆並逼出油
-	if S.core > 70.0 and pan >= 180.0 and pan <= 200.0:
+	if S.core > 70.0 and pan >= 178.0 and pan <= 206.0:
 		S.crisp += dt
 		S.absorb = maxf(0.0, S.absorb - 0.05 * dt)
 	if S.surf > 1.15:
@@ -789,7 +830,7 @@ func _chef_watch(dt: float) -> void:
 	# 做得好
 	if d == "egg" and S.food and S.white > 0.85 and S.white < 1.15 and S.bottom < 0.4 and not S.broken and not S.stuck:
 		say("good", "thumbsup", 30.0)
-	if d == "steak" and S.core > 54.0 and S.core < 61.0 and S.side_a > 0.4 and S.side_b > 0.4:
+	if d == "steak" and S.core > 54.0 and S.core < 61.0 and S.side_a > 0.4 and S.side_b > 0.4 and maxf(S.side_a, S.side_b) < 1.1:
 		say("good", "thumbsup", 30.0)
 	if d == "chicken" and S.crisp > 3.0:
 		say("crisp_ok", "thumbsup", 30.0)
@@ -876,6 +917,7 @@ func finish() -> void:
 	var fatal := false
 	var visual := "perfect"  # raw / perfect / over / burnt
 	var r := {}
+	var cap := 3             # 本局最高可得等級：3=S 2=A 1=B 0=失敗
 	match d:
 		"egg":
 			if not S.food:
@@ -888,7 +930,7 @@ func finish() -> void:
 			if w < 0.6:
 				fatal = true; reasons.append("太早起鍋，蛋白還是透明的，這還是生的！"); visual = "raw"
 			elif w < 0.85:
-				reasons.append("蛋白還沒完全凝固，再煎一下下會更好。"); heat_score -= 20; visual = "raw"
+				reasons.append("蛋白還沒完全凝固，再煎一下下會更好。"); heat_score -= 20; visual = "raw"; cap = mini(cap, 1)
 			if S.broken:
 				reasons.append("火太大，蛋黃被煎破了，金黃蛋液流滿鍋！"); look -= 45; heat_score -= 30
 				if visual == "perfect": visual = "over"
@@ -925,30 +967,40 @@ func finish() -> void:
 			var smin: float = minf(sa, sb)
 			var smax: float = maxf(sa, sb)
 			doneness = clampf((core - 25.0) / (57.0 - 25.0) * 100.0, 0, 100) if core <= 57.0 else clampf(100.0 - (core - 62.0) * 4.0, 0, 100)
-			done_text = "五分熟" if core >= 54.0 and core <= 65.0 else ("三分熟・偏生" if core < 54.0 else ("七分熟" if core <= 70.0 else "全熟"))
-			if core < 45.0:
+			done_text = "五分熟" if core >= 54.0 and core <= 63.0 else ("三分熟・偏生" if core < 54.0 else ("七分熟・偏老" if core <= 70.0 else "全熟"))
+			if S.flips == 0:
+				fatal = true; reasons.append("完全沒翻面！有一面根本沒煎到。")
+			if core < 45.0 and not (smax > 1.25):
 				fatal = true; reasons.append("太早起鍋，裡面還是生的，切開都在流血水！"); visual = "raw"
-			elif core < 52.0:
-				reasons.append("中心溫度不夠，比五分熟還生一些。"); visual = "raw"
+			elif core < 54.0 and not (smax > 1.25):
+				reasons.append("中心溫度不夠，比五分熟還生一些。"); cap = mini(cap, 2)
+				if core < 52.0: visual = "raw"
 			if smax > 1.25 and core < 54.0:
 				fatal = true; reasons.append("大火一路催到底，外焦內生！外面焦黑裡面還是生的。"); visual = "burnt"
 			elif smax > 1.25:
 				reasons.append("表面煎到焦黑了，火候太猛。"); look -= 45; visual = "burnt"
-			elif smax > 1.0:
+			elif smax > 1.18:
 				reasons.append("表面有點煎過頭，焦痕太深。"); look -= 20; visual = "over"
-			if smin < 0.3:
-				reasons.append("有一面幾乎沒有梅納焦痕，記得翻面並用大火封邊。" if S.flips > 0 else "完全沒翻面！只有一面有焦痕。")
-				look -= 30
-				if S.flips == 0 and visual == "perfect": visual = "raw"
-			elif smin < 0.45:
-				look -= 10
+			if smin < 0.5 and S.flips > 0:
+				reasons.append("有一面梅納焦痕不足，雙面都煎出金黃才算到位。"); look -= 25; cap = mini(cap, 1)
 			if core > 70.0:
-				reasons.append("煎太久，牛排已經全熟又柴了。"); visual = "over"; look -= 20
+				reasons.append("煎太久，牛排已經全熟又柴了。"); visual = "over"; look -= 20; cap = mini(cap, 1)
+			elif core > 63.0:
+				reasons.append("超過五分熟了，肉汁流失一些。"); cap = mini(cap, 2)
 			if not S.butter:
-				reasons.append("奶油蒜頭都沒下，少了香氣與光澤。"); look -= 15; heat_score -= 5
+				reasons.append("奶油蒜頭都沒下，少了香氣與光澤。"); look -= 20; heat_score -= 10; cap = mini(cap, 1)
+			elif S.flags.get("butter_early", false):
+				reasons.append("奶油太早下鍋，封邊還沒完成就被燒焦香味。"); cap = mini(cap, 1)
 			if S.hot_time < 3.0:
-				reasons.append("沒有用大火預熱封邊。"); heat_score -= 15
-			look_text = "雙面金黃梅納焦痕" if look >= 85 else ("表面焦黑" if smax > 1.0 else ("焦痕不足" if smin < 0.3 else "色澤尚可"))
+				reasons.append("沒有用大火預熱封邊。"); heat_score -= 15; cap = mini(cap, 1)
+			if look >= 85 and smin >= 0.5:
+				look_text = "雙面金黃梅納焦痕"
+			elif smax > 1.18:
+				look_text = "表面焦黑"
+			elif smin < 0.5:
+				look_text = "有一面焦痕不足"
+			else:
+				look_text = "色澤尚可"
 			r["core"] = core
 		"scramble":
 			var st: float = S.set
@@ -969,6 +1021,8 @@ func finish() -> void:
 				reasons.append("底部有點焦，翻炒要勤快一點。"); look -= 25
 			if S.stuck:
 				fatal = true; reasons.append("沒倒油或冷鍋就下蛋液，整鍋黏在鍋底！")
+			if S.food and S.stirs == 0:
+				reasons.append("從頭到尾都沒翻炒，這是煎蛋不是炒蛋。"); look -= 20; cap = mini(cap, 1)
 			if S.flags.get("overstir", false):
 				look -= 8
 			if S.stuck:
@@ -994,8 +1048,10 @@ func finish() -> void:
 				fatal = true; reasons.append("太早起鍋，青菜還是生的！"); visual = "raw"
 			elif g < 0.8:
 				reasons.append("青菜還有點生，再炒一下。"); visual = "raw"
+			if not S.oil:
+				reasons.append("沒倒油就下鍋，蒜頭乾燒、青菜沒有油亮光澤。"); look -= 30; heat_score -= 10; cap = mini(cap, 1)
 			if not S.garlic:
-				reasons.append("沒有先爆香蒜頭，少了蒜香。"); look -= 15
+				reasons.append("沒有先爆香蒜頭，少了蒜香。"); look -= 15; cap = mini(cap, 1)
 			if S.garlic_brown > 1.0:
 				reasons.append("蒜頭爆香過頭炒焦了，帶苦味。"); look -= 25
 			if S.water > 0.7:
@@ -1034,49 +1090,53 @@ func finish() -> void:
 			doneness = clampf((core - 25.0) / (74.0 - 25.0) * 100.0, 0, 100) if core <= 74.0 else clampf(100.0 - (core - 86.0) * 3.0, 0, 100)
 			if not S.food:
 				fatal = true; reasons.append("雞腿都還沒下油鍋！"); visual = "raw"
+			elif core < 70.0 and sf > 1.0:
+				fatal = true; reasons.append("油溫太高，外焦內生！外面焦黑，裡面還是生肉。"); visual = "burnt"
 			elif core < 62.0:
-				if sf > 1.0:
-					fatal = true; reasons.append("油溫太高，外焦內生！外面焦黑，裡面還是生肉。"); visual = "burnt"
-				else:
-					fatal = true; reasons.append("還沒炸熟，裡面還帶血水！"); visual = "raw"
+				fatal = true; reasons.append("還沒炸熟，裡面還帶血水！"); visual = "raw"
 			elif core < 70.0:
 				reasons.append("內部還差一點熟，再炸一下。"); visual = "raw"
 			if sf > 1.3:
-				fatal = true; reasons.append("外皮炸到焦黑了！"); visual = "burnt"
+				fatal = true; reasons.append("外皮炸到焦黑了！"); visual = "burnt"; look -= 60
 			elif sf > 1.1:
 				reasons.append("外皮顏色太深，偏焦。"); look -= 25; visual = "over"
-			if sf > 1.3:
-				look -= 60
 			if S.absorb > 0.6:
-				fatal = true; reasons.append("油溫太低，整支吸油軟爛，油膩膩的！"); visual = "over"
-				look -= 40
+				fatal = true; reasons.append("油溫太低，整支吸油軟爛，油膩膩的！"); visual = "over"; look -= 40
 			elif S.absorb > 0.3:
 				reasons.append("油溫偏低，雞腿吸了一些油，不夠酥。"); look -= 20
 			if S.crisp < 2.0 and not fatal:
-				reasons.append("最後沒有拉高油溫搶酥逼油，外皮不夠酥脆。"); look -= 18
-			elif S.crisp >= 2.0 and sf >= 0.5 and sf <= 1.1:
-				look_text = "金黃酥脆・搶酥成功"
+				reasons.append("最後沒有拉高油溫搶酥逼油，外皮不夠酥脆。"); look -= 18; cap = mini(cap, 1)
+			if S.food and S.turns == 0 and not fatal:
+				reasons.append("整鍋都沒翻動，上色不均勻。"); look -= 10
 			if sf < 0.55 and not fatal and core >= 62.0:
-				reasons.append("外皮還沒炸上色，顏色太淡，不夠金黃酥脆。"); look -= 20
+				reasons.append("外皮還沒炸上色，顏色太淡，不夠金黃酥脆。"); look -= 20; cap = mini(cap, 1)
 				if visual == "perfect": visual = "raw"
-			if core > 90.0:
-				reasons.append("炸太久，肉變乾柴了。"); look -= 15
+			if core > 88.0:
+				reasons.append("炸太久，肉變乾柴了。"); look -= 15; cap = mini(cap, 2)
 				if visual == "perfect": visual = "over"
 			done_text = "內部全熟多汁" if core >= 70.0 and core <= 88.0 else ("內部未熟" if core < 70.0 else "過熟乾柴")
-			if look_text == "":
-				if visual == "burnt" or sf > 1.1:
-					look_text = "外皮焦黑"
-				elif S.absorb > 0.3:
-					look_text = "吸油軟爛・外皮不酥"
-				elif visual == "raw" or sf < 0.55:
-					look_text = "外皮偏白・還沒上色"
-				elif look >= 85:
-					look_text = "金黃酥脆"
-				else:
-					look_text = "外皮偏白不夠酥"
+			if visual == "burnt" or sf > 1.1:
+				look_text = "外皮焦黑"
+			elif S.absorb > 0.3:
+				look_text = "吸油軟爛・外皮不酥"
+			elif sf < 0.55:
+				look_text = "外皮偏白・還沒上色"
+			elif sf > 1.02:
+				look_text = "外皮顏色偏深"
+			elif S.crisp < 2.0:
+				look_text = "金黃但不夠酥脆"
+			else:
+				look_text = "金黃酥脆・搶酥成功"
 			r["core"] = core
 	doneness = _clamp_score(doneness)
 	heat_score = _clamp_score(heat_score - (100.0 - doneness) * 0.25)
+	# 星等要和評語一致：焦黑／過頭／未熟時，火候與色澤不能還顯示滿分
+	if visual == "burnt":
+		heat_score = minf(heat_score, 45.0); look = minf(look, 45.0)
+	elif visual == "over" or visual == "raw":
+		heat_score = minf(heat_score, 72.0); look = minf(look, 72.0)
+	if fatal:
+		heat_score = minf(heat_score, 50.0)
 	look = _clamp_score(look)
 	if fatal:
 		look = minf(look, 30.0)   # 失敗的成品外觀不能還是滿分
@@ -1086,20 +1146,23 @@ func finish() -> void:
 		grade = "失敗"
 	elif total >= 88.0 and doneness >= 85.0:
 		grade = "S"
-		if visual != "perfect":
-			grade = "A"   # 外觀不是完美狀態（例如外皮偏白、邊緣微焦）不給 S
 	elif total >= 74.0:
 		grade = "A"
 	elif total >= 55.0:
 		grade = "B"
 	else:
 		grade = "失敗"
+	# 只要有任何扣分評語、或外觀不完美，就不給 S；核心步驟沒做最高 B
+	if not reasons.is_empty() or visual != "perfect":
+		cap = mini(cap, 2)
+	var names := ["失敗", "B", "A", "S"]
+	grade = names[mini(names.find(grade), cap)]
 	if reasons.is_empty():
 		reasons.append("火候掌控完美，這道菜可以端上桌了！")
 	result = {
 		"grade": grade, "doneness": doneness, "heat": heat_score, "look": look, "total": total,
 		"reasons": reasons, "done_text": done_text, "look_text": look_text, "visual": visual,
-		"stars_heat": clampi(int(round(heat_score / 20.0)), 1, 5), "stars_look": clampi(int(round(look / 20.0)), 1, 5),
+		"stars_heat": clampi(int(round(heat_score / 20.0)), 1, 5), "stars_look": clampi(int(round(look / 20.0)), 1, 5 if visual == "perfect" else 3),
 		"dish": d,
 	}
 	if r.has("core"):
@@ -1132,7 +1195,10 @@ func finish() -> void:
 			var fk := _fail_voice_key(d, reasons)
 			say(fk, "fail", 0.0, true)
 	if grade in ["S", "A"]:
-		chef_mood = "eating"
+		if d == "steak":
+			chef_mood = "eating"   # 只有牛排成功時大廚才吃牛排
+		else:
+			chef_mood = "laugh" if grade == "S" else "thumbsup"
 	elif grade == "失敗":
 		chef_mood = "facepalm"
 	fx.result_t = 0.0
@@ -1140,6 +1206,7 @@ func finish() -> void:
 
 func _fail_voice_key(d: String, reasons: Array) -> String:
 	var txt := " ".join(reasons)
+	if "沒翻面" in txt and not "外焦內生" in txt: return "fail_no_flip"
 	if "外焦內生" in txt: return "fail_crisp_out_raw" if d == "chicken" else "fail_high"
 	if "吸油" in txt: return "fail_soggy"
 	if "血水" in txt: return "fail_bloody" if d == "chicken" else "fail_raw"
@@ -1158,6 +1225,12 @@ func _fail_voice_key(d: String, reasons: Array) -> String:
 func _tutorial_hint() -> String:
 	var d: String = S.dish
 	var pan: float = S.pan
+	# 已經煎過頭時，提示改成補救動作
+	if d == "egg" and S.food and (S.bottom > 0.5 or S.broken): return "底部開始焦了，快按「起鍋」！"
+	if d == "scramble" and S.food and (S.bottom > 0.35 or S.dry > 0.25): return "炒過頭了，快按「起鍋」！"
+	if d == "greens" and S.greens and S.burn > 0.25: return "快燒焦了，快按「起鍋」！"
+	if d == "steak" and maxf(S.side_a, S.side_b) > 1.18: return "表面快焦黑了，快按「起鍋」！"
+	if d == "chicken" and S.food and S.surf > 1.08: return "外皮快焦了，按「撈起瀝油」！"
 	match d:
 		"egg":
 			if S.heat == 0 and not S.food: return "步驟 1：按「開火」選擇中小火，先把鍋子預熱"
@@ -1172,9 +1245,9 @@ func _tutorial_hint() -> String:
 			if S.heat < 4 and S.hot_time < 3.0: return "步驟 1：開「大火」預熱鍋子，把牛排表面封邊"
 			if S.flips == 0:
 				var a: float = S.side_a
-				if a < 0.5: return "步驟 2：大火煎第一面，等底部出現金黃焦痕"
+				if a < 0.55: return "步驟 2：大火煎第一面，等底部出現金黃焦痕"
 				return "步驟 3：第一面焦香了，按「翻面」！"
-			if S.side_b < 0.45: return "步驟 4：繼續煎第二面，建立雙面梅納焦痕"
+			if S.side_b < 0.55: return "步驟 4：繼續煎第二面，建立雙面梅納焦痕"
 			if not S.butter: return "步驟 5：轉中小火，按「下奶油」加入奶油蒜頭"
 			if S.core < 54.0: return "步驟 6：中小火，用奶油淋牛排，等中心到 55–60°C（五分熟）"
 			if S.core <= 61.5: return "步驟 7：五分熟了！按「起鍋」靜置"
@@ -1191,14 +1264,15 @@ func _tutorial_hint() -> String:
 			return "步驟 5：蛋剛好柔滑凝固時，立刻按「起鍋」"
 		"greens":
 			if S.heat == 0: return "步驟 1：按「開火」選中火或大火"
-			if not S.garlic: return "步驟 2：鍋熱後按「爆香蒜頭」"
+			if not S.oil: return "步驟 2：按「倒油」，沒油蒜頭會焦鍋黏鍋！"
+			if not S.garlic: return "步驟 3：油熱了，按「爆香蒜頭」"
 			if not S.greens:
-				if S.garlic_brown < 0.35: return "步驟 3：蒜頭爆香中，聞到香味再按「下青菜」"
-				return "步驟 3：蒜頭香了，快按「下青菜」！別讓蒜頭焦掉"
+				if S.garlic_brown < 0.35: return "步驟 4：蒜頭爆香中，聞到香味再按「下青菜」"
+				return "步驟 4：蒜頭香了，快按「下青菜」！別讓蒜頭焦掉"
 			if S.green < 0.85:
-				if S.since_stir > 3.5: return "步驟 4：按「翻炒」！大火快炒保持翠綠"
-				return "步驟 4：中大火快炒，記得翻炒，火太小會出水"
-			return "步驟 5：收汁油亮時立刻按「起鍋」！"
+				if S.since_stir > 3.5: return "步驟 5：按「翻炒收汁」！大火快炒保持翠綠"
+				return "步驟 5：中大火快炒，記得翻炒，火太小會出水"
+			return "步驟 6：收汁油亮時立刻按「起鍋」！"
 		"chicken":
 			if S.heat == 0 and not S.food: return "步驟 1：按「開火」選中小火，把油加熱到 160–170°C"
 			if not S.food:
@@ -1236,6 +1310,8 @@ func _process(dt: float) -> void:
 	_update_bgm(dt)
 	_update_fx(dt)
 	queue_redraw()
+	bg_layer.queue_redraw()
+	glow_layer.queue_redraw()
 
 func _ease_out_back(x: float) -> float:
 	var c1 := 1.70158
@@ -1281,12 +1357,11 @@ func _update_fx(dt: float) -> void:
 		fx.land = maxf(0.0, float(fx.land) - dt * 3.0)
 
 func _input(event: InputEvent) -> void:
+	# 只處理滑鼠事件：觸控會由引擎自動模擬成滑鼠點擊（emulate_mouse_from_touch），
+	# 若兩種都處理，手機上每點一下會觸發兩次（翻面翻回去、開關切兩次）
 	var pos := Vector2.ZERO
 	var pressed := false
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		pos = event.position
-		pressed = true
-	elif event is InputEventScreenTouch and event.pressed:
 		pos = event.position
 		pressed = true
 	if not pressed:
@@ -1371,18 +1446,33 @@ func txt_center(s: String, rect: Rect2, size: int, col: Color, outline := 0) -> 
 	txt(s, Vector2(rect.position.x, y), size, col, rect.size.x, HORIZONTAL_ALIGNMENT_CENTER, outline)
 
 func wrap_lines(s: String, size: int, width: float) -> Array:
+	# 以「詞塊」換行：數字／英文／°C 不拆開，標點不落在行首
 	var out := []
 	for para in s.split("\n"):
-		var cur := ""
+		var tokens := []
 		for ch in para:
-			var test: String = cur + ch
+			if tokens.is_empty():
+				tokens.append(ch)
+				continue
+			var last: String = tokens[-1]
+			var tail := last.substr(last.length() - 1)
+			if "，。！？；：、）」』…％".contains(ch) or "（「『".contains(tail) or (_is_latin(ch) and _is_latin(tail)):
+				tokens[-1] = last + ch
+			else:
+				tokens.append(ch)
+		var cur := ""
+		for tk in tokens:
+			var test: String = cur + str(tk)
 			if font.get_string_size(test, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width and cur != "":
 				out.append(cur)
-				cur = ch
+				cur = str(tk).strip_edges(true, false)
 			else:
 				cur = test
 		out.append(cur)
 	return out
+
+func _is_latin(c: String) -> bool:
+	return c.unicode_at(0) < 128 and c != " " or c == "°" or c == "–"
 
 func draw_tex_fit(t: Texture2D, rect: Rect2, modulate := Color.WHITE) -> Rect2:
 	if t == null:
@@ -1439,7 +1529,10 @@ func _press_scale(id: String) -> float:
 	var u := (t - 0.08) / 0.37
 	return lerpf(0.92, 1.0, _ease_out_back(u))
 
-func _btn(id: String, rect: Rect2, label: String, col: Color, fs: int, enabled := true, sub := "") -> void:
+func _tw(t: String, size: int) -> float:
+	return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
+func _btn(id: String, rect: Rect2, label: String, col: Color, fs: int, enabled := true) -> void:
 	buttons.append({"rect": rect, "id": id, "enabled": enabled})
 	ui["btn_" + id] = rect
 	var ps := _press_scale(id)
@@ -1448,64 +1541,88 @@ func _btn(id: String, rect: Rect2, label: String, col: Color, fs: int, enabled :
 		draw_set_transform(rect.get_center(), 0.0, Vector2(ps, ps))
 		rect = Rect2(-rect.size * 0.5, rect.size)
 	var c := col if enabled else col.darkened(0.55)
-	rr(Rect2(rect.position + Vector2(0, 5), rect.size), Color(0, 0, 0, 0.35), rect.size.y * 0.32)
-	rr(rect, c, rect.size.y * 0.32, Color(1, 1, 1, 0.55), 3)
-	var gloss := Rect2(rect.position + Vector2(rect.size.x * 0.06, rect.size.y * 0.08), Vector2(rect.size.x * 0.88, rect.size.y * 0.36))
-	rr(gloss, Color(1, 1, 1, 0.18 if enabled else 0.06), gloss.size.y * 0.5)
+	var rad := minf(rect.size.y * 0.32, 28.0)
+	rr(Rect2(rect.position + Vector2(0, 5), rect.size), Color(0, 0, 0, 0.35), rad)
+	rr(rect, c, rad, Color(1, 1, 1, 0.55), 3)
+	var gloss := Rect2(rect.position + Vector2(rect.size.x * 0.06, rect.size.y * 0.08), Vector2(rect.size.x * 0.88, rect.size.y * 0.30))
+	rr(gloss, Color(1, 1, 1, 0.16 if enabled else 0.06), gloss.size.y * 0.5)
 	var tc := Color.WHITE if enabled else Color(1, 1, 1, 0.6)
 	var icon_name: String = BTN_ICONS.get(id, "")
-	var text_rect := rect
+	var ic := Color(1, 1, 1, 1.0 if enabled else 0.5)
+	var done := false
 	if icon_name != "":
-		var ifs := fs
-		var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, ifs).x
-		var isz := rect.size.y * 0.50
-		var gapx := rect.size.y * 0.12
-		var padx := 16.0
-		while ifs > 20 and isz + gapx + tw + padx > rect.size.x:
-			ifs -= 1
-			tw = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, ifs).x
-		if isz + gapx + tw + padx <= rect.size.x:
-			fs = ifs
-			var gx := rect.position.x + (rect.size.x - (isz + gapx + tw)) * 0.5
-			draw_texture_rect(tex[icon_name], Rect2(gx, rect.position.y + (rect.size.y - isz) * 0.5, isz, isz), false, Color(1, 1, 1, 1.0 if enabled else 0.5))
-			text_rect = Rect2(gx + isz + gapx, rect.position.y, tw + 4, rect.size.y)
-	if sub == "":
-		txt_center(label, text_rect, fs, tc, 6)
-	else:
-		txt_center(label, Rect2(text_rect.position, Vector2(text_rect.size.x, text_rect.size.y * 0.62)), fs, tc, 6)
-		txt_center(sub, Rect2(text_rect.position + Vector2(0, text_rect.size.y * 0.55), Vector2(text_rect.size.x, text_rect.size.y * 0.42)), int(fs * 0.62), Color(1, 1, 0.85), 4)
+		var isz := minf(rect.size.y * 0.52, 58.0)
+		var gapx := 8.0
+		var f := fs
+		while f > fs - 4 and isz + gapx + _tw(label, f) + 14 > rect.size.x:
+			f -= 1
+		var w := _tw(label, f)
+		if isz + gapx + w + 14 <= rect.size.x:
+			var gx := rect.position.x + (rect.size.x - (isz + gapx + w)) * 0.5
+			draw_texture_rect(tex[icon_name], Rect2(gx, rect.position.y + (rect.size.y - isz) * 0.5, isz, isz), false, ic)
+			txt_center(label, Rect2(gx + isz + gapx, rect.position.y, w + 4, rect.size.y), f, tc, 6)
+			done = true
+		else:
+			# 窄按鈕：圖示在上、文字在下（四個字分兩行），字不縮小
+			var lines := [label]
+			if _tw(label, fs) > rect.size.x - 8 and label.length() >= 4:
+				lines = [label.substr(0, 2), label.substr(2)]
+			f = fs
+			for ln in lines:
+				while f > 18 and _tw(ln, f) > rect.size.x - 8:
+					f -= 1
+			var lh := f * 1.12
+			var iz := minf(minf(rect.size.y - lh * lines.size() - 6.0, rect.size.x * 0.7), 54.0)
+			var y := rect.position.y + (rect.size.y - iz - lh * lines.size()) * 0.5
+			if iz >= 18.0:
+				draw_texture_rect(tex[icon_name], Rect2(rect.get_center().x - iz * 0.5, y, iz, iz), false, ic)
+				y += iz
+			else:
+				y = rect.position.y + (rect.size.y - lh * lines.size()) * 0.5
+			for ln in lines:
+				txt_center(ln, Rect2(rect.position.x, y, rect.size.x, lh), f, tc, 6)
+				y += lh
+			done = true
+	if not done:
+		var f2 := fs
+		while f2 > 18 and _tw(label, f2) > rect.size.x - 10:
+			f2 -= 1
+		txt_center(label, rect, f2, tc, 6)
 	if pushed:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+func _control_specs() -> Array:
+	# [id, 文字, 顏色]：大廚個性、音量、音樂、音效
+	var persona: String = save.get("persona", "toxic")
+	var pc: Color = {"toxic": Color("8a2f2f"), "gentle": Color("2f7a45"), "mute": Color("555555")}[persona]
+	var v := float(save.get("volume", 0.8))
+	var vol := "音量：大" if v > 0.6 else ("音量：中" if v > 0.2 else "音量：關")
+	var moff := bool(save.get("music_off", false))
+	var muted := bool(save.get("muted", false))
+	return [["persona", PERSONA_NAMES[persona], pc], ["vol", vol, Color("2f5d8a")],
+		["music", "音樂關" if moff else "音樂開", Color("8b1e1e") if moff else Color("6a4a8a")],
+		["mute", "音效關" if muted else "音效開", Color("8b1e1e") if muted else Color("2f5d8a")]]
+
+func _controls_equal(x: float, y: float, w: float, h: float, fs: int) -> void:
+	var gap := 8.0
+	var bw := (w - gap * 3) / 4.0
+	for spec in _control_specs():
+		_btn(spec[0], Rect2(x, y, bw, h), spec[1], spec[2], fs)
+		x += bw + gap
+
 func _top_controls_width(h: float, fs: int) -> float:
-	var gap := h * 0.18
-	var mute_w := h * 1.75
-	var vol_w := h * 1.25
-	var per_label: String = PERSONA_NAMES[save.get("persona", "toxic")]
-	var per_w: float = font.get_string_size(per_label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + h * 0.9
-	return mute_w * 2 + vol_w + per_w + gap * 3
+	var w := 0.0
+	for spec in _control_specs():
+		w += _tw(spec[1], fs) + h * 0.6
+	return w + 8.0 * 3
 
 func _top_controls(x_right: float, y: float, h: float, fs: int) -> void:
-	# 由右至左：靜音、音量、大廚個性
-	var gap := h * 0.18
-	var mute_w := h * 1.75
-	var vol_w := h * 1.25
-	var per_label: String = PERSONA_NAMES[save.get("persona", "toxic")]
-	var per_w: float = font.get_string_size(per_label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + h * 0.9
-	var x := x_right - mute_w
-	var muted := bool(save.get("muted", false))
-	_btn("mute", Rect2(x, y, mute_w, h), "音效關" if muted else "音效開", Color("8b1e1e") if muted else Color("2f5d8a"), fs)
-	# 音樂開關（獨立於音效）
-	x -= gap + mute_w
-	var moff := bool(save.get("music_off", false))
-	_btn("music", Rect2(x, y, mute_w, h), "音樂關" if moff else "音樂開", Color("8b1e1e") if moff else Color("6a4a8a"), fs)
-	x -= gap + vol_w
-	var v := float(save.get("volume", 0.8))
-	_btn("vol", Rect2(x, y, vol_w, h), "音量", Color("2f5d8a"), int(fs * 0.8), true, "大" if v > 0.6 else ("中" if v > 0.2 else "關"))
-	x -= gap + per_w
-	var pc: Color = {"toxic": Color("8a2f2f"), "gentle": Color("2f7a45"), "mute": Color("555555")}[save.get("persona", "toxic")]
-	_btn("persona", Rect2(x, y, per_w, h), per_label, pc, fs)
+	var x := x_right - _top_controls_width(h, fs)
 	ui["top_controls_left"] = x
+	for spec in _control_specs():
+		var w := _tw(spec[1], fs) + h * 0.6
+		_btn(spec[0], Rect2(x, y, w, h), spec[1], spec[2], fs)
+		x += w + 8.0
 
 func _draw_sound_icons() -> void:
 	pass
@@ -1517,36 +1634,26 @@ func _draw_title() -> void:
 	var H := VS.y
 	var port := layout_kind == "port"
 	var base: float = minf(W, H)
-	# 標題
-	var title_fs := int(clampf(base * 0.085, 34, 78))
-	var top_h := title_fs * 1.35
-	txt_center("火候大師：廚房實戰", Rect2(0, H * 0.012, W, top_h), title_fs, Color("ffe08a"), 10)
-	# 控制列
-	var ch := clampf(base * 0.075, 46, 70)
-	var cfs := int(clampf(ch * 0.42, 22, 30))
-	var ctrl_y := top_h + H * 0.012
+	var title_fs := 46 if port else int(clampf(base * 0.085, 46, 78))
+	var top_h := title_fs * 1.3
+	txt_center("火候大師：廚房實戰", Rect2(0, 6, W, top_h), title_fs, Color("ffe08a"), 10)
+	var ch := 62.0 if port else clampf(base * 0.085, 54, 66)
+	var cfs := 24 if port else int(clampf(ch * 0.42, 24, 28))
+	var ctrl_y := top_h + 10
 	if port:
-		ctrl_y = H * 0.012 + top_h + 6
-	var tc_right := W - 12
-	if port:
-		# 直向：控制列置中排在標題下方，避免與標題重疊
-		tc_right = W * 0.5 + _top_controls_width(ch, cfs) * 0.5
-	_top_controls(tc_right, ctrl_y, ch, cfs)
-	# 模式切換
-	var mode_y := ctrl_y + ch + H * 0.012
-	var mw := clampf(W * (0.42 if port else 0.2), 150, 300)
-	var mh := clampf(base * 0.08, 52, 74)
-	var mfs := int(clampf(mh * 0.44, 24, 34))
+		_controls_equal(8, ctrl_y, W - 16, ch, cfs)
+	else:
+		_top_controls(W - 12, ctrl_y, ch, cfs)
+	var mode_y := ctrl_y + ch + 12
+	var mw := (W - 36) * 0.5 if port else clampf(W * 0.2, 200, 300)
+	var mh := 76.0 if port else clampf(base * 0.1, 62, 74)
+	var mfs := int(clampf(mh * 0.44, 28, 34))
 	var mx := W * 0.5 - mw - 8
 	_btn("mode_tutorial", Rect2(mx, mode_y, mw, mh), "教學模式", Color("2e8b3a") if mode == "tutorial" else Color("3a4a3a"), mfs)
 	_btn("mode_battle", Rect2(W * 0.5 + 8, mode_y, mw, mh), "實戰模式", Color("c0392b") if mode == "battle" else Color("4a3a3a"), mfs)
-	if mode == "tutorial":
-		rr(Rect2(mx, mode_y, mw, mh), Color(0, 0, 0, 0), mh * 0.32, Color("fff27a"), 5)
-	else:
-		rr(Rect2(W * 0.5 + 8, mode_y, mw, mh), Color(0, 0, 0, 0), mh * 0.32, Color("fff27a"), 5)
-	# 料理卡片
-	var area_top := mode_y + mh + H * 0.018
-	var area_bottom := H - 10
+	rr(Rect2(mx if mode == "tutorial" else W * 0.5 + 8, mode_y, mw, mh), Color(0, 0, 0, 0), 24, Color("fff27a"), 5)
+	var area_top := mode_y + mh + 16
+	var area_bottom := H - 14
 	var n := DISHES.size()
 	var cols := 5
 	var rows := 1
@@ -1554,12 +1661,13 @@ func _draw_title() -> void:
 		cols = 3; rows = 2
 	elif port:
 		cols = 1; rows = 5
-	var gap := clampf(base * 0.02, 8, 20)
+	var gap := clampf(base * 0.02, 10, 18)
 	var cw := (W - gap * (cols + 1)) / cols
 	var chh := (area_bottom - area_top - gap * (rows - 1)) / rows
 	if port:
-		chh = minf(chh, cw * 0.42)
-		cw = minf(cw, W - gap * 2)
+		chh = minf(chh, 190.0)
+	elif rows == 1:
+		chh = minf(chh, cw * 1.75)
 	var total_h := chh * rows + gap * (rows - 1)
 	var y0 := area_top + maxf(0.0, (area_bottom - area_top - total_h) * 0.5)
 	for i in range(n):
@@ -1575,28 +1683,34 @@ func _draw_card(i: int, r: Rect2) -> void:
 	var d: Dictionary = DISHES[i]
 	rr(Rect2(r.position + Vector2(0, 6), r.size), Color(0, 0, 0, 0.4), 24)
 	rr(r, Color(0.16, 0.10, 0.06, 0.90), 24, Color("f2c46b"), 4)
-	var port := layout_kind == "port"
-	var name_fs := int(clampf(minf(r.size.x, r.size.y) * (0.2 if port else 0.13), 24, 40))
-	if port:
-		name_fs = int(clampf(r.size.y * 0.30, 26, 40))
-		var img_w := r.size.y * 1.25
-		draw_tex_fit(tex[d.img], Rect2(r.position + Vector2(6, 4), Vector2(img_w, r.size.y - 8)))
-		var tx := r.position.x + img_w + 8
+	if layout_kind == "port":
+		var name_fs := int(clampf(r.size.y * 0.30, 30, 40))
+		var img_w := minf(r.size.y * 1.15, r.size.x * 0.34)
+		draw_tex_fit(tex[d.img], Rect2(r.position + Vector2(8, 6), Vector2(img_w, r.size.y - 12)))
+		var tx := r.position.x + img_w + 18
 		var tw := r.end.x - tx - 8
-		txt(d.name, Vector2(tx, r.position.y + r.size.y * 0.40), name_fs, Color("fff4d6"), tw, HORIZONTAL_ALIGNMENT_LEFT, 5)
-		var best := _best_text(d.id)
-		txt(_stars(d.stars) + "  " + best, Vector2(tx, r.position.y + r.size.y * 0.78), int(name_fs * 0.72), Color("ffd24a"), tw, HORIZONTAL_ALIGNMENT_LEFT, 4)
+		txt(d.name, Vector2(tx, r.position.y + r.size.y * 0.36), name_fs, Color("fff4d6"), tw, HORIZONTAL_ALIGNMENT_LEFT, 5)
+		txt(_stars(d.stars), Vector2(tx, r.position.y + r.size.y * 0.62), 26, Color("ffd24a"), tw, HORIZONTAL_ALIGNMENT_LEFT, 4)
+		txt(_best_text(d.id), Vector2(tx, r.position.y + r.size.y * 0.86), 24, Color("9dffb0"), tw, HORIZONTAL_ALIGNMENT_LEFT, 4)
 	else:
-		var img_h := r.size.y * 0.50
-		draw_tex_fit(tex[d.img], Rect2(r.position + Vector2(8, 8), Vector2(r.size.x - 16, img_h)))
-		txt_center(d.name, Rect2(r.position.x, r.position.y + img_h + 4, r.size.x, name_fs * 1.3), name_fs, Color("fff4d6"), 5)
-		var dfs := int(clampf(name_fs * 0.62, 18, 26))
-		var yy := r.position.y + img_h + name_fs * 1.45
+		var name_fs := int(clampf(r.size.x * 0.13, 28, 36))
+		while name_fs > 22 and _tw(d.name, name_fs) > r.size.x - 12:
+			name_fs -= 1
+		var dfs := int(clampf(r.size.x * 0.095, 22, 26))
 		for ln in str(d.desc).split("\n"):
-			txt(ln, Vector2(r.position.x, yy + dfs), dfs, Color.WHITE, r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 4)
-			yy += dfs * 1.25
-		txt_center(_stars(d.stars), Rect2(r.position.x, r.end.y - dfs * 2.7, r.size.x, dfs * 1.3), dfs, Color("ffd24a"), 4)
-		txt_center(_best_text(d.id), Rect2(r.position.x, r.end.y - dfs * 1.45, r.size.x, dfs * 1.3), dfs, Color("9dffb0"), 4)
+			while dfs > 18 and _tw(ln, dfs) > r.size.x - 12:
+				dfs -= 1
+		var text_h := name_fs * 1.3 + dfs * 5.2
+		var img_h := maxf(r.size.y - text_h - 16, 60.0)
+		draw_tex_fit(tex[d.img], Rect2(r.position + Vector2(8, 8), Vector2(r.size.x - 16, img_h)))
+		var yy := r.position.y + img_h + 10
+		txt_center(d.name, Rect2(r.position.x, yy, r.size.x, name_fs * 1.3), name_fs, Color("fff4d6"), 5)
+		yy += name_fs * 1.35
+		for ln in str(d.desc).split("\n"):
+			txt_center(ln, Rect2(r.position.x, yy, r.size.x, dfs * 1.2), dfs, Color.WHITE, 4)
+			yy += dfs * 1.22
+		txt_center(_stars(d.stars), Rect2(r.position.x, yy, r.size.x, dfs * 1.3), dfs, Color("ffd24a"), 4)
+		txt_center(_best_text(d.id), Rect2(r.position.x, yy + dfs * 1.3, r.size.x, dfs * 1.3), dfs, Color("9dffb0"), 4)
 	buttons.append({"rect": r, "id": "dish%d" % i, "enabled": true})
 	ui["card_%d" % i] = r
 
@@ -1614,7 +1728,6 @@ func _best_text(id: String) -> String:
 # =====================================================================
 func _action_buttons() -> Array:
 	var d: String = S.dish
-	var heat_label: String = HEAT_NAMES[S.heat]
 	var list := []
 	match d:
 		"egg":
@@ -1624,7 +1737,7 @@ func _action_buttons() -> Array:
 		"scramble":
 			list = [["oil", "倒油", Color("c0392b"), not S.oil], ["scramble_in", "下蛋液", Color("d4a017"), not S.food], ["stir", "翻炒", Color("2e8b3a"), S.food]]
 		"greens":
-			list = [["garlic", "爆香蒜頭", Color("c0392b"), not S.garlic], ["greens_in", "下青菜", Color("d4a017"), S.garlic and not S.greens], ["stir", "翻炒收汁", Color("2e8b3a"), S.greens]]
+			list = [["oil", "倒油", Color("8a6d1a"), not S.oil], ["garlic", "爆香蒜頭", Color("c0392b"), not S.garlic], ["greens_in", "下青菜", Color("d4a017"), S.garlic and not S.greens], ["stir", "翻炒收汁", Color("2e8b3a"), S.greens]]
 		"chicken":
 			list = [["chicken_in", "下油鍋", Color("c0392b"), not S.food], ["turn", "翻動雞腿", Color("2e8b3a"), S.food]]
 	if d == "chicken":
@@ -1633,126 +1746,120 @@ func _action_buttons() -> Array:
 		list.append(["serve", "起鍋", Color("b5651d"), true])
 	return list
 
+func _title_capsule(s_: String, rect: Rect2, fs: int) -> void:
+	while fs > 20 and _tw(s_, fs) > rect.size.x - 30:
+		fs -= 1
+	var w := minf(_tw(s_, fs) + 44, rect.size.x)
+	var cap := Rect2(rect.get_center().x - w * 0.5, rect.position.y + 3, w, rect.size.y - 6)
+	rr(cap, Color(0.09, 0.05, 0.02, 0.86), cap.size.y * 0.5, Color(1, 0.84, 0.48, 0.75), 2)
+	txt_center(s_, cap, fs, Color("fff1c9"), 4)
+	ui["title_cap"] = cap
+
 func _draw_play() -> void:
-	draw_bg("bg_kitchen_stove")
 	var W := VS.x
 	var H := VS.y
-	var base: float = minf(W, H)
-	var d: String = S.dish
-	# ---- 尺寸規劃 ----
-	var top_h := clampf(base * 0.075, 46, 68)
-	var top_fs := int(clampf(top_h * 0.42, 22, 30))
-	var hint_h := clampf(base * 0.08, 50, 72) if mode == "tutorial" else 0.0
-	var acts := _action_buttons()
-	var n_act: int = acts.size()
-	var heat_rows := 1
-	var bottom_h := 0.0
 	var port := layout_kind == "port"
-	var btn_h := clampf(base * 0.12, 70, 110)
-	if port:
-		bottom_h = btn_h * 2 + 10 + 12
-	else:
-		bottom_h = btn_h + 14
+	var base: float = minf(W, H)
+	var acts := _action_buttons()
+	var gap := 8.0
+	var n_total: int = acts.size() + 5
+	var two_rows: bool = port or (W - gap * (n_total + 1)) / n_total < 100.0
+	var act_h := 104.0 if port else clampf(H * 0.14, 86, 108)
+	var heat_h := 80.0 if port else (act_h * 0.75 if two_rows else act_h)
+	var bottom_h := act_h + heat_h + 22.0 if two_rows else act_h + 16.0
+	var top_h := 60.0 if port else clampf(base * 0.085, 54, 68)
+	var top_fs := 26 if port else int(clampf(top_h * 0.44, 24, 30))
 	var y_top := 8.0
-	# 頂列：返回 + 料理名 + 控制
 	var back_w := top_h * 1.5
 	_btn("back", Rect2(8, y_top, back_w, top_h), "返回", Color("4a3a30"), top_fs)
-	_top_controls(W - 8, y_top, top_h, top_fs)
-	var name_left: float = 8 + back_w + 8
-	var name_right: float = ui["top_controls_left"] - 8
 	var mode_name := "教學" if mode == "tutorial" else "實戰"
-	if name_right - name_left > 120:
-		txt_center("%s・%s" % [DISHES[dish_idx].name, mode_name], Rect2(name_left, y_top, name_right - name_left, top_h), int(clampf(top_h * 0.46, 22, 34)), Color("fff1c9"), 6)
-	var content_top := y_top + top_h + 6
-	# 教學提示
+	var title := "%s・%s" % [DISHES[dish_idx].name, mode_name]
+	var content_top := y_top + top_h + 8
+	if port:
+		_title_capsule(title, Rect2(back_w + 16, y_top, W - back_w - 24, top_h), 30)
+		_controls_equal(8, content_top, W - 16, 58, 24)
+		content_top += 58 + 10
+	else:
+		_top_controls(W - 8, y_top, top_h, top_fs)
+		var nl: float = 8 + back_w + 8
+		_title_capsule(title, Rect2(nl, y_top, ui["top_controls_left"] - 8 - nl, top_h), int(clampf(top_h * 0.48, 26, 34)))
 	if mode == "tutorial":
 		var hw := W - 20
+		var hfs := 28 if port else int(clampf(H * 0.04, 26, 32))
+		var lines := wrap_lines(hint_text, hfs, hw - 40)
+		while lines.size() > 2 and hfs > 22:
+			hfs -= 1
+			lines = wrap_lines(hint_text, hfs, hw - 40)
+		var lh := hfs * 1.22
+		var hint_h := maxf(54.0, lh * lines.size() + 18)
+		if port:
+			hint_h = maxf(hint_h, hfs * 1.22 * 2 + 18)   # 固定兩行高度，畫面不跳動
 		var hr := Rect2(10, content_top, hw, hint_h)
-		rr(hr, Color(0.05, 0.25, 0.10, 0.88), hint_h * 0.5, Color("8dff9e"), 4)
-		var hfs := int(clampf(hint_h * 0.42, 22, 32))
-		var lines := wrap_lines("◆ " + hint_text + " ◆", hfs, hw - 30)
-		if lines.size() > 1:
-			hfs = int(hfs * 0.86)
-			lines = wrap_lines("◆ " + hint_text + " ◆", hfs, hw - 30)
-		var lh := hfs * 1.2
-		var yy := hr.position.y + (hint_h - lh * lines.size()) * 0.5 + hfs
+		rr(hr, Color(0.05, 0.25, 0.10, 0.92), 26, Color("8dff9e"), 4)
+		var yy := hr.position.y + (hint_h - lh * lines.size()) * 0.5 + hfs * 0.98
 		for ln in lines:
 			txt(ln, Vector2(hr.position.x, yy), hfs, Color("eaffea"), hw, HORIZONTAL_ALIGNMENT_CENTER, 4)
 			yy += lh
 		ui["hint"] = hr
-		content_top += hint_h + 6
+		content_top += hint_h + 8
 	var content_bottom := H - bottom_h
-	# ---- 各區塊 ----
+	var ch_h := content_bottom - content_top
 	var stage := Rect2()
 	var chef_r := Rect2()
 	var bub_r := Rect2()
 	var gauge_r := Rect2()
 	if layout_kind == "land":
-		var gw := clampf(W * 0.13, 120, 190)
-		gauge_r = Rect2(12, content_top + 4, gw, content_bottom - content_top - 12)
-		var chw := clampf(W * 0.22, 200, 320)
-		chef_r = Rect2(W - chw - 8, content_top + (content_bottom - content_top) * 0.30, chw, (content_bottom - content_top) * 0.70)
-		bub_r = Rect2(W - chw - clampf(W * 0.16, 160, 260) + 10, content_top + 4, chw + clampf(W * 0.16, 160, 260) - 30, (content_bottom - content_top) * 0.32)
-		stage = Rect2(gauge_r.end.x + 6, content_top, chef_r.position.x - gauge_r.end.x - 6, content_bottom - content_top)
+		var gw := clampf(W * 0.12, 132, 176)
+		gauge_r = Rect2(10, content_top + 2, gw, ch_h - 8)
+		var chw := clampf(W * 0.22, 220, 310)
+		var bw_ := clampf(W * 0.29, 300, 400)
+		var bh_ := clampf(ch_h * 0.34, 108, 190)
+		bub_r = Rect2(W - bw_ - 10, content_top + 2, bw_, bh_)
+		chef_r = Rect2(W - chw - 8, content_top + bh_ + 14, chw, ch_h - bh_ - 16)
+		stage = Rect2(gauge_r.end.x + 6, content_top, W - chw - gauge_r.end.x - 14, ch_h)
 	elif layout_kind == "square":
-		var gw := clampf(W * 0.15, 110, 160)
-		gauge_r = Rect2(10, content_top + 4, gw, (content_bottom - content_top) * 0.72)
-		var chw := clampf(W * 0.26, 170, 250)
-		chef_r = Rect2(W - chw - 4, content_top + (content_bottom - content_top) * 0.34, chw, (content_bottom - content_top) * 0.66)
-		bub_r = Rect2(gauge_r.end.x + 8, content_top + 2, W - gauge_r.end.x - 16, (content_bottom - content_top) * 0.30)
-		stage = Rect2(gauge_r.end.x + 4, content_top + (content_bottom - content_top) * 0.28, chef_r.position.x - gauge_r.end.x, (content_bottom - content_top) * 0.72)
+		var gw := clampf(W * 0.15, 132, 156)
+		gauge_r = Rect2(10, content_top + 2, gw, ch_h * 0.80)
+		var chw := clampf(W * 0.27, 200, 270)
+		var bh_ := clampf(ch_h * 0.22, 110, 160)
+		bub_r = Rect2(gauge_r.end.x + 10, content_top + 2, W - gauge_r.end.x - 20, bh_)
+		chef_r = Rect2(W - chw - 4, content_top + bh_ + 30, chw, ch_h - bh_ - 34)
+		stage = Rect2(gauge_r.end.x + 4, content_top + bh_ + 14, chef_r.position.x - gauge_r.end.x, ch_h - bh_ - 16)
 	else:
-		# 直屏：大廚＋氣泡在上方，鍋子置中放大，溫度計在左
-		var band_h := (content_bottom - content_top) * 0.30
-		var chw := W * 0.40
+		var band_h := clampf(ch_h * 0.29, 140, 280)
+		var chw := W * 0.37
 		chef_r = Rect2(W - chw, content_top, chw, band_h)
-		var bw_ := W - chw - 4
-		var bfs := int(clampf(minf(bw_, band_h) * 0.24, 22, 38))
-		var nl: int = wrap_lines(bubble_text if bubble_text != "" else "好了沒？", bfs, bw_ - 28).size()
-		var bh_ := clampf(nl * bfs * 1.22 + bfs * 1.3, band_h * 0.42, band_h - 4)
-		bub_r = Rect2(6, content_top + 2 + (band_h - 4 - bh_) * 0.5, bw_, bh_)
-		var gw := clampf(W * 0.2, 64, 92)
-		gauge_r = Rect2(6, content_top + band_h + 6, gw, (content_bottom - content_top - band_h) * 0.80)
-		stage = Rect2(gw + 4, content_top + band_h, W - gw - 4, content_bottom - content_top - band_h)
+		var bw_ := W - chw - 8
+		var nl_: int = wrap_lines(bubble_text if bubble_text != "" else "好了沒？", 28, bw_ - 28).size()
+		var bh_ := clampf(nl_ * 34.0 + 34.0, minf(110.0, band_h - 8), band_h - 8)
+		bub_r = Rect2(6, content_top + (band_h - 8 - bh_) * 0.5, bw_, bh_)
+		var gw := 104.0
+		gauge_r = Rect2(6, content_top + band_h + 4, gw, ch_h - band_h - 10)
+		stage = Rect2(gw + 4, content_top + band_h, W - gw - 4, ch_h - band_h - 6)
 	ui["stage"] = stage
 	ui["chef"] = chef_r
 	ui["gauge"] = gauge_r
 	_draw_stage(stage)
 	_draw_gauge(gauge_r)
 	_draw_chef(chef_r, bub_r)
-	_draw_bottom(acts, bottom_h, btn_h)
+	_draw_bottom(acts, content_bottom + 6, act_h, heat_h, two_rows)
 
-func _draw_bottom(acts: Array, bottom_h: float, btn_h: float) -> void:
+func _draw_bottom(acts: Array, y: float, act_h: float, heat_h: float, two_rows: bool) -> void:
 	var W := VS.x
-	var H := VS.y
-	var port := layout_kind == "port"
-	var fs := int(clampf(btn_h * 0.36, 24, 40))
-	var y := H - bottom_h + 4
 	var gap := 8.0
-	if not port:
-		# 一排：動作鈕 + 5 個火力鈕
-		var n: int = acts.size() + 5
-		var bw := (W - gap * (n + 1)) / n
-		var x := gap
-		for a in acts:
-			_btn(a[0], Rect2(x, y, bw, btn_h), a[1], a[2], int(minf(fs, bw * 0.30)), a[3])
-			x += bw + gap
-		for h in range(5):
-			_heat_btn(h, Rect2(x, y, bw, btn_h), int(minf(fs * 0.9, bw * 0.36)))
-			x += bw + gap
-	else:
-		var n: int = acts.size()
-		var bw := (W - gap * (n + 1)) / n
-		var x := gap
-		for a in acts:
-			_btn(a[0], Rect2(x, y, bw, btn_h), a[1], a[2], int(minf(fs, bw * 0.34)), a[3])
-			x += bw + gap
-		y += btn_h + 10
+	var n: int = acts.size() if two_rows else acts.size() + 5
+	var bw := (W - gap * (n + 1)) / n
+	var x := gap
+	for a in acts:
+		_btn(a[0], Rect2(x, y, bw, act_h), a[1], a[2], 30, a[3])
+		x += bw + gap
+	if two_rows:
+		y += act_h + 10
 		bw = (W - gap * 6) / 5
 		x = gap
-		for h in range(5):
-			_heat_btn(h, Rect2(x, y, bw, btn_h), int(minf(fs * 0.86, bw * 0.40)))
-			x += bw + gap
+	for h in range(5):
+		_heat_btn(h, Rect2(x, y, bw, heat_h), int(clampf((bw - 6) / 3.0, 22, 30)))
+		x += bw + gap
 
 func _heat_btn(h: int, r: Rect2, fs: int) -> void:
 	buttons.append({"rect": r, "id": "heat%d" % h, "enabled": true})
@@ -1800,17 +1907,21 @@ func _stage_images() -> Array:
 				out = _chain(["egg_0", "egg_1", "egg_2"], float(S.white) * 2.0)
 		"steak":
 			var mx: float = maxf(S.side_a, S.side_b)
-			if mx > 1.0:
+			# 畫面看到的是「朝上的那一面」：翻面後才看得到剛煎好的焦痕
+			var up: float = S.side_b if int(S.face) == 0 else S.side_a
+			if mx > 1.25:
 				out = _chain(["steak_2", "steak_light", "steak_3"], (mx - 1.0) / 0.35 * 2.0)
+			elif up > 1.0:
+				out = _chain(["steak_2", "steak_light"], (up - 1.0) / 0.25)
 			elif S.flips == 0:
-				out = _chain(["steak_0", "steak_2"], clampf(float(S.side_a) / 0.55, 0, 1) * 0.85)
+				out = _chain(["steak_0", "steak_1"], clampf(float(S.side_a) / 0.55, 0, 1) * 0.6)
 			else:
-				var both: float = minf(S.side_a, S.side_b)
-				out = _chain(["steak_0", "steak_2"], clampf(both / 0.6, 0, 1))
+				out = _chain(["steak_0", "steak_2"], clampf(up / 0.55, 0, 1))
 			# 下奶油後：隨融化程度平滑換成奶油蒜頭融化態（焦掉時不換）
-			if S.butter and mx <= 1.0:
+			if S.butter:
 				var bm: float = _smooth(clampf(float(S.butter_melt) * 1.3 + 0.15, 0, 1))
-				out = [out, ["steak_butter", "steak_butter", 0.0], bm]
+				var buttered := _chain(["steak_butter", "steak_light_butter", "steak_3"], (mx - 1.05) / 0.35 * 2.0)
+				out = [out, buttered, bm]
 		"scramble":
 			if not S.food:
 				return ["", "", 0.0]
@@ -1860,7 +1971,8 @@ func _draw_food_layers(imgs: Array, r: Rect2, mod: Color, rot_center := false) -
 func _draw_stage(stage: Rect2) -> void:
 	var d: String = S.dish
 	var imgs := _stage_images()
-	var has_food: bool = not imgs.is_empty() and imgs[0] != ""
+	var has_food: bool = not imgs.is_empty() and (imgs[0] is Array or imgs[0] != "")
+	var round_pan := d in ["egg", "scramble", "greens"]
 	var pan_name := "pot_deep" if d == "chicken" else "pan_skillet"
 	var ref: Texture2D
 	if has_food:
@@ -1872,26 +1984,17 @@ func _draw_stage(stage: Rect2) -> void:
 		ref = tex[pan_name]
 	var shake := Vector2(sin(t_anim * 60.0), cos(t_anim * 47.0)) * 6.0 * float(anim.shake)
 	shake.x += sin(float(anim.stir) * PI * 4.0) * 10.0 * float(anim.stir)
-	# 翻面落地：平底鍋輕震回彈
 	if anim.flip <= 0.0 and float(fx.land) > 0.0:
 		shake.y += sin(float(fx.land) * PI * 3.0) * 7.0 * float(fx.land)
 	var avail := stage.grow(-4)
 	var ts := ref.get_size()
-	var sc: float
-	if has_food:
-		sc = minf(avail.size.x * 0.92 / ts.x, avail.size.y * 0.92 / ts.y)
-	else:
-		var refw: float = tex[d + "_1"].get_size().x
-		sc = minf(avail.size.x * 0.92 / refw, avail.size.y * 0.92 / refw)
+	var sc: float = minf(avail.size.x * 0.95 / ts.x, avail.size.y * 0.86 / ts.y)
 	var psz := ts * sc
-	var pan_rect := Rect2(Vector2(stage.get_center().x - psz.x * 0.5, stage.get_center().y - psz.y * 0.5 + stage.size.y * 0.03) + shake, psz)
-	var body_cx := pan_rect.position.x + psz.x * (0.5 if (has_food or d == "chicken") else 0.40)
-	_draw_flame(Vector2(body_cx, pan_rect.end.y + psz.y * 0.02), psz.x * 0.42)
-	draw_set_transform(Vector2(body_cx, pan_rect.end.y - psz.y * 0.02), 0.0, Vector2(1.0, 0.28))
-	draw_circle(Vector2.ZERO, psz.x * 0.42, Color(0, 0, 0, 0.28))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var center := Vector2(body_cx, pan_rect.position.y + psz.y * 0.50)
-	# 翻面：進度 0→1，拋物線弧度＋3D 壓扁翻轉
+	var pan_rect := Rect2(Vector2(stage.get_center().x - psz.x * 0.5, stage.get_center().y - psz.y * 0.5 - stage.size.y * 0.02) + shake, psz)
+	var empty_pot := not has_food and d == "chicken"
+	var body_cx := pan_rect.position.x + psz.x * (0.40 if empty_pot else 0.5)
+	flame_p = {"c": Vector2(body_cx, pan_rect.end.y), "w": psz.x * (0.82 if empty_pot else 1.0), "h": psz.y}
+	var center := Vector2(body_cx, pan_rect.position.y + psz.y * (0.59 if round_pan else 0.50))
 	var flip: float = anim.flip
 	var fp := 1.0 - flip
 	var sq := 1.0
@@ -1904,7 +2007,6 @@ func _draw_stage(stage: Rect2) -> void:
 	var drop_off := 0.0
 	var drop_scale := 1.0
 	if drop > 0.0:
-		# 食材從上方落入，落鍋時微微壓扁擴散再回彈
 		drop_off = -(1.0 - _ease_out_cubic(minf(dp / 0.7, 1.0))) * psz.y * 0.9
 		if dp > 0.7:
 			var q := (dp - 0.7) / 0.3
@@ -1912,9 +2014,10 @@ func _draw_stage(stage: Rect2) -> void:
 	if not has_food:
 		draw_texture_rect(ref, pan_rect, false)
 		if d != "chicken" and float(fx.oil) > 0.01:
-			_draw_oil_sheen(center, psz.x * 0.33, psz.y * 0.30, float(fx.oil))
-		elif d == "greens" and S.get("garlic", false):
-			pass
+			_draw_oil_sheen(center, psz.x * 0.32, psz.y * 0.25, float(fx.oil))
+		if d == "greens" and S.get("garlic", false):
+			var gz := psz.x * 0.34
+			draw_texture_rect(tex["icon_garlic"], Rect2(center - Vector2(gz, gz) * 0.5 + Vector2(0, drop_off), Vector2(gz, gz)), false)
 	else:
 		var mod := Color.WHITE
 		if d == "chicken" and S.absorb > 0.3:
@@ -1923,9 +2026,8 @@ func _draw_stage(stage: Rect2) -> void:
 			mod = Color(0.82, 0.74, 0.64)
 		var hh := psz.y * sq
 		var ww := psz.x * drop_scale
-		var cy := center.y - lift + drop_off
-		var r := Rect2(center.x - ww * 0.5 + (pan_rect.position.x + psz.x * 0.5 - center.x), cy - hh * 0.5 * drop_scale + hh * 0.5 * (drop_scale - 1.0), ww, hh * drop_scale)
-		# 翻面空中陰影（離鍋越高陰影越小越淡）
+		var mid_y := pan_rect.position.y + psz.y * 0.5 - lift + drop_off
+		var r := Rect2(pan_rect.position.x + psz.x * 0.5 - ww * 0.5, mid_y - hh * 0.5 * drop_scale + hh * 0.5 * (drop_scale - 1.0), ww, hh * drop_scale)
 		if flip > 0.0:
 			var sh := lift / (psz.y * 0.38)
 			draw_set_transform(Vector2(center.x, pan_rect.end.y - psz.y * 0.18), 0.0, Vector2(1.0, 0.25))
@@ -1940,7 +2042,7 @@ func _draw_stage(stage: Rect2) -> void:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			_draw_food_layers(imgs, r, mod)
-		# 鍋鏟掃過：翻面／翻炒時從右側掃入再退出（使用精緻鍋鏟圖示）
+		ui["food"] = r
 		var sw := 0.0
 		if flip > 0.0:
 			sw = fp
@@ -1948,35 +2050,44 @@ func _draw_stage(stage: Rect2) -> void:
 			sw = 1.0 - float(anim.stir)
 		if sw > 0.0:
 			_draw_spatula_sweep(center, psz, sw, flip > 0.0)
-	# 粒子
+	_draw_particles(center - Vector2(0, lift * 0.3), psz, stage.position.y)
+	var kr := clampf(minf(stage.size.x, stage.size.y) * 0.065, 22, 40)
+	_draw_knob(Vector2(stage.end.x - kr - 8, stage.end.y - kr - 8), kr)
+
+func _draw_particles(center: Vector2, psz: Vector2, ceil_y: float) -> void:
+	var smoke: Texture2D = tex["fx_smoke"]
 	for p in particles:
-		var pp := center + Vector2(p.x * psz.x, p.y * psz.y - psz.y * 0.05) - Vector2(0, lift * 0.3)
+		var pp := center + Vector2(p.x * psz.x, p.y * psz.y - psz.y * 0.05)
 		var life: float = p.life
 		var age: float = p.get("age", 1.0)
-		var fin := clampf(age * 4.0, 0.0, 1.0)
+		var fin := clampf(age * 2.5, 0.0, 1.0)
 		match p.k:
-			"steam":
-				pp.x += sin(age * 3.0 + p.s * 9.0) * psz.x * 0.02
-				var sa := 0.30 * minf(life * 1.6, 1.0) * fin
-				draw_circle(pp, psz.x * 0.035 * p.s * (1.7 - life * 0.7), Color(1, 1, 1, sa))
-				draw_circle(pp + Vector2(psz.x * 0.012, -psz.x * 0.01), psz.x * 0.022 * p.s * (1.7 - life * 0.7), Color(1, 1, 1, sa * 0.7))
-			"smoke":
-				var dk: float = p.get("dk", 0.5)
-				var c := Color(0.78, 0.78, 0.78).lerp(Color(0.12, 0.11, 0.10), dk)
-				pp.x += sin(age * 2.4 + p.s * 7.0) * psz.x * 0.025
-				draw_circle(pp, psz.x * 0.05 * p.s * (1.9 - life * 0.9), Color(c.r, c.g, c.b, 0.40 * minf(life * 1.5, 1.0) * fin))
+			"steam", "smoke":
+				var is_smoke: bool = p.k == "smoke"
+				var sz: float = psz.x * (0.30 if is_smoke else 0.22) * p.s * (1.8 - life * 0.8)
+				pp.x += sin(age * 2.4 + p.s * 7.0) * psz.x * 0.03
+				# 煙霧往上淡出，永遠不蓋到上方標題與教學提示
+				var head := clampf((pp.y - sz * 0.5 - ceil_y) / (psz.y * 0.22), 0.0, 1.0)
+				var col := Color(1, 1, 1)
+				var a := 0.26
+				if is_smoke:
+					var dk: float = p.get("dk", 0.5)
+					col = Color(0.86, 0.86, 0.86).lerp(Color(0.22, 0.20, 0.19), dk)
+					a = 0.34
+				col.a = a * minf(life * 1.5, 1.0) * fin * head
+				if col.a < 0.01:
+					continue
+				draw_set_transform(pp, p.s * 9.0 + age * (0.35 if p.s > 0.8 else -0.35), Vector2.ONE)
+				draw_texture_rect(smoke, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, col)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			"oil":
-				draw_circle(pp, psz.x * 0.008 * p.s, Color(1.0, 0.85, 0.35, 0.9 * life))
+				draw_circle(pp, psz.x * 0.007 * p.s, Color(1.0, 0.85, 0.35, 0.9 * life))
 			"bubble":
 				var ba := 0.75 * minf(life * 2.0, 1.0) * fin
 				draw_circle(pp, psz.x * 0.009 * p.s, Color(1.0, 0.95, 0.7, ba))
 				draw_circle(pp + Vector2(-psz.x * 0.003, -psz.x * 0.003), psz.x * 0.003 * p.s, Color(1, 1, 1, ba))
 			"butter":
 				draw_circle(pp, psz.x * 0.010 * p.s, Color(1.0, 0.95, 0.65, 0.7 * life * fin))
-	# 瓦斯旋鈕（隨火力滑順旋轉）
-	var kr := clampf(minf(stage.size.x, stage.size.y) * 0.075, 22.0, 40.0)
-	_draw_knob(Vector2(stage.end.x - kr - 6.0, stage.end.y - kr - 6.0), kr)
-	ui["pan"] = pan_rect
 
 func _draw_knob(c: Vector2, r: float) -> void:
 	var ang := -2.35 + float(fx.knob) / 4.0 * 4.7
@@ -2051,39 +2162,58 @@ func _draw_butter(c: Vector2, s: float, melt: float) -> void:
 	var w := s * (1.0 + melt * 1.2)
 	rr(Rect2(c.x - w * 0.5, c.y - h * 0.5, w, h), Color(1.0, 0.92, 0.55, 0.95 - melt * 0.35), h * 0.3, Color(0.85, 0.7, 0.3, 0.8), 2)
 
-func _draw_flame(base: Vector2, width: float) -> void:
+func _draw_bg_layer() -> void:
+	if screen != "play" or S.is_empty():
+		return
+	var t: Texture2D = tex["bg_kitchen_stove"]
+	var ts := t.get_size()
+	var sc: float = maxf(VS.x / ts.x, VS.y / ts.y)
+	bg_layer.draw_texture_rect(t, Rect2((VS - ts * sc) * 0.5, ts * sc), false)
+	if flame_p.is_empty():
+		return
+	var c: Vector2 = flame_p.c
+	var w: float = flame_p.w
+	var h: float = flame_p.h
+	# 鍋底陰影與爐座，讓藍焰在淺色流理台上也清楚
+	var g: Texture2D = tex["fx_glow"]
+	bg_layer.draw_texture_rect(g, Rect2(c.x - w * 0.70, c.y - h * 0.36, w * 1.40, h * 0.60), false, Color(0, 0, 0, 0.72))
+	_draw_flames(bg_layer, false)
+
+func _draw_glow_layer() -> void:
+	if screen != "play" or S.is_empty() or flame_p.is_empty():
+		return
+	_draw_flames(glow_layer, true)
+
+func _draw_flames(ci: CanvasItem, additive: bool) -> void:
 	var fl: float = fx.flame
 	if fl < 0.02:
 		return
-	var sizes := [0.0, 0.45, 0.65, 0.85, 1.15]
+	var sizes := [0.0, 0.55, 0.75, 0.98, 1.3]
 	var i0 := clampi(int(floor(fl)), 0, 4)
 	var i1 := mini(i0 + 1, 4)
 	var size: float = lerpf(sizes[i0], sizes[i1], fl - i0)
-	if i0 == 0:
-		size = lerpf(0.0, 0.45, fl) * 1.0
 	var alpha := clampf(fl * 1.5, 0.0, 1.0)
-	var n := 11
+	var c: Vector2 = flame_p.c
+	var w: float = flame_p.w
+	var h: float = flame_p.h
+	if additive:
+		var pulse := 0.92 + 0.08 * sin(t_anim * 13.0)
+		ci.draw_texture_rect(tex["fx_glow"], Rect2(c.x - w * 0.62, c.y - h * 0.28, w * 1.24, h * 0.46), false, Color(0.10, 0.28, 0.85, 0.42 * alpha * pulse * minf(size, 1.0)))
+	var tongue: Texture2D = tex["fx_flame_core" if additive else "fx_flame"]
+	var n := 17
 	for i in range(n):
-		var fx_ := base.x + (i - (n - 1) * 0.5) * width / n * 1.6
-		var flick := 0.86 + 0.10 * sin(t_anim * 11.0 + i * 1.7) + 0.05 * sin(t_anim * 23.0 + i * 2.9) + 0.03 * sin(t_anim * 37.0 + i * 0.7)
-		var fh := width * 0.55 * size * flick
-		var fw := width / n * 0.9
-		var sway := sin(t_anim * 6.0 + i * 1.3) * fw * 0.25
-		_flame_shape(Vector2(fx_, base.y), fw * 1.15, fh * 1.08, Color(0.15, 0.35, 1.0, 0.28 * alpha), sway)
-		_flame_shape(Vector2(fx_, base.y), fw, fh, Color(0.25, 0.55, 1.0, 0.72 * alpha), sway * 0.8)
-		_flame_shape(Vector2(fx_, base.y), fw * 0.5, fh * 0.55, Color(0.70, 0.88, 1.0, 0.9 * alpha), sway * 0.5)
+		var u := float(i) / (n - 1)
+		var ang := lerpf(-0.10, PI + 0.10, u)
+		var base := c + Vector2(cos(ang) * w * 0.43, sin(ang) * h * 0.17 - h * 0.10)
+		var flick := 0.86 + 0.11 * sin(t_anim * 11.0 + i * 1.7) + 0.06 * sin(t_anim * 23.0 + i * 2.9) + 0.04 * sin(t_anim * 37.0 + i * 0.7)
+		var fh := h * 0.21 * size * flick
+		var fw := w * 0.092 * (0.75 + 0.35 * size) * (0.95 + 0.05 * sin(t_anim * 17.0 + i))
+		var lean := cos(ang) * 0.38 + sin(t_anim * 6.0 + i * 1.3) * 0.08
+		ci.draw_set_transform(base, lean, Vector2.ONE)
+		ci.draw_texture_rect(tongue, Rect2(-fw * 0.5, -fh, fw, fh * 1.14), false, Color(1, 1, 1, (0.85 if additive else 0.95) * alpha))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-func _flame_shape(b: Vector2, w: float, h: float, col: Color, sway := 0.0) -> void:
-	var pts := PackedVector2Array()
-	var tip := sin(t_anim * 9.0 + b.x * 0.05) * w * 0.3 + sway
-	pts.append(b + Vector2(-w, 0))
-	pts.append(b + Vector2(-w * 0.75 + sway * 0.3, -h * 0.45))
-	pts.append(b + Vector2(-w * 0.25 + sway * 0.7, -h * 0.8))
-	pts.append(b + Vector2(tip, -h))
-	pts.append(b + Vector2(w * 0.25 + sway * 0.7, -h * 0.8))
-	pts.append(b + Vector2(w * 0.75 + sway * 0.3, -h * 0.45))
-	pts.append(b + Vector2(w, 0))
-	draw_colored_polygon(pts, col)
+
 
 # ---------- 溫度計 ----------
 func _temp_range() -> Array:
@@ -2109,9 +2239,9 @@ func _draw_gauge(r: Rect2) -> void:
 	var port := layout_kind == "port"
 	rr(r, Color(0.12, 0.12, 0.14, 0.88), 18, Color(1, 1, 1, 0.25), 3)
 	var title := "油溫" if S.dish == "chicken" else "鍋溫"
-	var tfs := int(clampf(r.size.x * (0.30 if not port else 0.34), 20, 34))
+	var tfs := int(clampf(r.size.x * 0.32, 26, 34))
 	txt_center(title, Rect2(r.position.x, r.position.y + 4, r.size.x, tfs * 1.3), tfs, Color.WHITE, 4)
-	var vfs := int(clampf(r.size.x * 0.26, 20, 32))
+	var vfs := int(clampf(r.size.x * 0.28, 26, 32))
 	txt_center("%d°C" % int(round(S.pan)), Rect2(r.position.x, r.position.y + tfs * 1.4, r.size.x, vfs * 1.3), vfs, Color("ffe08a"), 5)
 	var top := r.position.y + tfs * 1.4 + vfs * 1.5
 	var bot := r.end.y - vfs * 2.6
@@ -2157,9 +2287,9 @@ func _draw_gauge(r: Rect2) -> void:
 	if mode == "battle" and status != "危險":
 		status = HEAT_NAMES[S.heat]
 		scol = Color.WHITE
-	var sfs := int(clampf(r.size.x * 0.28, 20, 32))
+	var sfs := int(clampf(r.size.x * 0.28, 27, 32))
 	txt_center(status, Rect2(r.position.x, r.end.y - sfs * 2.3, r.size.x, sfs * 1.3), sfs, scol, 5)
-	txt_center(HEAT_NAMES[S.heat] if mode == "tutorial" else "", Rect2(r.position.x, r.end.y - sfs * 1.15, r.size.x, sfs * 1.1), int(sfs * 0.8), Color("ffe9b0"), 4)
+	txt_center(HEAT_NAMES[S.heat] if mode == "tutorial" else "", Rect2(r.position.x, r.end.y - sfs * 1.15, r.size.x, sfs * 1.1), maxi(int(sfs * 0.85), 24), Color("ffe9b0"), 4)
 
 func _temp_color(f: float) -> Color:
 	if f < 0.25: return Color("3a7bff").lerp(Color("35c46a"), f / 0.25)
@@ -2206,10 +2336,10 @@ func _draw_chef(cr: Rect2, br: Rect2) -> void:
 	rr(lb, Color(1, 1, 1, 0.96 * al), 26, Color(0.227, 0.165, 0.102, al), 4)
 	var tail_x := lb.end.x - lb.size.x * 0.18
 	draw_colored_polygon(PackedVector2Array([Vector2(tail_x, lb.end.y - 2), Vector2(tail_x + 26, lb.end.y - 2), Vector2(tail_x + 30, lb.end.y + 24)]), Color(1, 1, 1, 0.96 * al))
-	var fs := int(clampf(minf(br.size.x, br.size.y) * 0.24, 22, 38))
+	var fs := int(clampf(minf(br.size.x, br.size.y) * 0.25, 28, 36))
 	var lines := wrap_lines(bubble_text, fs, br.size.x - 28)
-	while lines.size() * fs * 1.22 > br.size.y - 12 and fs > 18:
-		fs -= 2
+	while lines.size() * fs * 1.22 > br.size.y - 10 and fs > 22:
+		fs -= 1
 		lines = wrap_lines(bubble_text, fs, br.size.x - 28)
 	var lh := fs * 1.22
 	var yy := lb.position.y + (lb.size.y - lh * lines.size()) * 0.5 + fs * 0.95
@@ -2234,7 +2364,7 @@ func _result_image() -> Texture2D:
 			return tex["plated_steak_burnt"]
 		if v == "raw":
 			return tex["plated_steak_rare"]
-		return tex["steak_light"]
+		return tex["steak_light_butter" if not "奶油蒜頭都沒下" in rs else "steak_light"]
 	if d == "chicken":
 		if "外焦內生" in rs or v == "burnt":
 			return tex["plated_chicken_burnt"]
@@ -2252,62 +2382,67 @@ func _result_image() -> Texture2D:
 		return tex["greens_2"]
 	return tex[d + "_light"]
 
-func _score_row(label: String, stars: int, lx: float, y: float, lw: float, cfs: int, row_h: float) -> float:
-	var star_w := cfs * 5.2
-	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs).x
-	if tw + star_w + 12 <= lw:
-		txt(label, Vector2(lx, y + cfs), cfs, Color("1a1a1a"))
-		_draw_stars(Vector2(lx + lw - star_w, y + cfs * 0.55), cfs * 0.5, stars)
-		return y + row_h
-	# 放不下：文字自動縮小或換行，星星獨立放在下一行靠右
-	var fs := cfs
-	while fs > 18 and font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > lw:
-		fs -= 1
-	var lines := wrap_lines(label, fs, lw)
+func _score_row(label: String, stars: int, lx: float, y: float, lw: float, cfs: int, paint: bool) -> float:
+	var sr := cfs * 0.46
+	var star_w := sr * 10.4
+	var tw := _tw(label, cfs)
+	if tw + star_w + 16 <= lw:
+		if paint:
+			txt(label, Vector2(lx, y + cfs), cfs, Color("1a1a1a"))
+			_draw_stars(Vector2(lx + lw - star_w + sr, y + cfs * 0.62), sr, stars)
+		return y + cfs * 1.45
+	var lines := wrap_lines(label, cfs, lw)
 	for ln in lines:
-		txt(ln, Vector2(lx, y + fs), fs, Color("1a1a1a"))
-		y += fs * 1.25
-	_draw_stars(Vector2(lx + lw - star_w, y + cfs * 0.45), cfs * 0.5, stars)
-	return y + cfs * 1.05
+		if paint:
+			txt(ln, Vector2(lx, y + cfs), cfs, Color("1a1a1a"))
+		y += cfs * 1.22
+	if paint:
+		_draw_stars(Vector2(lx + lw - star_w + sr, y + sr), sr, stars)
+	return y + sr * 2 + 8
 
-func _draw_result() -> void:
-	draw_bg("bg_serving_table")
-	draw_rect(Rect2(Vector2.ZERO, VS), Color(0.05, 0.02, 0.0, 0.25))
-	var W := VS.x
-	var H := VS.y
-	var base: float = minf(W, H)
-	var top_h := clampf(base * 0.075, 46, 68)
-	var top_fs := int(clampf(top_h * 0.42, 22, 30))
-	_btn("back", Rect2(8, 8, top_h * 1.5, top_h), "返回", Color("4a3a30"), top_fs)
-	_top_controls(W - 8, 8, top_h, top_fs)
+# 料理評價卡：paint=false 時只量高度，回傳卡片需要的高度
+func _result_card(card: Rect2, cfs: int, paint: bool) -> float:
 	var grade: String = result.grade
-	var port := layout_kind == "port"
-	var bh := clampf(base * 0.11, 66, 100)
-	var btn_y := H - bh - 12
-	# 版面
-	var img_r := Rect2()
-	var card := Rect2()
-	var chef_r := Rect2()
-	var bub_r := Rect2()
-	var top := top_h + 16
-	if layout_kind == "land":
-		img_r = Rect2(W * 0.02, top + (btn_y - top) * 0.10, W * 0.46, (btn_y - top) * 0.86)
-		card = Rect2(W * 0.50, top, W * 0.48, (btn_y - top) * 0.60)
-		chef_r = Rect2(W * 0.76, card.end.y + 4, W * 0.22, btn_y - card.end.y - 6)
-		bub_r = Rect2(W * 0.50, card.end.y + 8, W * 0.26, (btn_y - card.end.y) * 0.7)
-	elif layout_kind == "square":
-		img_r = Rect2(W * 0.02, top + (btn_y - top) * 0.05, W * 0.42, (btn_y - top) * 0.55)
-		card = Rect2(W * 0.46, top, W * 0.52, (btn_y - top) * 0.62)
-		chef_r = Rect2(W * 0.72, card.end.y, W * 0.26, btn_y - card.end.y)
-		bub_r = Rect2(W * 0.03, img_r.end.y + 4, W * 0.66, btn_y - img_r.end.y - 8)
-	else:
-		card = Rect2(8, top, W - 16, (btn_y - top) * 0.50)
-		img_r = Rect2(4, card.end.y + 4, W * 0.60, (btn_y - card.end.y) * 0.62)
-		chef_r = Rect2(W * 0.62, card.end.y + (btn_y - card.end.y) * 0.36, W * 0.38, (btn_y - card.end.y) * 0.64)
-		bub_r = Rect2(W * 0.60, card.end.y + 2, W * 0.40 - 4, (btn_y - card.end.y) * 0.36)
-	ui["result_img"] = img_r
-	ui["result_card"] = card
-	# 成品圖
+	if paint:
+		rr(Rect2(card.position + Vector2(0, 6), card.size), Color(0, 0, 0, 0.35), 28)
+		rr(card, Color(0.98, 0.95, 0.88, 0.97), 28, Color("c9a25a"), 5)
+	var badge_r := cfs * (1.25 if layout_kind == "port" else 1.45)
+	var bc := Vector2(card.position.x + badge_r + 16, card.position.y + badge_r + 10)
+	if paint:
+		var gcol: Color = {"S": Color("f2b81a"), "A": Color("d8d8e0"), "B": Color("c98a4b"), "失敗": Color("8a8a8a")}[grade]
+		draw_circle(bc, badge_r, Color("6b4a12"))
+		draw_circle(bc, badge_r * 0.86, gcol)
+		txt_center(grade, Rect2(bc.x - badge_r, bc.y - badge_r, badge_r * 2, badge_r * 2), int(badge_r * (1.25 if grade != "失敗" else 0.68)), Color("4a2c00") if grade != "失敗" else Color.WHITE, 0)
+		txt("◆ 料理評價 ◆", Vector2(bc.x + badge_r + 8, bc.y + cfs * 0.45), int(cfs * 1.25), Color("5a3a10"), card.end.x - bc.x - badge_r - 20, HORIZONTAL_ALIGNMENT_CENTER)
+	var y := card.position.y + badge_r * 2 + 18
+	var lx := card.position.x + 18
+	var lw := card.size.x - 36
+	for ln in wrap_lines("熟度：%s / %d%%" % [result.done_text, int(round(result.doneness))], cfs, lw):
+		if paint:
+			txt(ln, Vector2(lx, y + cfs), cfs, Color("1a1a1a"))
+		y += cfs * 1.3
+	y += 4
+	if paint:
+		var bar := Rect2(lx, y, lw, cfs * 0.5)
+		rr(bar, Color(0, 0, 0, 0.18), bar.size.y * 0.5)
+		rr(Rect2(bar.position, Vector2(maxf(bar.size.x * result.doneness / 100.0, bar.size.y), bar.size.y)), Color("3fbf4a"), bar.size.y * 0.5)
+	y += cfs * 0.5 + 8
+	y = _score_row("火候控制：%s" % _score_word(result.heat), int(result.stars_heat), lx, y, lw, cfs, paint)
+	y = _score_row("外觀色澤：%s" % result.look_text, int(result.stars_look), lx, y, lw, cfs, paint)
+	var dfs := maxi(int(cfs * 0.9), 22)
+	var col := Color("1f6b2a") if grade in ["S", "A"] else Color("a3201a")
+	var shown := 0
+	for rs in result.reasons:
+		if shown >= 4:
+			break
+		shown += 1
+		for ln in wrap_lines("・" + str(rs), dfs, lw):
+			if paint:
+				txt(ln, Vector2(lx, y + dfs), dfs, col)
+			y += dfs * 1.22
+	return y - card.position.y + 14
+
+func _draw_result_photo(img_r: Rect2) -> void:
 	var it := _result_image()
 	var rt: float = clampf(float(fx.result_t) / 0.55, 0.0, 1.0)
 	var rsc := 0.7 + 0.3 * _ease_out_back(rt)
@@ -2316,62 +2451,95 @@ func _draw_result() -> void:
 	shown = Rect2(img_r.get_center() + shown.position * rsc, shown.size * rsc)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if result.visual == "perfect":
+		var smoke: Texture2D = tex["fx_smoke"]
 		for i in range(3):
-			var sx := shown.position.x + shown.size.x * (0.35 + 0.15 * i)
-			var sy := shown.position.y + shown.size.y * 0.08 - fmod(t_anim * 20.0 + i * 17.0, 40.0)
-			draw_circle(Vector2(sx, sy), 14 + 4 * sin(t_anim * 3 + i), Color(1, 1, 1, 0.22))
-	# 評分卡
-	rr(Rect2(card.position + Vector2(0, 6), card.size), Color(0, 0, 0, 0.35), 28)
-	rr(card, Color(0.98, 0.95, 0.88, 0.97), 28, Color("c9a25a"), 5)
-	var cfs := int(clampf(card.size.y * 0.075, 22, 36))
-	var badge_r := card.size.y * 0.13
-	var bc := Vector2(card.position.x + badge_r + 18, card.position.y + badge_r + 12)
-	var gcol: Color = {"S": Color("f2b81a"), "A": Color("d8d8e0"), "B": Color("c98a4b"), "失敗": Color("8a8a8a")}[grade]
-	draw_circle(bc, badge_r, Color("6b4a12"))
-	draw_circle(bc, badge_r * 0.86, gcol)
-	txt_center(grade, Rect2(bc.x - badge_r, bc.y - badge_r, badge_r * 2, badge_r * 2), int(badge_r * (1.2 if grade != "失敗" else 0.62)), Color("4a2c00") if grade != "失敗" else Color.WHITE, 0)
-	txt("◆ 料理評價 ◆", Vector2(bc.x + badge_r + 10, bc.y + cfs * 0.4), int(cfs * 1.25), Color("5a3a10"), card.end.x - bc.x - badge_r - 20, HORIZONTAL_ALIGNMENT_CENTER)
-	var y := card.position.y + badge_r * 2 + 22
-	var lx := card.position.x + 18
-	var lw := card.size.x - 36
-	var row_h := cfs * 1.45
-	# 熟度
-	var dtxt: String = result.done_text
-	txt("熟度：%s / %d%%" % [dtxt, int(round(result.doneness))], Vector2(lx, y + cfs), cfs, Color("1a1a1a"))
-	y += row_h
-	var bar := Rect2(lx, y, lw, cfs * 0.55)
-	rr(bar, Color(0, 0, 0, 0.18), bar.size.y * 0.5)
-	rr(Rect2(bar.position, Vector2(bar.size.x * result.doneness / 100.0, bar.size.y)), Color("3fbf4a"), bar.size.y * 0.5)
-	y += bar.size.y + cfs * 0.5
-	y = _score_row("火候控制：%s" % _score_word(result.heat), int(result.stars_heat), lx, y, lw, cfs, row_h)
-	y = _score_row("外觀色澤：%s" % result.look_text, int(result.stars_look), lx, y, lw, cfs, row_h)
-	# 診斷
-	var dfs := int(cfs * 0.86)
-	var reasons: Array = result.reasons
-	var avail := card.end.y - y - 8
-	var all_lines := []
-	for rs in reasons:
-		for ln in wrap_lines("・" + str(rs), dfs, lw):
-			all_lines.append(ln)
-	while all_lines.size() * dfs * 1.2 > avail and dfs > 16:
-		dfs -= 1
-		all_lines.clear()
-		for rs in reasons:
-			for ln in wrap_lines("・" + str(rs), dfs, lw):
-				all_lines.append(ln)
-	var col := Color("1f6b2a") if grade in ["S", "A"] else Color("a3201a")
-	for ln in all_lines:
-		if y + dfs * 1.2 > card.end.y - 4:
-			break
-		txt(ln, Vector2(lx, y + dfs), dfs, col)
-		y += dfs * 1.2
-	# 大廚
+			var ph := fmod(t_anim * 0.35 + i * 0.33, 1.0)
+			var sz := shown.size.x * (0.18 + 0.12 * ph)
+			var pp := Vector2(shown.position.x + shown.size.x * (0.33 + 0.16 * i), shown.position.y + shown.size.y * (0.40 - 0.28 * ph))
+			draw_texture_rect(smoke, Rect2(pp - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false, Color(1, 1, 1, 0.30 * sin(ph * PI)))
+
+func _draw_result() -> void:
+	draw_bg("bg_serving_table")
+	draw_rect(Rect2(Vector2.ZERO, VS), Color(0.05, 0.02, 0.0, 0.25))
+	var W := VS.x
+	var H := VS.y
+	var base: float = minf(W, H)
+	var port := layout_kind == "port"
+	var top_h := 60.0 if port else clampf(base * 0.085, 54, 68)
+	var top_fs := 23 if port else int(clampf(top_h * 0.44, 24, 30))
+	_btn("back", Rect2(8, 8, 84 if port else top_h * 1.5, top_h), "返回", Color("4a3a30"), top_fs + (3 if port else 0))
+	if port:
+		_controls_equal(100, 8, W - 108, top_h, top_fs)
+	else:
+		_top_controls(W - 8, 8, top_h, top_fs)
+	var bh := 92.0 if port else clampf(base * 0.12, 80, 100)
+	var btn_y := H - bh - 12
+	var top := top_h + 18
+	var avail := btn_y - top - 10
+	var img_r := Rect2()
+	var card := Rect2()
+	var chef_r := Rect2()
+	var bub_r := Rect2()
+	var cfs := 30
+	var short_land := layout_kind == "land" and H < 640.0
+	if port:
+		# 上：成品圖；中：緊湊大字評價卡；下：大廚＋氣泡與大按鈕
+		var cw := W - 16
+		var need := _result_card(Rect2(8, top, cw, 0), cfs, false)
+		while need + 280 > avail and cfs > 24:
+			cfs -= 1
+			need = _result_card(Rect2(8, top, cw, 0), cfs, false)
+		var rest := maxf(avail - need - 12, 220.0)
+		var chef_h := clampf(rest * 0.44, 126, 310)
+		var img_h := clampf(rest - chef_h, 120, 390)
+		var spare := maxf(rest - chef_h - img_h, 0.0)
+		img_r = Rect2(8, top + spare * 0.3, cw, img_h)
+		card = Rect2(8, img_r.end.y + 6 + spare * 0.2, cw, need)
+		var cy := card.end.y + 6
+		var band := btn_y - cy - 8
+		chef_r = Rect2(W * 0.60, cy, W * 0.40 - 4, band)
+		bub_r = Rect2(8, cy + maxf(band - 190, 0) * 0.3, W * 0.60 - 4, minf(band - 6, 190))
+	else:
+		var cx := W * 0.50
+		var cw := W * 0.48
+		if layout_kind == "square":
+			cx = W * 0.43
+			cw = W * 0.55
+		elif short_land:
+			cx = W * 0.31
+			cw = W * 0.45
+		var limit := avail if short_land else avail * 0.72
+		var need := _result_card(Rect2(cx, top, cw, 0), cfs, false)
+		while need > limit and cfs > 23:
+			cfs -= 1
+			need = _result_card(Rect2(cx, top, cw, 0), cfs, false)
+		card = Rect2(cx, top, cw, need)
+		if short_land:
+			img_r = Rect2(8, top, cx - 18, avail)
+			var rx := card.end.x + 10
+			var rw := W - rx - 8
+			bub_r = Rect2(rx, top, rw, avail * 0.46)
+			chef_r = Rect2(rx, bub_r.end.y + 8, rw, avail - bub_r.size.y - 6)
+		elif layout_kind == "square":
+			img_r = Rect2(W * 0.01, top, cx - W * 0.02, avail * 0.6)
+			var cy := maxf(card.end.y, img_r.end.y) + 10
+			bub_r = Rect2(W * 0.03, cy, W * 0.64, minf(btn_y - cy - 12, 180))
+			chef_r = Rect2(W * 0.70, card.end.y + 4, W * 0.28, btn_y - card.end.y - 8)
+		else:
+			img_r = Rect2(W * 0.02, top, W * 0.46, avail)
+			var cy := card.end.y + 8
+			bub_r = Rect2(W * 0.50, cy + 6, W * 0.27, minf(btn_y - cy - 20, 180))
+			chef_r = Rect2(W * 0.78, cy, W * 0.20, btn_y - cy - 6)
+	ui["result_img"] = img_r
+	ui["result_card"] = card
+	ui["chef"] = chef_r
+	_draw_result_photo(img_r)
+	_result_card(card, cfs, true)
 	_draw_chef(chef_r, bub_r)
-	# 按鈕
-	var bw := clampf(W * 0.30, 150, 360)
-	var bfs := int(clampf(bh * 0.40, 26, 40))
-	_btn("retry", Rect2(W * 0.5 - bw - 10, btn_y, bw, bh), "再煎一次", Color("e08a1e"), bfs)
-	_btn("next", Rect2(W * 0.5 + 10, btn_y, bw, bh), "下一道料理", Color("2e8b3a"), bfs)
+	var bw := clampf(W * 0.34, 236, 360)
+	var bfs := 32
+	_btn("retry", Rect2(W * 0.5 - bw - 8, btn_y, bw, bh), "再煎一次", Color("e08a1e"), bfs)
+	_btn("next", Rect2(W * 0.5 + 8, btn_y, bw, bh), "下一道料理", Color("2e8b3a"), bfs)
 
 func _score_word(x: float) -> String:
 	if x >= 90: return "完美"
@@ -2421,7 +2589,7 @@ func _js_call(args: Array) -> void:
 	JavaScriptBridge.eval("window.__chButtons = %s;" % JSON.stringify(JSON.stringify(bl)), true)
 
 func _state_dict() -> Dictionary:
-	var out := {"screen": screen, "mode": mode, "layout": layout_kind, "vw": VS.x, "vh": VS.y,
+	var out := {"hint": hint_text, "css": [_css_size().x, _css_size().y], "stage_imgs": (str(_stage_images()) if screen == "play" else ""), "screen": screen, "mode": mode, "layout": layout_kind, "vw": VS.x, "vh": VS.y,
 		"persona": save.get("persona", "toxic"), "muted": save.get("muted", false), "volume": save.get("volume", 0.8),
 		"audio_unlocked": audio_unlocked, "ambient_playing": ambient.playing, "voice_playing": voice.playing,
 		"sizzle_db": sizzle.volume_db, "sizzle_pitch": sizzle.pitch_scale, "fry_db": fryp.volume_db,
