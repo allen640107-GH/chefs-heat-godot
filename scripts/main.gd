@@ -1328,16 +1328,24 @@ func _btn(id: String, rect: Rect2, label: String, col: Color, fs: int, enabled :
 	if pushed:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+func _top_controls_width(h: float, fs: int) -> float:
+	var gap := h * 0.18
+	var mute_w := h * 1.75
+	var vol_w := h * 1.25
+	var per_label: String = PERSONA_NAMES[save.get("persona", "toxic")]
+	var per_w: float = font.get_string_size(per_label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + h * 0.9
+	return mute_w + vol_w + per_w + gap * 2
+
 func _top_controls(x_right: float, y: float, h: float, fs: int) -> void:
 	# 由右至左：靜音、音量、大廚個性
 	var gap := h * 0.18
-	var mute_w := h
+	var mute_w := h * 1.75
 	var vol_w := h * 1.25
 	var per_label: String = PERSONA_NAMES[save.get("persona", "toxic")]
 	var per_w: float = font.get_string_size(per_label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + h * 0.9
 	var x := x_right - mute_w
 	var muted := bool(save.get("muted", false))
-	_btn("mute", Rect2(x, y, mute_w, h), "🔇" if muted else "🔊", Color("8b1e1e") if muted else Color("2f5d8a"), fs)
+	_btn("mute", Rect2(x, y, mute_w, h), "音效關" if muted else "音效開", Color("8b1e1e") if muted else Color("2f5d8a"), fs)
 	# 喇叭圖示用文字可能缺字，改畫圖示
 	x -= gap + vol_w
 	var v := float(save.get("volume", 0.8))
@@ -1366,8 +1374,12 @@ func _draw_title() -> void:
 	var cfs := int(clampf(ch * 0.42, 22, 30))
 	var ctrl_y := top_h + H * 0.012
 	if port:
-		ctrl_y = top_h + H * 0.005
-	_top_controls(W - 12, ctrl_y, ch, cfs)
+		ctrl_y = H * 0.012 + top_h + 6
+	var tc_right := W - 12
+	if port:
+		# 直向：控制列置中排在標題下方，避免與標題重疊
+		tc_right = W * 0.5 + _top_controls_width(ch, cfs) * 0.5
+	_top_controls(tc_right, ctrl_y, ch, cfs)
 	# 模式切換
 	var mode_y := ctrl_y + ch + H * 0.012
 	var mw := clampf(W * (0.42 if port else 0.2), 150, 300)
