@@ -83,6 +83,16 @@ var fryp: AudioStreamPlayer
 var ambient: AudioStreamPlayer
 var voice: AudioStreamPlayer
 var audio_unlocked := false
+# 配樂
+var bgm: Array = []            # 兩個播放器交叉淡入淡出
+var bgm_gain: Array = [0.0, 0.0]
+var bgm_active := 0
+var bgm_track := ""
+var bgm_danger: AudioStreamPlayer
+var danger_gain := 0.0
+var bgm_duck_db := 0.0
+var jingle: AudioStreamPlayer
+const BGM_DB := -15.0
 
 # ---------- JS 測試介面 ----------
 var _js_cb = null
@@ -105,8 +115,8 @@ func _ready() -> void:
 	for n in ["plated_chicken_burnt", "plated_chicken_raw", "plated_chicken_soggy", "plated_egg_burnt", "plated_egg_raw", "plated_greens_burnt", "plated_greens_raw", "plated_scramble_burnt", "plated_scramble_raw", "plated_steak_burnt", "plated_steak_outraw", "plated_steak_rare"]:
 		tex[n] = load(IMG + n + ".webp")
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_load_save()   # 先讀存檔，音訊初始化時才能套用上次的音樂／音效開關
 	_setup_audio()
-	_load_save()
 	mode = save.get("mode", "tutorial")
 	get_viewport().size_changed.connect(_on_resize)
 	_setup_js()
@@ -162,7 +172,43 @@ func _setup_audio() -> void:
 	ambient = _loop_player("ambient")
 	voice = AudioStreamPlayer.new()
 	add_child(voice)
+	_setup_music_buses()
+	for i in range(2):
+		var bp := AudioStreamPlayer.new()
+		bp.bus = "Music"
+		bp.volume_db = -60
+		add_child(bp)
+		bgm.append(bp)
+	bgm_danger = AudioStreamPlayer.new()
+	var dl: AudioStreamOggVorbis = load("res://assets/audio/bgm_danger_layer.ogg")
+	dl.loop = true
+	bgm_danger.stream = dl
+	bgm_danger.bus = "Music"
+	bgm_danger.volume_db = -60
+	add_child(bgm_danger)
+	jingle = AudioStreamPlayer.new()
+	jingle.bus = "Music"
+	jingle.volume_db = -9.0
+	add_child(jingle)
 	_apply_volume()
+
+func _setup_music_buses() -> void:
+	if AudioServer.get_bus_index("Music") == -1:
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, "Music")
+		AudioServer.set_bus_send(i, "Master")
+	if AudioServer.get_bus_index("SFX") == -1:
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, "SFX")
+		AudioServer.set_bus_send(i, "Master")
+	for p in sfx.values():
+		p.bus = "SFX"
+	sizzle.bus = "SFX"
+	fryp.bus = "SFX"
+	ambient.bus = "SFX"
+	voice.bus = "SFX"
 
 func _loop_player(n: String) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
@@ -176,8 +222,14 @@ func _loop_player(n: String) -> AudioStreamPlayer:
 func _apply_volume() -> void:
 	var v := float(save.get("volume", 0.8))
 	var muted := bool(save.get("muted", false))
-	AudioServer.set_bus_mute(0, muted)
 	AudioServer.set_bus_volume_db(0, linear_to_db(clampf(v, 0.0001, 1.0)))
+	# 「音效」開關只控制音效／環境音／配音；配樂由「音樂」開關獨立控制
+	var si := AudioServer.get_bus_index("SFX")
+	if si != -1:
+		AudioServer.set_bus_mute(si, muted or v <= 0.0)
+	var mi := AudioServer.get_bus_index("Music")
+	if mi != -1:
+		AudioServer.set_bus_mute(mi, bool(save.get("music_off", false)) or v <= 0.0)
 
 func unlock_audio() -> void:
 	if audio_unlocked:
@@ -190,6 +242,7 @@ func unlock_audio() -> void:
 	if not fryp.playing:
 		fryp.play()
 	ambient.volume_db = -16.0
+	_update_bgm(0.0)
 
 func play_sfx(n: String, pitch := 1.0, vol_db := 0.0) -> void:
 	if not sfx.has(n):
@@ -213,6 +266,80 @@ func play_voice(key: String) -> void:
 	voice.stream = load(path)
 	voice.volume_db = 1.5
 	voice.play()
+
+func _bgm_stream(track: String) -> AudioStreamOggVorbis:
+	var st: AudioStreamOggVorbis = load("res://assets/audio/%s.ogg" % track)
+	st.loop = true
+	return st
+
+func _update_bgm(dt: float) -> void:
+	if bgm.is_empty():
+		return
+	# 情境選曲：主選單／教學＝輕鬆波薩諾瓦；實戰＝輕快烹飪爵士；結算＝短曲
+	var want := ""
+	if screen == "play":
+		want = "bgm_cooking_upbeat" if mode == "battle" else "bgm_bistro_chill"
+	elif screen == "title":
+		want = "bgm_bistro_chill"
+	if audio_unlocked and want != "" and want != bgm_track:
+		var nxt := 1 - bgm_active
+		var np_: AudioStreamPlayer = bgm[nxt]
+		np_.stream = _bgm_stream(want)
+		np_.volume_db = -60
+		np_.play()
+		bgm_active = nxt
+		bgm_track = want
+	elif screen == "result" and bgm_track != "":
+		bgm_track = ""   # 結算時背景配樂淡出，讓結算短曲突出
+	# 張力層與實戰配樂同步：實戰配樂開始時一起從頭播
+	if audio_unlocked and bgm_track == "bgm_cooking_upbeat" and not bgm_danger.playing:
+		var ap: AudioStreamPlayer = bgm[bgm_active]
+		bgm_danger.play(ap.get_playback_position())
+	elif bgm_track != "bgm_cooking_upbeat" and bgm_danger.playing and danger_gain <= 0.001 and bgm_gain[bgm_active] <= 0.001:
+		bgm_danger.stop()
+	for i in range(2):
+		var target := 1.0 if (i == bgm_active and bgm_track != "") else 0.0
+		bgm_gain[i] = move_toward(bgm_gain[i], target, dt / 1.2)
+	# 配音 ducking：配音播放時平滑壓低配樂約 7 dB
+	var duck_target := -7.0 if voice.playing else 0.0
+	bgm_duck_db = move_toward(bgm_duck_db, duck_target, dt * (18.0 if duck_target < bgm_duck_db else 7.0))
+	for i in range(2):
+		var bp: AudioStreamPlayer = bgm[i]
+		var g: float = bgm_gain[i]
+		bp.volume_db = BGM_DB + linear_to_db(maxf(g, 0.0005)) + bgm_duck_db
+		if g <= 0.001 and target_stopped(i):
+			bp.stop()
+	# 高溫危險張力層：進入危險區平滑淡入、解除平滑淡出；與實戰配樂同步起播
+	var danger := false
+	if screen == "play" and mode == "battle" and not S.is_empty() and not S.get("done", false):
+		var d: String = S.dish
+		match d:
+			"egg":
+				danger = S.food and (S.bottom > 0.55 or S.broken)
+			"steak":
+				danger = maxf(S.side_a, S.side_b) > 0.95
+			"scramble":
+				danger = S.food and (S.bottom > 0.4 or S.dry > 0.4)
+			"greens":
+				danger = S.burn > 0.35 or S.garlic_brown > 0.9
+			"chicken":
+				danger = S.food and S.surf > 0.95
+		if not danger and S.pan > 215.0 and d != "chicken":
+			danger = true
+		if not danger and d == "chicken" and S.food and S.pan > 205.0:
+			danger = true
+	danger_gain = move_toward(danger_gain, 1.0 if danger else 0.0, dt / (1.0 if danger else 1.8))
+	var upbeat_on: float = bgm_gain[bgm_active] if bgm_track == "bgm_cooking_upbeat" else 0.0
+	bgm_danger.volume_db = -17.0 + linear_to_db(maxf(danger_gain * upbeat_on, 0.0005)) + bgm_duck_db
+
+func target_stopped(i: int) -> bool:
+	return not (i == bgm_active and bgm_track != "")
+
+func play_jingle(success: bool) -> void:
+	if jingle == null:
+		return
+	jingle.stream = load("res://assets/audio/%s.ogg" % ("bgm_result_success" if success else "bgm_result_fail"))
+	jingle.play()
 
 func _update_loops(dt: float) -> void:
 	var cook_amt := 0.0
@@ -798,12 +925,12 @@ func finish() -> void:
 			var smin: float = minf(sa, sb)
 			var smax: float = maxf(sa, sb)
 			doneness = clampf((core - 25.0) / (57.0 - 25.0) * 100.0, 0, 100) if core <= 57.0 else clampf(100.0 - (core - 62.0) * 4.0, 0, 100)
-			done_text = "五分熟" if core >= 54.0 and core <= 64.0 else ("三分熟・偏生" if core < 54.0 else ("七分熟" if core < 68.0 else "全熟"))
+			done_text = "五分熟" if core >= 54.0 and core <= 65.0 else ("三分熟・偏生" if core < 54.0 else ("七分熟" if core <= 70.0 else "全熟"))
 			if core < 45.0:
 				fatal = true; reasons.append("太早起鍋，裡面還是生的，切開都在流血水！"); visual = "raw"
 			elif core < 52.0:
 				reasons.append("中心溫度不夠，比五分熟還生一些。"); visual = "raw"
-			if smax > 1.25 and core < 52.0:
+			if smax > 1.25 and core < 54.0:
 				fatal = true; reasons.append("大火一路催到底，外焦內生！外面焦黑裡面還是生的。"); visual = "burnt"
 			elif smax > 1.25:
 				reasons.append("表面煎到焦黑了，火候太猛。"); look -= 45; visual = "burnt"
@@ -879,7 +1006,18 @@ func finish() -> void:
 				fatal = true; reasons.append("收汁過頭燒焦了，青菜變成黑炭！"); visual = "burnt"
 			elif S.burn > 0.25:
 				reasons.append("有點炒過頭，邊緣焦掉了。"); look -= 20; visual = "over"
-			done_text = "熟度剛好・翠綠" if visual == "perfect" else ("偏生" if visual == "raw" else ("燒焦" if visual == "burnt" else "出水或過熟"))
+			if visual == "perfect":
+				done_text = "熟度剛好・翠綠"
+			elif visual == "raw":
+				done_text = "偏生"
+			elif visual == "burnt":
+				done_text = "燒焦"
+			elif S.water > 0.7:
+				done_text = "出水軟爛"
+			elif S.water > 0.35:
+				done_text = "稍微出水"
+			else:
+				done_text = "熟度剛好・邊緣微焦" if S.burn <= 0.45 else "偏熟・邊緣焦黃"
 			if visual == "burnt":
 				look_text = "燒焦黑掉"
 			elif S.water > 0.35:
@@ -887,7 +1025,7 @@ func finish() -> void:
 			elif visual == "raw":
 				look_text = "葉片生硬偏生"
 			elif visual == "over":
-				look_text = "邊緣焦黃・過熟"
+				look_text = "邊緣微焦" if S.burn <= 0.45 else "邊緣焦黃・過熟"
 			else:
 				look_text = "翠綠油亮・收汁剛好" if look >= 85 else "色澤普通"
 		"chicken":
@@ -948,6 +1086,8 @@ func finish() -> void:
 		grade = "失敗"
 	elif total >= 88.0 and doneness >= 85.0:
 		grade = "S"
+		if visual != "perfect":
+			grade = "A"   # 外觀不是完美狀態（例如外皮偏白、邊緣微焦）不給 S
 	elif total >= 74.0:
 		grade = "A"
 	elif total >= 55.0:
@@ -975,16 +1115,20 @@ func finish() -> void:
 	screen = "result"
 	match grade:
 		"S":
-			play_sfx("grade_s")
+			play_sfx("grade_s", 1.0, -10.0)
+			play_jingle(true)
 			say("result_s", "laugh", 0.0, true)
 		"A":
-			play_sfx("grade_a")
+			play_sfx("grade_a", 1.0, -10.0)
+			play_jingle(true)
 			say("result_a", "thumbsup", 0.0, true)
 		"B":
-			play_sfx("grade_b")
+			play_sfx("grade_b", 1.0, -10.0)
+			play_jingle(false)
 			say("result_b", "normal", 0.0, true)
 		_:
-			play_sfx("grade_fail")
+			play_sfx("grade_fail", 1.0, -10.0)
+			play_jingle(false)
 			var fk := _fail_voice_key(d, reasons)
 			say(fk, "fail", 0.0, true)
 	if grade in ["S", "A"]:
@@ -1089,6 +1233,7 @@ func _process(dt: float) -> void:
 		if bubble_t <= 0.0 and screen != "result":
 			chef_mood = "normal"
 	_update_loops(dt)
+	_update_bgm(dt)
 	_update_fx(dt)
 	queue_redraw()
 
@@ -1158,7 +1303,7 @@ func _input(event: InputEvent) -> void:
 			return
 
 func _press(id: String) -> void:
-	if id != "mute" and id != "vol" and not id.begins_with("heat"):
+	if id != "mute" and id != "vol" and id != "music" and not id.begins_with("heat"):
 		play_sfx("tap", 1.0, -8.0)
 	match id:
 		"persona":
@@ -1170,6 +1315,10 @@ func _press(id: String) -> void:
 			_write_save()
 		"mute":
 			save["muted"] = not bool(save.get("muted", false))
+			_apply_volume()
+			_write_save()
+		"music":
+			save["music_off"] = not bool(save.get("music_off", false))
 			_apply_volume()
 			_write_save()
 		"vol":
@@ -1334,7 +1483,7 @@ func _top_controls_width(h: float, fs: int) -> float:
 	var vol_w := h * 1.25
 	var per_label: String = PERSONA_NAMES[save.get("persona", "toxic")]
 	var per_w: float = font.get_string_size(per_label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + h * 0.9
-	return mute_w + vol_w + per_w + gap * 2
+	return mute_w * 2 + vol_w + per_w + gap * 3
 
 func _top_controls(x_right: float, y: float, h: float, fs: int) -> void:
 	# 由右至左：靜音、音量、大廚個性
@@ -1346,7 +1495,10 @@ func _top_controls(x_right: float, y: float, h: float, fs: int) -> void:
 	var x := x_right - mute_w
 	var muted := bool(save.get("muted", false))
 	_btn("mute", Rect2(x, y, mute_w, h), "音效關" if muted else "音效開", Color("8b1e1e") if muted else Color("2f5d8a"), fs)
-	# 喇叭圖示用文字可能缺字，改畫圖示
+	# 音樂開關（獨立於音效）
+	x -= gap + mute_w
+	var moff := bool(save.get("music_off", false))
+	_btn("music", Rect2(x, y, mute_w, h), "音樂關" if moff else "音樂開", Color("8b1e1e") if moff else Color("6a4a8a"), fs)
 	x -= gap + vol_w
 	var v := float(save.get("volume", 0.8))
 	_btn("vol", Rect2(x, y, vol_w, h), "音量", Color("2f5d8a"), int(fs * 0.8), true, "大" if v > 0.6 else ("中" if v > 0.2 else "關"))
@@ -2273,7 +2425,15 @@ func _state_dict() -> Dictionary:
 		"persona": save.get("persona", "toxic"), "muted": save.get("muted", false), "volume": save.get("volume", 0.8),
 		"audio_unlocked": audio_unlocked, "ambient_playing": ambient.playing, "voice_playing": voice.playing,
 		"sizzle_db": sizzle.volume_db, "sizzle_pitch": sizzle.pitch_scale, "fry_db": fryp.volume_db,
-		"bubble": bubble_text, "chef": chef_mood, "dish": dish_idx}
+		"bubble": bubble_text, "chef": chef_mood, "dish": dish_idx,
+		"music_off": bool(save.get("music_off", false)), "bgm_track": bgm_track,
+		"bgm_db": (bgm[bgm_active].volume_db if not bgm.is_empty() else -99.0),
+		"bgm_playing": (bgm[bgm_active].playing if not bgm.is_empty() else false),
+		"bgm_duck_db": bgm_duck_db, "danger_gain": danger_gain,
+		"danger_db": (bgm_danger.volume_db if bgm_danger else -99.0),
+		"jingle_playing": (jingle.playing if jingle else false),
+		"music_bus_mute": AudioServer.is_bus_mute(maxi(AudioServer.get_bus_index("Music"), 0)),
+		"sfx_bus_mute": AudioServer.is_bus_mute(maxi(AudioServer.get_bus_index("SFX"), 0))}
 	if not S.is_empty():
 		for k in S.keys():
 			if k != "flags" and k != "said":
