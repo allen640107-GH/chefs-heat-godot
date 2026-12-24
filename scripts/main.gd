@@ -2361,6 +2361,33 @@ func _btn(id: String, rect: Rect2, label: String, col: Color, fs: int, enabled :
 		txt_center(label, face, f2, tc, 7)
 
 # 圓形 Sanwa 式街機鍵：圖示在按鈕帽上，名稱在下方銘牌
+# 銘牌文字排版：寬度上限＝格寬-8（相鄰銘牌至少 8px）；先單行縮字，仍放不下就折兩行
+var cap_info: Array = []
+
+func _cap_lines(label: String, fs: int, maxw: float) -> Dictionary:
+	var t := I18n.t(label)
+	var room := maxw - 10.0
+	var one := _fit(t, fs, room, 20)
+	if _tw(t, one) <= room:
+		return {"lines": [t], "fs": one}
+	var best: Array = []
+	if t.contains(" ") or t.contains("+"):
+		for i in range(1, t.length()):
+			if t[i] != " " and t[i - 1] != "+":
+				continue
+			var cand := [t.substr(0, i).strip_edges(), t.substr(i).strip_edges()]
+			if best.is_empty() or maxf(_tw(cand[0], fs), _tw(cand[1], fs)) < maxf(_tw(best[0], fs), _tw(best[1], fs)):
+				best = cand
+	elif lang == "zh" and t.length() >= 4:
+		var half := int(ceil(t.length() / 2.0))
+		best = [t.substr(0, half), t.substr(half)]
+	if best.is_empty():
+		best = [t]
+	var f := mini(fs - 4, 21)   # 兩行時字級收一點，不壓到圓鍵圖示
+	for ln in best:
+		f = mini(f, _fit(ln, fs, room, 14))
+	return {"lines": best, "fs": f}
+
 func _round_btn(id: String, c: Vector2, dia: float, hit: Rect2, label: String, fs: int, col: Color, enabled: bool) -> void:
 	buttons.append({"rect": hit, "id": id, "enabled": enabled})
 	ui["btn_" + id] = hit
@@ -2393,12 +2420,21 @@ func _round_btn(id: String, c: Vector2, dia: float, hit: Rect2, label: String, f
 	draw_texture_rect(tex["btn_round_gloss"], Rect2(r.position + off, r.size), false, Color(1, 1, 1, 0.75 if enabled else 0.2))
 	_press_ring(id, r, col, dia * 0.5)
 	# 銘牌
-	var f := _fit(label, fs, hit.size.x - 6.0, 20)
-	var pw := minf(_tw(label, f) + 16.0, hit.size.x - 1.0)
-	var ph := f * 1.28
+	var cl := _cap_lines(label, fs, hit.size.x - 8.0)
+	var lines: Array = cl.lines
+	var f: int = cl.fs
+	var tw := 0.0
+	for ln in lines:
+		tw = maxf(tw, _tw(ln, f))
+	var pw := minf(tw + 16.0, hit.size.x - 8.0)
+	var lh := f * 1.18
+	var ph := lh * lines.size() + f * 0.10
 	var plate := Rect2(c.x - pw * 0.5, hit.end.y - ph - 2.0, pw, ph)
+	ui["cap_" + id] = plate
+	cap_info.append({"id": id, "x": plate.position.x, "y": plate.position.y, "w": plate.size.x, "h": plate.size.y, "tw": tw, "fs": f, "lines": lines, "bx": c.x - dia * 0.5})
 	rr(plate, Color(0.05, 0.03, 0.02, 0.92), 8, col if enabled else Color(0.35, 0.33, 0.3), 2)
-	txt_center(label, plate, f, Color.WHITE if enabled else Color(0.66, 0.64, 0.6), 4)
+	for i in range(lines.size()):
+		txt_center(lines[i], Rect2(plate.position.x, plate.position.y + f * 0.05 + lh * i, plate.size.x, lh), f, Color.WHITE if enabled else Color(0.66, 0.64, 0.6), 4)
 
 # ---------- 爐台操作台 ----------
 func _console_metrics() -> Dictionary:
@@ -2435,7 +2471,14 @@ func _draw_console(acts: Array, cm: Dictionary) -> void:
 	var slot := (act_r.size.x - 8.0) / n
 	var lfs := 26 if VS.y >= 700.0 else 24
 	var dia := clampf(minf(slot - 6.0, act_r.size.y - lfs * 1.28 - 8.0), 56.0, 112.0)
+	var two := false
+	for a in acts:
+		if _cap_lines(a[1], lfs, minf(slot, dia + 80.0) - 10.0).lines.size() > 1:
+			two = true
+	if two:   # 有兩行銘牌時圓鍵略縮，圖示不被蓋住
+		dia = clampf(minf(dia, act_r.size.y - 61.0), 56.0, 112.0)
 	slot = minf(slot, dia + 80.0)
+	cap_info.clear()
 	var x := act_r.position.x + (act_r.size.x - slot * n) * 0.5
 	for a in acts:
 		var hit := Rect2(x + 1.0, act_r.position.y + 1.0, slot - 2.0, act_r.size.y - 3.0)
@@ -3814,6 +3857,7 @@ func _state_dict() -> Dictionary:
 	out["finale_t"] = finale_t; out["finale_seen"] = bool(save.get("finale_seen", false)); out["fps"] = Engine.get_frames_per_second()
 	out["i18n_missing"] = I18n.missing.keys()
 	if screen == "play":
+		out["caps"] = cap_info
 		out["thint"] = _tutorial_hint()  # QA：實戰模式不顯示提示，僅供自動化驗證
 	if not result.is_empty():
 		out["result"] = result

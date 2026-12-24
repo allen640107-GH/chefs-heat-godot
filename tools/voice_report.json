@@ -2869,5 +2869,38 @@
   "rate": -10,
   "pause": 0.4,
   "lufs_target": -16.0
+ },
+ "gentle_salmon_hot_2": {
+  "persona": "gentle",
+  "group": "urge",
+  "text": "溫度太高囉，轉小一點比較好。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
+ },
+ "gentle_gyoza_in": {
+  "persona": "gentle",
+  "group": "guide",
+  "text": "鍋貼排好了，用中火把底部煎出金黃色喔。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
+  "pause": 0.24,
+  "lufs_target": -15.0
+ },
+ "gentle_lid_wait": {
+  "persona": "gentle",
+  "group": "soothe",
+  "text": "再悶一下，先別急著開蓋喔。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -1.5,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.3,
+  "lufs_target": -15.5
  }
 }

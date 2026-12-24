@@ -198,7 +198,7 @@
 216|Step 2: press Oil so the skin won't stick
 217|Step 3: wait for 130°C before the salmon
 218|Pan too hot! Lower to Med-Low
-219|Step 3: press Salmon In, skin down
+219|Step 3: press Salmon, skin down
 220|Too hot! Back to Med-Low to render slowly
 221|Too low to crisp. Use Med-Low
 222|Step 4: stay on Med-Low and crisp the skin
@@ -209,9 +209,9 @@
 227|Step 1: turn on Medium to preheat
 228|Step 2: press Oil so gyoza won't stick
 229|Step 3: wait for 140°C before the gyoza
-230|Step 3: press Gyoza In
+230|Step 3: press Gyoza
 231|Step 4: sear the bottoms on Medium
-232|Step 5: bottoms golden, press Slurry+Lid!
+232|Step 5: bottoms golden, press Slurry!
 233|Step 6: steam covered. No peeking!
 234|Step 7: filling done, press Uncover!
 235|Step 8: cook off the water for the lace
@@ -234,8 +234,8 @@
 252|Core too hot, serve now!
 253|Step 1: turn on Med-Low to preheat
 254|Step 2: press Oil so it won't stick
-255|Step 3: wait for heat, then press Pour Egg
-256|Step 3: press Pour Egg
+255|Step 3: wait for heat, then press Eggs
+256|Step 3: press Eggs
 257|Step 4: press Stir! Don't let it catch
 258|Step 4: stay low and Stir every few seconds
 259|Step 5: silky and set, press Serve now
@@ -273,17 +273,17 @@
 300|Crack
 301|Flip
 302|Butter
-303|Pour Egg
+303|Eggs
 304|Stir
 305|Garlic
 306|Greens
 307|Toss
 308|Fry
 309|Turn
-310|Salmon In
+310|Salmon
 311|Baste
-312|Gyoza In
-313|Slurry+Lid
+312|Gyoza
+313|Slurry
 314|Uncover
 315|Drain
 316|Serve
@@ -338,15 +338,15 @@
 369|Prawns went in before the garlic bloomed.
 370|Garlic cooked too long, turning bitter.
 371|garlic aroma
-372|Prawns In
+372|Prawns
 373|Buttered before they turned pink: raw centres.
 374|Prawns seared too long, shrunk and tough.
 375|prawns
-376|Butter Toss
+376|Toss
 377|Served before the butter coated them. Bland.
 378|Served late: shrunken, dry prawns.
 379|butter glaze
-380|Thigh In
+380|Thigh
 381|Flipped before the skin crisped. Flabby!
 382|Skin fried too long and went dark.
 383|golden skin
@@ -361,11 +361,11 @@
 392|Chicken added before the ginger curled.
 393|Ginger fried too long, sesame oil turned bitter.
 394|curled ginger
-395|Chicken In
+395|Chicken
 396|Sauce before the chicken browned: gamey.
 397|Chicken stir-fried too long, turning tough.
 398|browned chicken
-399|3-Cup Sauce
+399|Sauce
 400|Basil added before the sauce reduced.
 401|Sauce nearly dry and about to burn.
 402|reduction
@@ -377,11 +377,11 @@
 408|Flipped before the skin rendered. Rubbery!
 409|Skin fried too long and blackening.
 410|render the fat
-411|Sear Sides
+411|Sear
 412|Herbs added before the juices were sealed.
 413|Seared too long, the meat is firm.
 414|seal the juices
-415|Crisp on High
+415|Crisp
 416|Served before the skin fully crackled.
 417|Too long on high, the crackling turned bitter.
 418|crackle the skin

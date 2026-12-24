@@ -85,6 +85,7 @@ godot --headless --path . --export-release Web docs/index.html
 - `tests/qa_tutorial.py <URL>/index.html`：11 道教學全 S
 - `tests/qa_routes.py <URL>/index.html <輸出>`：11 道各種結局路線
 - `tests/qa_v2.py <URL>/index.html <輸出> [logic|desk,fhd,fold,cover,se,iphone]`：解鎖、鍋具、養鍋、限時、結局與多尺寸截圖
+- `tests/qa_buttons.py <URL>/index.html <輸出>`：11 道料理中英按鈕銘牌不重疊、不超框
 - `tests/qa_migrate.py <URL>/`：舊存檔遷移
 - `tests/qa_audio_rms.py <URL>/`：實際輸出音量與峰值
 
