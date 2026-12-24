@@ -103,7 +103,7 @@ var bgm_danger: AudioStreamPlayer
 var danger_gain := 0.0
 var bgm_duck_db := 0.0
 var jingle: AudioStreamPlayer
-const BGM_DB := -15.0
+const BGM_DB := -13.0
 
 # ---------- JS 測試介面 ----------
 var _js_cb = null
@@ -217,7 +217,6 @@ func _setup_audio() -> void:
 	for n in ["ignite", "click", "oil", "crack", "flip", "butter", "stir", "plate", "drop", "grade_s", "grade_a", "grade_b", "grade_fail", "tap", "arcade", "coin_start"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://assets/audio/%s.ogg" % n)
-		p.bus = "Master"
 		add_child(p)
 		sfx[n] = p
 	sizzle = _loop_player("sizzle")
@@ -225,64 +224,60 @@ func _setup_audio() -> void:
 	ambient = _loop_player("ambient")
 	voice = AudioStreamPlayer.new()
 	add_child(voice)
-	_setup_music_buses()
 	for i in range(2):
 		var bp := AudioStreamPlayer.new()
-		bp.bus = "Music"
-		bp.volume_db = -60
 		add_child(bp)
 		bgm.append(bp)
+		_music_players.append(bp)
+		_set_db(bp, -60.0)
 	bgm_danger = AudioStreamPlayer.new()
 	var dl: AudioStreamOggVorbis = load("res://assets/audio/bgm_danger_layer.ogg")
 	dl.loop = true
 	bgm_danger.stream = dl
-	bgm_danger.bus = "Music"
-	bgm_danger.volume_db = -60
+	_music_players.append(bgm_danger)
+	_set_db(bgm_danger, -60.0)
 	add_child(bgm_danger)
 	jingle = AudioStreamPlayer.new()
-	jingle.bus = "Music"
-	jingle.volume_db = -9.0
+	_music_players.append(jingle)
+	_set_db(jingle, -9.0)
 	add_child(jingle)
 	_apply_volume()
-
-func _setup_music_buses() -> void:
-	if AudioServer.get_bus_index("Music") == -1:
-		AudioServer.add_bus()
-		var i := AudioServer.bus_count - 1
-		AudioServer.set_bus_name(i, "Music")
-		AudioServer.set_bus_send(i, "Master")
-	if AudioServer.get_bus_index("SFX") == -1:
-		AudioServer.add_bus()
-		var i := AudioServer.bus_count - 1
-		AudioServer.set_bus_name(i, "SFX")
-		AudioServer.set_bus_send(i, "Master")
-	for p in sfx.values():
-		p.bus = "SFX"
-	sizzle.bus = "SFX"
-	fryp.bus = "SFX"
-	ambient.bus = "SFX"
-	voice.bus = "SFX"
 
 func _loop_player(n: String) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	var st: AudioStreamOggVorbis = load("res://assets/audio/%s.ogg" % n)
 	st.loop = true
 	p.stream = st
-	p.volume_db = -60
+	_set_db(p, -60.0)
 	add_child(p)
 	return p
 
+# 音效／配樂分組一律用各播放器的音量控制，不可使用額外的 AudioServer 音軌：
+# Godot 4.3 網頁版 Sample 播放在建立 Master 以外的音軌時，會把音軌順序排錯、
+# send 形成迴圈，Web Audio 整個靜音（手機、電腦都沒聲音）。
+const SILENT_DB := -80.0
+const HEADROOM_DB := -2.0       # 總輸出預留空間，避免多個聲音疊加時破音
+var _music_players: Array = []
+var _base_db := {}            # 每個播放器「未靜音時」應有的音量
+
+func _group_muted(p: AudioStreamPlayer) -> bool:
+	if float(save.get("volume", 0.8)) <= 0.0:
+		return true
+	return bool(save.get("music_off", false)) if p in _music_players else bool(save.get("muted", false))
+
+func _set_db(p: AudioStreamPlayer, db: float) -> void:
+	_base_db[p] = db
+	p.volume_db = SILENT_DB if _group_muted(p) else db
+
+func _db(p: AudioStreamPlayer) -> float:
+	return _base_db.get(p, p.volume_db)
+
 func _apply_volume() -> void:
 	var v := float(save.get("volume", 0.8))
-	var muted := bool(save.get("muted", false))
-	AudioServer.set_bus_volume_db(0, linear_to_db(clampf(v, 0.0001, 1.0)))
+	AudioServer.set_bus_volume_db(0, linear_to_db(clampf(v, 0.0001, 1.0)) + HEADROOM_DB)
 	# 「音效」開關只控制音效／環境音／配音；配樂由「音樂」開關獨立控制
-	var si := AudioServer.get_bus_index("SFX")
-	if si != -1:
-		AudioServer.set_bus_mute(si, muted or v <= 0.0)
-	var mi := AudioServer.get_bus_index("Music")
-	if mi != -1:
-		AudioServer.set_bus_mute(mi, bool(save.get("music_off", false)) or v <= 0.0)
+	for p in _base_db.keys():
+		_set_db(p, _base_db[p])
 
 func unlock_audio() -> void:
 	if audio_unlocked:
@@ -294,7 +289,7 @@ func unlock_audio() -> void:
 		sizzle.play()
 	if not fryp.playing:
 		fryp.play()
-	ambient.volume_db = -16.0
+	_set_db(ambient, -16.0)
 	_update_bgm(0.0)
 
 func play_sfx(n: String, pitch := 1.0, vol_db := 0.0) -> void:
@@ -302,7 +297,7 @@ func play_sfx(n: String, pitch := 1.0, vol_db := 0.0) -> void:
 		return
 	var p: AudioStreamPlayer = sfx[n]
 	p.pitch_scale = pitch
-	p.volume_db = vol_db
+	_set_db(p, vol_db)
 	p.play()
 
 # 音訊資源只載入一次並保留參照，避免重複讀取
@@ -324,7 +319,7 @@ func play_voice(key: String) -> void:
 		return
 	voice.stop()   # 新台詞打斷前一句，避免疊音
 	voice.stream = _stream(path)
-	voice.volume_db = 1.5
+	_set_db(voice, 1.5)
 	voice.play()
 
 func _bgm_stream(track: String) -> AudioStreamOggVorbis:
@@ -345,7 +340,7 @@ func _update_bgm(dt: float) -> void:
 		var nxt := 1 - bgm_active
 		var np_: AudioStreamPlayer = bgm[nxt]
 		np_.stream = _bgm_stream(want)
-		np_.volume_db = -60
+		_set_db(np_, -60.0)
 		np_.play()
 		bgm_active = nxt
 		bgm_track = want
@@ -366,7 +361,7 @@ func _update_bgm(dt: float) -> void:
 	for i in range(2):
 		var bp: AudioStreamPlayer = bgm[i]
 		var g: float = bgm_gain[i]
-		bp.volume_db = BGM_DB + linear_to_db(maxf(g, 0.0005)) + bgm_duck_db
+		_set_db(bp, BGM_DB + linear_to_db(maxf(g, 0.0005)) + bgm_duck_db)
 		if g <= 0.001 and target_stopped(i):
 			bp.stop()
 	# 高溫危險張力層：進入危險區平滑淡入、解除平滑淡出；與實戰配樂同步起播
@@ -390,7 +385,7 @@ func _update_bgm(dt: float) -> void:
 			danger = true
 	danger_gain = move_toward(danger_gain, 1.0 if danger else 0.0, dt / (1.0 if danger else 1.8))
 	var upbeat_on: float = bgm_gain[bgm_active] if bgm_track == "bgm_cooking_upbeat" else 0.0
-	bgm_danger.volume_db = -17.0 + linear_to_db(maxf(danger_gain * upbeat_on, 0.0005)) + bgm_duck_db
+	_set_db(bgm_danger, -17.0 + linear_to_db(maxf(danger_gain * upbeat_on, 0.0005)) + bgm_duck_db)
 
 func target_stopped(i: int) -> bool:
 	return not (i == bgm_active and bgm_track != "")
@@ -419,14 +414,14 @@ func _update_loops(dt: float) -> void:
 		target_db = lerpf(-30.0, -5.0, cook_amt)
 	var p := fryp if fry_mode else sizzle
 	var other := sizzle if fry_mode else fryp
-	p.volume_db = lerpf(p.volume_db, target_db, clampf(dt * 4.0, 0, 1))
-	other.volume_db = lerpf(other.volume_db, -60.0, clampf(dt * 4.0, 0, 1))
+	_set_db(p, lerpf(_db(p), target_db, clampf(dt * 4.0, 0, 1)))
+	_set_db(other, lerpf(_db(other), -60.0, clampf(dt * 4.0, 0, 1)))
 	# 鍋溫越高，滋滋聲頻率（音高）越高
 	var pitch := clampf(0.78 + (temp - 90.0) / 200.0, 0.7, 1.45)
 	p.pitch_scale = lerpf(p.pitch_scale, pitch, clampf(dt * 3.0, 0, 1))
 	if screen != "play":
-		sizzle.volume_db = lerpf(sizzle.volume_db, -60.0, dt * 4.0)
-		fryp.volume_db = lerpf(fryp.volume_db, -60.0, dt * 4.0)
+		_set_db(sizzle, lerpf(_db(sizzle), -60.0, dt * 4.0))
+		_set_db(fryp, lerpf(_db(fryp), -60.0, dt * 4.0))
 
 # =====================================================================
 # 開始料理／重置
@@ -1476,8 +1471,6 @@ func _press(id: String) -> void:
 			var v := float(save.get("volume", 0.8))
 			v = 0.8 if v < 0.2 else (0.45 if v > 0.6 else 0.0)
 			save["volume"] = v
-			if v > 0.0:
-				save["muted"] = false
 			_apply_volume()
 			_write_save()
 		"mode_tutorial":
@@ -2829,12 +2822,19 @@ func _result_image() -> Texture2D:
 	return tex[d + "_light"]
 
 func _score_row(label: String, stars: int, lx: float, y: float, lw: float, cfs: int, paint: bool) -> float:
+	# 窄螢幕（iPhone SE）放不下時，先縮小星星、再縮字級，維持單行不換行
 	var sr := cfs * 0.46
+	var fs := cfs
+	var tw := _tw(label, fs)
+	if tw + sr * 10.4 + 16 > lw:
+		sr = cfs * 0.36
+		while fs > 18 and tw + sr * 10.4 + 10 > lw:
+			fs -= 1
+			tw = _tw(label, fs)
 	var star_w := sr * 10.4
-	var tw := _tw(label, cfs)
-	if tw + star_w + 16 <= lw:
+	if tw + star_w + 10 <= lw:
 		if paint:
-			txt(label, Vector2(lx, y + cfs), cfs, Color("1a1a1a"))
+			txt(label, Vector2(lx, y + cfs), fs, Color("1a1a1a"))
 			_draw_stars(Vector2(lx + lw - star_w + sr, y + cfs * 0.62), sr, stars)
 		return y + cfs * 1.45
 	var lines := wrap_lines(label, cfs, lw)
@@ -3039,16 +3039,16 @@ func _state_dict() -> Dictionary:
 	var out := {"sel": sel, "hover": hover_id, "held": held_id, "hint": hint_text, "css": [_css_size().x, _css_size().y], "stage_imgs": (str(_stage_images()) if screen == "play" else ""), "screen": screen, "mode": mode, "layout": layout_kind, "vw": VS.x, "vh": VS.y,
 		"persona": save.get("persona", "toxic"), "muted": save.get("muted", false), "volume": save.get("volume", 0.8),
 		"audio_unlocked": audio_unlocked, "ambient_playing": ambient.playing, "voice_playing": voice.playing,
-		"sizzle_db": sizzle.volume_db, "sizzle_pitch": sizzle.pitch_scale, "fry_db": fryp.volume_db,
+		"sizzle_db": _db(sizzle), "sizzle_pitch": sizzle.pitch_scale, "fry_db": _db(fryp),
 		"bubble": bubble_text, "chef": chef_mood, "dish": dish_idx,
 		"music_off": bool(save.get("music_off", false)), "bgm_track": bgm_track,
-		"bgm_db": (bgm[bgm_active].volume_db if not bgm.is_empty() else -99.0),
+		"bgm_db": (_db(bgm[bgm_active]) if not bgm.is_empty() else -99.0),
 		"bgm_playing": (bgm[bgm_active].playing if not bgm.is_empty() else false),
 		"bgm_duck_db": bgm_duck_db, "danger_gain": danger_gain,
-		"danger_db": (bgm_danger.volume_db if bgm_danger else -99.0),
+		"danger_db": (_db(bgm_danger) if bgm_danger else -99.0),
 		"jingle_playing": (jingle.playing if jingle else false),
-		"music_bus_mute": AudioServer.is_bus_mute(maxi(AudioServer.get_bus_index("Music"), 0)),
-		"sfx_bus_mute": AudioServer.is_bus_mute(maxi(AudioServer.get_bus_index("SFX"), 0))}
+		"music_bus_mute": _group_muted(jingle),
+		"sfx_bus_mute": _group_muted(voice)}
 	if not S.is_empty():
 		for k in S.keys():
 			if k != "flags" and k != "said":

@@ -61,6 +61,52 @@ $GODOT_HEAD_INCLUDE
 	<div id="frame"></div>
 	<div id="status-notice"></div>
 </div>
+<script>
+// 行動瀏覽器音訊解鎖：記錄引擎建立的 AudioContext，每次使用者手勢時同步 resume()
+(function () {
+	const Native = window.AudioContext || window.webkitAudioContext;
+	if (!Native) return;
+	const list = [];
+	// 輸出端軟性限幅器：0.8 以下完全不動，超過的峰值平滑壓在 0.97 以內，避免破音
+	const curve = new Float32Array(4097);
+	for (let i = 0; i < curve.length; i++) {
+		const x = i / 2048 - 1, a = Math.abs(x);
+		curve[i] = a <= 0.8 ? x : Math.sign(x) * (0.8 + 0.17 * Math.tanh((a - 0.8) / 0.17));
+	}
+	const connect = AudioNode.prototype.connect;
+	AudioNode.prototype.connect = function (dest, ...rest) {
+		const lim = dest && dest.context && dest === dest.context.destination ? dest.context.__limiter : null;
+		return connect.call(this, lim && this !== lim ? lim : dest, ...rest);
+	};
+	class Tracked extends Native {
+		constructor(...a) {
+			super(...a);
+			list.push(this);
+			const lim = this.createWaveShaper();
+			lim.curve = curve;
+			connect.call(lim, this.destination);
+			this.__limiter = lim;
+		}
+	}
+	window.AudioContext = Tracked;
+	if (window.webkitAudioContext) window.webkitAudioContext = Tracked;
+	// iOS 16.4+：以「媒體播放」類型輸出，側邊靜音鍵開啟時遊戲仍有聲音
+	try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+	function unlock() {
+		for (const ctx of list) {
+			if (ctx.state === 'running' || ctx.state === 'closed') continue;
+			ctx.resume().catch(function () {});
+			const src = ctx.createBufferSource();
+			src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+			src.connect(ctx.destination);
+			src.start(0);
+		}
+	}
+	for (const ev of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'click', 'keydown']) {
+		window.addEventListener(ev, unlock, { capture: true, passive: true });
+	}
+}());
+</script>
 <script src="$GODOT_URL"></script>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;
