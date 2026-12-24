@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cnilc51n76im1"
-path="res://.godot/imported/plated_scramble.png-632af2a6777f38f7f679f49b107a2dbf.ctex"
+uid="uid://beyklr6qfnje7"
+path="res://.godot/imported/btn_rect_bezel.png-5bbba08898b1cf81723dff9d6ad4d4ac.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/img/plated_scramble.png"
-dest_files=["res://.godot/imported/plated_scramble.png-632af2a6777f38f7f679f49b107a2dbf.ctex"]
+source_file="res://assets/img/btn_rect_bezel.png"
+dest_files=["res://.godot/imported/btn_rect_bezel.png-5bbba08898b1cf81723dff9d6ad4d4ac.ctex"]
 
 [params]
 
@@ -21,7 +21,7 @@ compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

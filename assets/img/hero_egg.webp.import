@@ -2,26 +2,26 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://4j286vj4ehoq"
-path="res://.godot/imported/plated_steak.png-f7440297c22e7650094f31bfc8ab784e.ctex"
+uid="uid://cpet2epnkpchb"
+path="res://.godot/imported/hero_egg.webp-4ec4907fe9b0f1db8ec2287c87dcb178.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/img/plated_steak.png"
-dest_files=["res://.godot/imported/plated_steak.png-f7440297c22e7650094f31bfc8ab784e.ctex"]
+source_file="res://assets/img/hero_egg.webp"
+dest_files=["res://.godot/imported/hero_egg.webp-4ec4907fe9b0f1db8ec2287c87dcb178.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.88
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

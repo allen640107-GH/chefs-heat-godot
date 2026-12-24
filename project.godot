@@ -7,6 +7,8 @@ config/name="火候大師：廚房實戰"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
 config/icon="res://icon.png"
+boot_splash/bg_color=Color(0.051, 0.02, 0.012, 1)
+boot_splash/image="res://assets/img/boot_splash.png"
 
 [display]
 

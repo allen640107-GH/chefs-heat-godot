@@ -26,6 +26,10 @@ async def main():
                 if touch: await pg.touchscreen.tap(x, y)
                 else: await pg.mouse.click(x, y)
                 await pg.wait_for_timeout(350)
+            async def dish(bid):
+                # 橫向版：第一下選取（左側主視覺換圖），第二下開火
+                await tap(bid)
+                if (await ev("__ch.state()"))["screen"] == "title": await tap(bid)
             async def shot(n, wait=900):
                 await pg.wait_for_timeout(wait); await pg.screenshot(path=f"{OUT}/{name}_{n}.png")
             async def chk(n):
@@ -49,21 +53,21 @@ async def main():
                 if seq: await tap(bid)
                 assert (await ev("__ch.state()"))[key] == v0, (name, bid, "restore")
             print(name, "single-tap toggles OK")
-            await tap("mode_battle"); await tap("dish1")
+            await tap("mode_battle"); await dish("dish1")
             assert (await ev("__ch.state()"))["screen"] == "play", "tap failed"
             await tap("heat4"); await ev("__ch.step(11)"); await tap("flip"); assert (await ev("__ch.state()"))["s_flips"] == 1, "double flip"
             await chk("steak"); await shot("steak_before_butter")
             await tap("heat2"); await tap("butter"); await ev("__ch.step(1.5)"); await shot("steak_after_butter", 300)
             await tap("serve"); await chk("res"); await shot("steak_result", 1600)
-            await tap("back"); await tap("mode_tutorial"); await tap("dish0")
+            await tap("back"); await tap("mode_tutorial"); await dish("dish0")
             await tap("heat2"); await ev("__ch.step(8)"); await tap("oil"); await ev("__ch.step(4)"); await tap("egg_in"); await ev("__ch.step(9)")
             await chk("egg"); await shot("egg_tutorial")
             await tap("serve"); await shot("egg_result", 1600)
-            await tap("back"); await tap("dish3")
+            await tap("back"); await dish("dish3")
             await tap("heat4"); await ev("__ch.step(7)"); await chk("greens0"); await shot("greens_empty", 500)
             await tap("oil"); await tap("garlic"); await ev("__ch.step(3)"); await tap("greens_in"); await ev("__ch.step(3)"); await tap("stir"); await ev("__ch.step(16)")
             await chk("greens"); await shot("greens_smoke", 1800)
-            await tap("back"); await tap("dish4")
+            await tap("back"); await dish("dish4")
             await tap("heat2"); await ev("__ch.step(18)"); await tap("chicken_in"); await ev("__ch.step(9)"); await tap("turn")
             await chk("chicken"); await shot("chicken_fry", 1500)
             await ev("__ch.step(30)"); await tap("serve"); await chk("res2"); await shot("chicken_overcooked_result", 1600)

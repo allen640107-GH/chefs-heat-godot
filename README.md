@@ -24,6 +24,19 @@ Godot 4.3 製作的 2.5D 廚房火候遊戲。介面全繁體中文、大字粗�
 - 火力：關火、小火、中小火、中火、大火。
 - 滑鼠點擊或手機觸控皆可。
 
+## 街機介面
+- 自訂網頁讀取畫面：主視覺插畫＋金色招牌＋燃燒載入條（\`web/custom_shell.html\`，匯出時自動套用）。
+- 主選單：橫向／Fold 展開為「左側主視覺＋右側斜切選關條」，直向為「主廚標頭＋滿版美食橫幅」。橫向版第一下選料理、第二下（或「開火上場」）開始；直向版點一下即選取並顯示「開火」。
+- 實戰底部：圓形街機動作鍵＋瓦斯爐五段火力盤。
+
+重做街機素材與讀取畫面（需 Python：Pillow、numpy、scipy，以及 ffmpeg）：
+\`\`\`bash
+python3 tools/make_arcade_assets.py
+python3 tools/make_shell.py
+python3 tools/subset_font.py
+\`\`\`
+插畫原稿在 \`tools/art_src/\`（AI 生成）。
+
 ## 怎麼跑（編輯）
 1. 安裝 Godot 4.3 stable。
 2. 用 Godot 開啟本資料夾的 `project.godot`，按 F5 執行（主場景 `scenes/main.tscn`）。

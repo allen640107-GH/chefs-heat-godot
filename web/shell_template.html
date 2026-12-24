@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<title>$GODOT_PROJECT_NAME</title>
+<style>
+html, body, #canvas { margin:0; padding:0; border:0; }
+body { color:#fff; background:#0d0503; overflow:hidden; touch-action:none; font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif; }
+#canvas { display:block; }
+#canvas:focus { outline:none; }
+#status { position:fixed; inset:0; background:#0d0503; z-index:5; overflow:hidden; transition:opacity .45s ease; }
+#status.done { opacity:0; pointer-events:none; }
+#art { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:62% 40%; animation:breathe 9s ease-in-out infinite alternate; }
+@keyframes breathe { from{transform:scale(1)} to{transform:scale(1.045)} }
+#shade { position:absolute; inset:0; background:linear-gradient(180deg,rgba(10,3,0,.35) 0%,rgba(10,3,0,0) 30%,rgba(10,3,0,.1) 52%,rgba(10,3,0,.92) 100%); }
+#frame { position:absolute; inset:8px; border:3px solid #ffd66e; border-radius:14px; box-shadow:0 0 0 4px #9b140c,0 0 26px 6px rgba(255,120,20,.55) inset; pointer-events:none; }
+#dock { position:absolute; left:0; right:0; bottom:max(22px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:center; gap:clamp(8px,1.8vh,18px); }
+#logo { display:block; width:min(78vw,720px); max-height:30vh; object-fit:contain; filter:drop-shadow(0 8px 10px rgba(0,0,0,.6)); animation:sign 1.6s ease-in-out infinite alternate; }
+@keyframes sign { from{filter:drop-shadow(0 8px 10px rgba(0,0,0,.6)) drop-shadow(0 0 4px rgba(255,170,40,.35))} to{filter:drop-shadow(0 8px 10px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(255,190,60,.85))} }
+#cab { width:min(90vw,640px); box-sizing:border-box; padding:10px 14px 12px; border-radius:18px; background:linear-gradient(180deg,#6d6a66,#2a2826 45%,#171514); border:2px solid #cfc8bc; box-shadow:0 8px 0 #070403,0 12px 26px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.35); }
+#row { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-weight:900; letter-spacing:.06em; }
+#label { font-size:clamp(18px,4.6vw,24px); color:#ffe08a; text-shadow:0 0 8px #ff7a00,0 2px 0 #3a0d00; }
+#pct { font-size:clamp(24px,6.4vw,34px); font-variant-numeric:tabular-nums; color:#fff; text-shadow:0 0 10px #ff5a00,0 3px 0 #5a1400; font-style:italic; }
+#bar { position:relative; height:clamp(28px,4.4vh,38px); border-radius:10px; background:#0a0302; box-shadow:inset 0 4px 8px rgba(0,0,0,.9),0 0 0 2px #000; overflow:hidden; }
+#fill { position:absolute; top:3px; bottom:3px; left:3px; width:0; max-width:calc(100% - 6px); border-radius:7px; background:linear-gradient(90deg,#c4140a 0%,#ff5a0c 45%,#ffb011 78%,#fff27a 100%); box-shadow:0 0 14px 3px rgba(255,130,20,.85); }
+#fill::before { content:''; position:absolute; inset:0 0 52% 0; border-radius:7px 7px 0 0; background:linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,.08)); }
+#fill::after { content:''; position:absolute; right:-10px; top:-6px; bottom:-6px; width:26px; border-radius:50%; background:radial-gradient(circle,#fff 0%,#ffd23a 35%,rgba(255,90,0,0) 72%); animation:flick .22s steps(2) infinite alternate; }
+@keyframes flick { from{transform:scale(1,1)} to{transform:scale(1.25,1.4)} }
+#seg { position:absolute; inset:0; background:repeating-linear-gradient(105deg,transparent 0 22px,rgba(10,3,2,.92) 22px 27px); }
+#lamps { display:flex; gap:12px; justify-content:center; margin-top:9px; }
+#lamps i { width:11px; height:11px; border-radius:50%; background:#5a3a10; box-shadow:inset 0 -2px 3px rgba(0,0,0,.6); animation:lamp 1s infinite; }
+#lamps i:nth-child(2){animation-delay:.14s} #lamps i:nth-child(3){animation-delay:.28s} #lamps i:nth-child(4){animation-delay:.42s} #lamps i:nth-child(5){animation-delay:.56s} #lamps i:nth-child(6){animation-delay:.7s} #lamps i:nth-child(7){animation-delay:.84s}
+@keyframes lamp { 0%,40%{background:#fff0a0;box-shadow:0 0 10px 3px #ffb020} 41%,100%{background:#5a3a10;box-shadow:none} }
+#status-notice { display:none; position:absolute; left:6%; right:6%; top:40%; background:#4a1710; border:2px solid #ff6a4a; border-radius:10px; padding:16px; font-size:18px; line-height:1.5; text-align:center; white-space:pre-line; }
+@media (orientation:portrait) { #art { object-position:50% 45%; } #logo { width:min(92vw,520px); max-height:26vh; } }
+@media (max-height:480px) { #logo { max-height:28vh; } #lamps { display:none; } #dock { bottom:14px; gap:6px; } #cab { padding:6px 12px 8px; } #row { margin-bottom:4px; } #bar { height:22px; } }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">您的瀏覽器不支援 canvas。</canvas>
+<noscript>請開啟 JavaScript 才能遊玩。</noscript>
+<div id="status">
+	<picture>
+		<source media="(orientation: portrait)" srcset="@@ART_TALL@@">
+		<img id="art" src="@@ART_WIDE@@" alt="">
+	</picture>
+	<div id="shade"></div>
+	<div id="dock">
+		<picture>
+			<source media="(orientation: portrait)" srcset="@@LOGO_V@@">
+			<img id="logo" src="@@LOGO_H@@" alt="火候大師：廚房實戰">
+		</picture>
+		<div id="cab" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+			<div id="row"><span id="label">熱鍋中…</span><span id="pct">0%</span></div>
+			<div id="bar"><div id="fill"></div><div id="seg"></div></div>
+			<div id="lamps"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+		</div>
+	</div>
+	<div id="frame"></div>
+	<div id="status-notice"></div>
+</div>
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+(function () {
+	const overlay = document.getElementById('status');
+	const fill = document.getElementById('fill');
+	const pct = document.getElementById('pct');
+	const label = document.getElementById('label');
+	const cab = document.getElementById('cab');
+	const notice = document.getElementById('status-notice');
+	let target = 0, shown = 0, done = false;
+	function paint() {
+		shown += (target - shown) * 0.18;
+		if (target - shown < 0.3) shown = target;
+		const n = Math.floor(shown);
+		fill.style.width = shown + '%';
+		pct.textContent = n + '%';
+		cab.setAttribute('aria-valuenow', n);
+		label.textContent = n >= 100 ? '上菜！' : n >= 80 ? '快好了…' : n >= 40 ? '備料中…' : '熱鍋中…';
+		if (!done || shown < 100) requestAnimationFrame(paint);
+	}
+	requestAnimationFrame(paint);
+	function fail(err) {
+		console.error(err);
+		notice.style.display = 'block';
+		notice.textContent = '載入失敗：' + (err && err.message ? err.message : String(err)) + '\n請重新整理頁面再試一次。';
+	}
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length !== 0) { fail(new Error('瀏覽器缺少必要功能：' + missing.join('、'))); return; }
+	engine.startGame({
+		onProgress: function (current, total) {
+			if (current > 0 && total > 0) target = Math.max(target, Math.min(99, current / total * 99));
+		},
+	}).then(() => {
+		target = 100; done = true;
+		setTimeout(() => { overlay.classList.add('done'); setTimeout(() => overlay.remove(), 500); }, 420);
+	}, fail);
+}());
+</script>
+</body>
+</html>

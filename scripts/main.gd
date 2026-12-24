@@ -79,6 +79,14 @@ var fx := {
 var result := {}
 var hint_text := ""
 
+# ---------- 街機 UI ----------
+var sel := 1            # 主選單游標所在料理
+var hover_id := ""
+var held_id := ""       # 按住中的按鈕（按鈕帽下沉）
+var can_hover := false
+var wipe_t := 9.0       # 「開火！」轉場
+var sbx := {}           # 九宮格貼圖樣式
+
 # ---------- 音訊 ----------
 var sfx := {}
 var sizzle: AudioStreamPlayer
@@ -110,15 +118,23 @@ func _ready() -> void:
 	for d in ["egg", "steak", "scramble", "greens", "chicken"]:
 		for k in range(4):
 			tex["%s_%d" % [d, k]] = load(IMG + "%s_%d.png" % [d, k])
-		tex["plated_" + d] = load(IMG + "plated_%s.png" % d)
+		tex["plated_" + d] = load(IMG + "plated_%s.webp" % d)
 	for n in ["egg_light", "scramble_light", "greens_light", "chicken_light", "steak_light", "steak_butter", "steak_light_butter", "fx_flame", "fx_flame_core", "fx_glow", "fx_smoke"]:
 		tex[n] = load(IMG + n + ".png")
 	for n in ["icon_oil", "icon_egg", "icon_spatula", "icon_butter", "icon_garlic", "icon_greens", "icon_chicken", "icon_plate", "icon_flame", "icon_hat"]:
 		tex[n] = load(IMG + n + ".png")
+	for d in ["egg", "steak", "scramble", "greens", "chicken"]:
+		tex["hero_" + d] = load(IMG + "hero_%s.webp" % d)
+	for n in ["chef_hero", "ic_flip", "ic_stir", "ic_serve", "ic_fryer", "logo_h", "logo_v", "panel_steel9", "flame_ico",
+			"btn_round_bezel", "btn_round_cap", "btn_round_gloss", "btn_rect_bezel", "btn_rect_cap", "btn_rect_gloss"]:
+		tex[n] = load(IMG + n + ".png")
+	tex["menu_bg"] = load(IMG + "menu_bg.webp")
+	_setup_skins()
 	for n in ["plated_chicken_burnt", "plated_chicken_raw", "plated_chicken_soggy", "plated_chicken_pale", "plated_chicken_outraw", "plated_chicken_soggyraw", "plated_egg_burnt", "plated_egg_raw", "plated_greens_burnt", "plated_greens_raw", "plated_scramble_burnt", "plated_scramble_raw", "plated_steak_burnt", "plated_steak_outraw", "plated_steak_rare"]:
 		tex[n] = load(IMG + n + ".webp")
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_load_save()   # 先讀存檔，音訊初始化時才能套用上次的音樂／音效開關
+	sel = clampi(int(save.get("last_dish", 1)), 0, DISHES.size() - 1)
 	_setup_audio()
 	mode = save.get("mode", "tutorial")
 	# 背景與爐火放在本節點後方的兩個圖層（火焰外光用加色混合）
@@ -134,6 +150,10 @@ func _ready() -> void:
 	glow_layer.draw.connect(_draw_glow_layer)
 	add_child(glow_layer)
 	get_viewport().size_changed.connect(_on_resize)
+	if OS.has_feature("web"):
+		can_hover = bool(JavaScriptBridge.eval("window.matchMedia('(hover: hover) and (pointer: fine)').matches", true))
+	else:
+		can_hover = not DisplayServer.is_touchscreen_available()
 	_setup_js()
 	_on_resize()
 
@@ -194,7 +214,7 @@ func _write_save() -> void:
 # 音訊
 # =====================================================================
 func _setup_audio() -> void:
-	for n in ["ignite", "click", "oil", "crack", "flip", "butter", "stir", "plate", "drop", "grade_s", "grade_a", "grade_b", "grade_fail", "tap"]:
+	for n in ["ignite", "click", "oil", "crack", "flip", "butter", "stir", "plate", "drop", "grade_s", "grade_a", "grade_b", "grade_fail", "tap", "arcade", "coin_start"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://assets/audio/%s.ogg" % n)
 		p.bus = "Master"
@@ -436,6 +456,7 @@ func start_dish(idx: int) -> void:
 			S.core = AMBIENT; S.surf = 0.0; S.absorb = 0.0; S.turns = 0; S.crisp = 0.0
 			S.hot_time = 0.0; S.low_time = 0.0; S.since_turn = 0.0
 	particles.clear()
+	sel = idx
 	result = {}
 	chef_mood = "normal"
 	bubble_text = ""
@@ -1380,6 +1401,7 @@ func _update_fx(dt: float) -> void:
 	fx.speak = move_toward(float(fx.speak), 1.0 if talking else 0.0, dt * (6.0 if talking else 2.5))
 	fx.bubble_in = minf(1.0, float(fx.bubble_in) + dt / 0.38)
 	fx.press_t = float(fx.press_t) + dt
+	wipe_t += dt
 	if screen == "result":
 		fx.result_t = float(fx.result_t) + dt
 	# 翻面落地回彈
@@ -1389,27 +1411,51 @@ func _update_fx(dt: float) -> void:
 func _input(event: InputEvent) -> void:
 	# 只處理滑鼠事件：觸控會由引擎自動模擬成滑鼠點擊（emulate_mouse_from_touch），
 	# 若兩種都處理，手機上每點一下會觸發兩次（翻面翻回去、開關切兩次）
-	var pos := Vector2.ZERO
-	var pressed := false
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		pos = event.position
-		pressed = true
-	if not pressed:
+	if event is InputEventMouseMotion:
+		if can_hover and event.button_mask == 0:
+			hover_id = _button_at(event.position)
+			if screen == "title" and layout_kind != "port" and hover_id.begins_with("dish"):
+				var hi := int(hover_id.substr(4))
+				if hi != sel:
+					sel = hi
+					play_sfx("click", 1.6, -12.0)
+		return
+	if not (event is InputEventMouseButton) or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if not event.pressed:
+		held_id = ""
 		return
 	unlock_audio()
+	var id := _button_at(event.position)
+	if id == "":
+		return
+	held_id = id
+	fx.press_id = id
+	fx.press_t = 0.0
+	get_viewport().set_input_as_handled()
+	# 橫向版面有大預覽：第一下移動游標、再點一次（或按「開火上場」）才開火
+	if screen == "title" and layout_kind != "port" and id.begins_with("dish") and int(id.substr(4)) != sel:
+		sel = int(id.substr(4))
+		play_sfx("arcade", 1.15, -5.0)
+		return
+	var starting: bool = screen != "play" and (id.begins_with("dish") or id == "go" or id == "retry" or id == "next")
+	_press(id)
+	if starting:
+		wipe_t = 0.0
+		play_sfx("coin_start", 1.0, -4.0)
+
+func _button_at(pos: Vector2) -> String:
 	# 轉成畫布座標
 	var p: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * pos
-	for b in buttons:
+	for i in range(buttons.size() - 1, -1, -1):
+		var b: Dictionary = buttons[i]
 		if b.enabled and (b.rect as Rect2).has_point(p):
-			fx.press_id = b.id
-			fx.press_t = 0.0
-			_press(b.id)
-			get_viewport().set_input_as_handled()
-			return
+			return b.id
+	return ""
 
 func _press(id: String) -> void:
 	if id != "mute" and id != "vol" and id != "music" and not id.begins_with("heat"):
-		play_sfx("tap", 1.0, -8.0)
+		play_sfx("arcade", 1.0, -6.0)
 	match id:
 		"persona":
 			var i := PERSONAS.find(save.get("persona", "toxic"))
@@ -1439,14 +1485,19 @@ func _press(id: String) -> void:
 		"mode_battle":
 			mode = "battle"; save["mode"] = mode; _write_save()
 		"back":
-			screen = "title"; S = {}; voice.stop()
+			screen = "title"; S = {}; voice.stop(); hover_id = ""
+		"go":
+			_press("dish%d" % sel)
 		"retry":
 			start_dish(dish_idx)
 		"next":
 			start_dish((dish_idx + 1) % DISHES.size())
 		_:
 			if id.begins_with("dish"):
-				start_dish(int(id.substr(4)))
+				sel = int(id.substr(4))
+				save["last_dish"] = sel
+				_write_save()
+				start_dish(sel)
 			elif screen == "play":
 				act(id)
 
@@ -1541,85 +1592,595 @@ func _draw() -> void:
 		"title": _draw_title()
 		"play": _draw_play()
 		"result": _draw_result()
+	_draw_wipe()
 
 const BTN_ICONS := {
-	"oil": "icon_oil", "egg_in": "icon_egg", "scramble_in": "icon_egg", "flip": "icon_spatula", "stir": "icon_spatula",
-	"turn": "icon_spatula", "butter": "icon_butter", "garlic": "icon_garlic", "greens_in": "icon_greens",
-	"chicken_in": "icon_chicken", "serve": "icon_plate", "retry": "icon_flame", "next": "icon_plate",
+	"oil": "icon_oil", "egg_in": "icon_egg", "scramble_in": "icon_egg", "flip": "ic_flip", "stir": "ic_stir",
+	"turn": "ic_fryer", "butter": "icon_butter", "garlic": "icon_garlic", "greens_in": "icon_greens",
+	"chicken_in": "icon_chicken", "serve": "ic_serve", "retry": "icon_flame", "next": "ic_serve",
+}
+# 操作鍵按鈕帽顏色（亮面壓克力）
+const CAP_COLORS := {
+	"oil": Color("e8382c"), "egg_in": Color("ffb411"), "scramble_in": Color("ffb411"), "flip": Color("22b04a"),
+	"stir": Color("22b04a"), "turn": Color("22b04a"), "butter": Color("2a7fe0"), "garlic": Color("e8382c"),
+	"greens_in": Color("ffb411"), "chicken_in": Color("e8382c"), "serve": Color("f26a12"),
 }
 
-func _press_scale(id: String) -> float:
-	if fx.press_id != id:
-		return 1.0
-	var t: float = fx.press_t
-	if t > 0.45:
-		return 1.0
-	if t < 0.08:
-		return lerpf(1.0, 0.92, t / 0.08)
-	var u := (t - 0.08) / 0.37
-	return lerpf(0.92, 1.0, _ease_out_back(u))
+# =====================================================================
+# 街機 UI：實體按鈕、招牌、主選單、爐台操作台
+# =====================================================================
+func _setup_skins() -> void:
+	for n in ["btn_rect_bezel", "btn_rect_cap", "btn_rect_gloss"]:
+		sbx[n] = _sb9(tex[n], 64.0)
+	sbx["panel"] = _sb9(tex["panel_steel9"], 48.0)
+
+func _sb9(t: Texture2D, m: float) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = t
+	sb.set_texture_margin_all(m)
+	return sb
+
+# 九宮格貼圖按比例縮放（圓角與邊框不變形）
+func _skin(n: String, r: Rect2, mod := Color.WHITE) -> void:
+	var sc := minf(r.size.y / 160.0, r.size.x / 150.0)
+	var sb: StyleBoxTexture = sbx[n]
+	sb.modulate_color = mod
+	draw_set_transform(r.position, 0.0, Vector2(sc, sc))
+	draw_style_box(sb, Rect2(Vector2.ZERO, r.size / sc))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _steel(r: Rect2, shade_ := 1.0, sc := 0.6) -> void:
+	var sb: StyleBoxTexture = sbx["panel"]
+	sb.modulate_color = Color(shade_, shade_, shade_, 1.0)
+	draw_set_transform(r.position, 0.0, Vector2(sc, sc))
+	draw_style_box(sb, Rect2(Vector2.ZERO, r.size / sc))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _is_down(id: String) -> bool:
+	return held_id == id or (fx.press_id == id and float(fx.press_t) < 0.14)
+
+func _glow(r: Rect2, col: Color, a: float) -> void:
+	draw_texture_rect(tex["fx_glow"], r, false, Color(col.r, col.g, col.b, a))
+
+func _press_ring(id: String, r: Rect2, col: Color, radius: float) -> void:
+	if fx.press_id != id or float(fx.press_t) > 0.42:
+		return
+	var p: float = float(fx.press_t) / 0.42
+	var c := col.lightened(0.45)
+	c.a = 1.0 - p
+	rr(r.grow(2.0 + p * 14.0), Color(0, 0, 0, 0), radius + p * 14.0, c, 5.0 * (1.0 - p) + 1.0)
+
+func _fit(label: String, fs: int, width: float, min_fs := 18) -> int:
+	while fs > min_fs and _tw(label, fs) > width:
+		fs -= 1
+	return fs
+
+# 矩形街機按鍵：金屬外框＋凸起壓克力帽＋高光；按下時帽面下沉
+func _arc_face(id: String, rect: Rect2, col: Color, enabled := true, lit := false) -> Rect2:
+	var depth := clampf(rect.size.y * 0.09, 5.0, 9.0)
+	var down := enabled and _is_down(id)
+	var hov := enabled and hover_id == id
+	if lit:
+		_glow(rect.grow_individual(rect.size.x * 0.22, rect.size.y * 0.45, rect.size.x * 0.22, rect.size.y * 0.45), col.lightened(0.25), 0.75 + 0.2 * sin(t_anim * 5.0))
+	elif hov or down:
+		_glow(rect.grow(rect.size.y * 0.35), col.lightened(0.4), 0.7)
+	rr(Rect2(rect.position + Vector2(0, depth), rect.size), Color(0, 0, 0, 0.45), rect.size.y * 0.3)
+	_skin("btn_rect_bezel", rect)
+	var c := col
+	if not enabled:
+		c = Color(col.get_luminance(), col.get_luminance(), col.get_luminance()).lerp(col, 0.25).darkened(0.55)
+	elif hov:
+		c = col.lightened(0.14)
+	var off := Vector2(0, depth * 0.45 if down or not enabled else -depth * 0.55)
+	_skin("btn_rect_cap", Rect2(rect.position + Vector2(0, depth * 0.45), rect.size), c.darkened(0.55))
+	_skin("btn_rect_cap", Rect2(rect.position + off, rect.size), c)
+	_skin("btn_rect_gloss", Rect2(rect.position + off, rect.size), Color(1, 1, 1, 1.0 if enabled else 0.22))
+	_press_ring(id, rect, col, rect.size.y * 0.3)
+	var inset := 13.0 * rect.size.y / 160.0
+	return Rect2(rect.position + off, rect.size).grow(-inset)
+
+func _btn(id: String, rect: Rect2, label: String, col: Color, fs: int, enabled := true, lit := false) -> void:
+	buttons.append({"rect": rect, "id": id, "enabled": enabled})
+	ui["btn_" + id] = rect
+	var face := _arc_face(id, rect, col, enabled, lit)
+	var tc := Color.WHITE if enabled else Color(1, 1, 1, 0.55)
+	var icon_name: String = BTN_ICONS.get(id, "")
+	if icon_name != "":
+		var isz := face.size.y * 0.8
+		var f := _fit(label, fs, face.size.x - isz - 14.0, 22)
+		var w := _tw(label, f)
+		var gx := face.get_center().x - (isz + 8.0 + w) * 0.5
+		draw_texture_rect(tex[icon_name], Rect2(gx, face.get_center().y - isz * 0.5, isz, isz), false)
+		txt_center(label, Rect2(gx + isz + 8.0, face.position.y, w + 4.0, face.size.y), f, tc, 8)
+	else:
+		var f2 := _fit(label, fs, face.size.x - 8.0)
+		txt_center(label, face, f2, tc, 7)
+
+# 圓形 Sanwa 式街機鍵：圖示在按鈕帽上，名稱在下方銘牌
+func _round_btn(id: String, c: Vector2, dia: float, hit: Rect2, label: String, fs: int, col: Color, enabled: bool) -> void:
+	buttons.append({"rect": hit, "id": id, "enabled": enabled})
+	ui["btn_" + id] = hit
+	var depth := clampf(dia * 0.075, 5.0, 9.0)
+	var down := enabled and _is_down(id)
+	var hov := enabled and hover_id == id
+	var r := Rect2(c - Vector2(dia, dia) * 0.5, Vector2(dia, dia))
+	if hov or down:
+		_glow(r.grow(dia * 0.34), col.lightened(0.4), 0.85)
+	elif enabled:
+		_glow(r.grow(dia * 0.2), col, 0.30 + 0.12 * sin(t_anim * 3.0 + c.x * 0.02))
+	draw_circle(c + Vector2(0, depth * 1.1), dia * 0.5, Color(0, 0, 0, 0.45))
+	draw_texture_rect(tex["btn_round_bezel"], r, false)
+	var cc := col
+	if not enabled:
+		cc = Color(0.30, 0.28, 0.27).lerp(col, 0.18)
+	elif hov:
+		cc = col.lightened(0.12)
+	var off := Vector2(0, depth * 0.45 if down or not enabled else -depth * 0.55)
+	draw_texture_rect(tex["btn_round_cap"], Rect2(r.position + Vector2(0, depth * 0.5), r.size), false, cc.darkened(0.55))
+	draw_texture_rect(tex["btn_round_cap"], Rect2(r.position + off, r.size), false, cc)
+	var icon_name: String = BTN_ICONS.get(id, "")
+	if icon_name != "":
+		var isz := dia * 0.68
+		var ir := Rect2(c + off - Vector2(isz, isz) * 0.5, Vector2(isz, isz))
+		draw_texture_rect(tex[icon_name], Rect2(ir.position + Vector2(0, 3), ir.size), false, Color(0, 0, 0, 0.35))
+		draw_texture_rect(tex[icon_name], ir, false, Color.WHITE if enabled else Color(0.68, 0.64, 0.6, 0.85))
+	draw_texture_rect(tex["btn_round_gloss"], Rect2(r.position + off, r.size), false, Color(1, 1, 1, 0.75 if enabled else 0.2))
+	_press_ring(id, r, col, dia * 0.5)
+	# 銘牌
+	var f := _fit(label, fs, hit.size.x - 6.0, 20)
+	var pw := minf(_tw(label, f) + 16.0, hit.size.x - 1.0)
+	var ph := f * 1.28
+	var plate := Rect2(c.x - pw * 0.5, hit.end.y - ph - 2.0, pw, ph)
+	rr(plate, Color(0.05, 0.03, 0.02, 0.92), 8, col if enabled else Color(0.35, 0.33, 0.3), 2)
+	txt_center(label, plate, f, Color.WHITE if enabled else Color(0.66, 0.64, 0.6), 4)
+
+# ---------- 爐台操作台 ----------
+func _console_metrics() -> Dictionary:
+	var H := VS.y
+	if layout_kind == "land":
+		var h := clampf(H * 0.205, 134.0, 168.0)
+		return {"two": false, "h": h, "act_h": h, "heat_h": h}
+	var compact := H < 1000.0
+	var act_h := 122.0 if compact else 142.0
+	var heat_h := 118.0 if compact else 138.0
+	if layout_kind == "square":
+		act_h = 152.0
+		heat_h = 124.0
+	return {"two": true, "h": act_h + heat_h, "act_h": act_h, "heat_h": heat_h}
+
+func _draw_console(acts: Array, cm: Dictionary) -> void:
+	var W := VS.x
+	var top: float = VS.y - cm.h
+	var base_r := Rect2(-6, top, W + 12, cm.h + 8)
+	_steel(base_r, 0.92, 0.7)
+	draw_rect(Rect2(0, top, W, 5), Color("c8231a"))
+	draw_rect(Rect2(0, top + 5, W, 2), Color("ffd66e"))
+	var act_r: Rect2
+	var heat_r: Rect2
+	if cm.two:
+		act_r = Rect2(0, top + 7, W, cm.act_h - 7)
+		heat_r = Rect2(0, top + cm.act_h, W, cm.heat_h)
+	else:
+		var heat_w := clampf(W * 0.50, 540.0, 660.0)
+		act_r = Rect2(0, top + 7, W - heat_w, cm.h - 7)
+		heat_r = Rect2(W - heat_w, top + 7, heat_w, cm.h - 7)
+	ui["console"] = Rect2(0, top, W, cm.h)
+	var n := acts.size()
+	var slot := (act_r.size.x - 8.0) / n
+	var lfs := 26 if VS.y >= 700.0 else 24
+	var dia := clampf(minf(slot - 6.0, act_r.size.y - lfs * 1.28 - 8.0), 56.0, 112.0)
+	slot = minf(slot, dia + 80.0)
+	var x := act_r.position.x + (act_r.size.x - slot * n) * 0.5
+	for a in acts:
+		var hit := Rect2(x + 1.0, act_r.position.y + 1.0, slot - 2.0, act_r.size.y - 3.0)
+		var cy := hit.position.y + 5.0 + dia * 0.5
+		_round_btn(a[0], Vector2(x + slot * 0.5, cy), dia, hit, a[1], lfs, CAP_COLORS.get(a[0], a[2]), a[3])
+		x += slot
+	_heat_panel(heat_r)
+
+func _heat_panel(r: Rect2) -> void:
+	var box := Rect2(r.position.x + 6, r.position.y + 3, r.size.x - 12, r.size.y - 9)
+	rr(box, Color(0.04, 0.03, 0.03, 0.88), 18, Color("a9a39a"), 3)
+	rr(box.grow(-4), Color(0, 0, 0, 0), 14, Color(0, 0, 0, 0.8), 3)
+	var head := clampf(box.size.y * 0.21, 24.0, 30.0)
+	var hfs := int(head * 0.82)
+	var h: int = S.heat
+	txt_center("瓦斯火力", Rect2(box.position.x + 10, box.position.y + 3, _tw("瓦斯火力", hfs) + 6, head), hfs, Color("ffd66e"), 4)
+	# 火力刻度光條
+	var bx := box.position.x + _tw("瓦斯火力", hfs) + 28.0
+	var bw := box.end.x - 14.0 - bx
+	var seg := bw / 4.0
+	for i in range(4):
+		var on := h > i
+		var sr := Rect2(bx + seg * i + 2.0, box.position.y + head * 0.34 + 3.0, seg - 4.0, head * 0.40)
+		var col: Color = HEAT_COLORS[i + 1]
+		if on:
+			_glow(sr.grow(7), col, 0.8)
+		rr(sr, col if on else Color(0.20, 0.18, 0.17), sr.size.y * 0.5)
+	var gap := 6.0
+	var kw := (box.size.x - 14.0 - gap * 4) / 5.0
+	var ky := box.position.y + head + 10.0
+	var kh := box.end.y - ky - 8.0
+	for i in range(5):
+		_heat_key(i, Rect2(box.position.x + 7.0 + i * (kw + gap), ky, kw, kh))
+
+func _heat_key(h: int, r: Rect2) -> void:
+	var id := "heat%d" % h
+	buttons.append({"rect": r, "id": id, "enabled": true})
+	ui["btn_" + id] = r
+	var lit: bool = int(S.heat) == h
+	var base: Color = HEAT_COLORS[h]
+	if h == 0:
+		base = Color("c9c9d2")
+	var col := base.lightened(0.08) if lit else base.darkened(0.58)
+	var face := _arc_face(id, r, col, true, lit)
+	if lit:
+		rr(r.grow(2), Color(0, 0, 0, 0), r.size.y * 0.28, Color(1.0, 0.96, 0.62, 0.75 + 0.25 * sin(t_anim * 5.0)), 4)
+	var nfs := int(clampf(face.size.y * 0.40, 22.0, 30.0))
+	nfs = _fit(HEAT_NAMES[h], nfs, face.size.x - 4.0, 20)
+	var icon_h := face.size.y - nfs * 1.2
+	var icy := face.position.y + icon_h * 0.5 + 2.0
+	if h == 0:
+		var rad := minf(icon_h * 0.30, 11.0)
+		var cc := Vector2(face.get_center().x, icy + 1.0)
+		var ic := Color.WHITE if lit else Color(0.85, 0.85, 0.88)
+		draw_arc(cc, rad, -PI * 0.5 + 0.65, PI * 1.5 - 0.65, 24, ic, 3.5, true)
+		draw_line(cc + Vector2(0, -rad - 3.0), cc + Vector2(0, -rad * 0.15), ic, 3.5, true)
+	else:
+		var fw := minf(minf(face.size.x / (h + 0.3), icon_h * 1.05), 34.0)
+		var sx := face.get_center().x - fw * h * 0.5
+		for i in range(h):
+			var fl := 1.0 + (0.07 * sin(t_anim * 11.0 + i * 1.7) if lit else 0.0)
+			var fr := Rect2(sx + fw * i, icy - fw * fl * 0.5, fw, fw * fl)
+			draw_texture_rect(tex["flame_ico"], fr, false, Color.WHITE if lit else Color(0.82, 0.86, 0.95, 0.85))
+	txt_center(HEAT_NAMES[h], Rect2(face.position.x, face.end.y - nfs * 1.25, face.size.x, nfs * 1.2), nfs, Color.WHITE, 7)
+
+# ---------- 招牌與指令看板 ----------
+func _slant(r: Rect2, sk: float) -> PackedVector2Array:
+	return PackedVector2Array([r.position + Vector2(sk, 0), Vector2(r.end.x + sk * 0.0, r.position.y), r.end - Vector2(sk, 0), Vector2(r.position.x, r.end.y)])
+
+func _closed(p: PackedVector2Array) -> PackedVector2Array:
+	var q := p.duplicate()
+	q.append(p[0])
+	return q
+
+func _plate(r: Rect2, col: Color, sk := 16.0) -> void:
+	var p := _slant(r, sk)
+	var sh := PackedVector2Array()
+	for v in p:
+		sh.append(v + Vector2(3, 6))
+	draw_colored_polygon(sh, Color(0, 0, 0, 0.5))
+	draw_colored_polygon(p, col)
+	draw_colored_polygon(PackedVector2Array([p[0], p[1], p[1].lerp(p[2], 0.42), p[0].lerp(p[3], 0.42)]), Color(1, 1, 1, 0.14))
+	draw_polyline(_closed(p), Color("ffd66e"), 3.0, true)
+
+func _title_capsule(s_: String, rect: Rect2, fs: int) -> void:
+	fs = _fit(s_, fs, rect.size.x - 44.0, 20)
+	var w := minf(_tw(s_, fs) + 60.0, rect.size.x)
+	var cap := Rect2(rect.get_center().x - w * 0.5, rect.position.y + 4, w, rect.size.y - 8)
+	_plate(cap, Color("a5160f"), 14.0)
+	txt_center(s_, cap, fs, Color("fff1c9"), 7)
+	ui["title_cap"] = cap
+
+func _ticker_frame(hr: Rect2) -> void:
+	rr(Rect2(hr.position + Vector2(0, 5), hr.size), Color(0, 0, 0, 0.4), 14)
+	rr(hr, Color(0.07, 0.05, 0.04, 0.94), 14, Color("ffd66e"), 3)
+	for side in [hr.position.x + 8.0, hr.end.x - 24.0]:
+		var y := hr.position.y + 7.0
+		while y < hr.end.y - 16.0:
+			var lit := int(t_anim * 4.0 + (y - hr.position.y) / 14.0) % 2 == 0
+			draw_colored_polygon(PackedVector2Array([Vector2(side, y), Vector2(side + 16, y + 6), Vector2(side, y + 12)]) if side < hr.get_center().x else PackedVector2Array([Vector2(side + 16, y), Vector2(side, y + 6), Vector2(side + 16, y + 12)]), Color("ffb411") if lit else Color("6b4a0c"))
+			y += 14.0
+
+func _draw_wipe() -> void:
+	if wipe_t > 0.55:
+		return
+	var W := VS.x
+	var H := VS.y
+	var p := wipe_t / 0.55
+	var off := 0.0
+	if p < 0.25:
+		off = (1.0 - _ease_out_cubic(p / 0.25)) * W
+	elif p > 0.72:
+		off = -_smooth((p - 0.72) / 0.28) * W * 1.3
+	var bh := clampf(H * 0.17, 100.0, 170.0)
+	var r := Rect2(off - 40.0, H * 0.42 - bh * 0.5, W + 80.0, bh)
+	_plate(r, Color("c8231a"), 40.0)
+	txt_center("開火！", r, int(bh * 0.66), Color("fff27a"), 16)
+
+# ---------- 圖塊繪圖 ----------
+func _poly_tex(t: Texture2D, pts: PackedVector2Array, mod := Color.WHITE, focus := Vector2(0.5, 0.5), zoom := 1.0) -> void:
+	var b := Rect2(pts[0], Vector2.ZERO)
+	for v in pts:
+		b = b.expand(v)
+	var ts := t.get_size()
+	var sc := maxf(b.size.x / ts.x, b.size.y / ts.y) * zoom
+	var used := ts * sc
+	var org := b.position + (b.size - used) * focus
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	for v in pts:
+		uvs.append((v - org) / used)
+		cols.append(mod)
+	draw_polygon(pts, cols, uvs, t)
+
+func _grad_poly(pts: PackedVector2Array, cols: Array) -> void:
+	draw_polygon(pts, PackedColorArray(cols))
+
+func _medal(c: Vector2, d: float, grade: String, tag: String) -> void:
+	var rim: Color = {"S": Color("ffc21a"), "A": Color("dfe4ee"), "B": Color("d18a45"), "失敗": Color("8a8a8a")}.get(grade, Color(0.55, 0.5, 0.45))
+	var has := grade != ""
+	if grade == "S":
+		_glow(Rect2(c - Vector2(d, d), Vector2(d, d) * 2.0), Color("ffd24a"), 0.7)
+	draw_circle(c + Vector2(0, 3), d * 0.5, Color(0, 0, 0, 0.55))
+	draw_circle(c, d * 0.5, rim)
+	draw_circle(c, d * 0.40, Color(0.13, 0.07, 0.04) if has else Color(0.10, 0.08, 0.07, 0.95))
+	draw_arc(c, d * 0.45, PI * 1.05, PI * 1.75, 16, Color(1, 1, 1, 0.75), 2.0, true)
+	var g := grade if has else "－"
+	if grade == "失敗":
+		g = "×"
+	txt_center(g, Rect2(c.x - d * 0.5, c.y - d * 0.55, d, d), int(d * 0.54), rim.lightened(0.2) if has else Color(0.6, 0.57, 0.53), 3)
+	var tfs := int(clampf(d * 0.36, 17.0, 22.0))
+	var tr := Rect2(c.x - tfs * 0.8, c.y + d * 0.26, tfs * 1.6, tfs * 1.18)
+	rr(tr, Color("a5160f") if tag == "戰" else Color("1d7a32"), 6, Color(1, 1, 1, 0.8), 1)
+	txt_center(tag, tr, tfs, Color.WHITE, 3)
+
+func _medals(id: String, right: float, cy: float, d: float) -> void:
+	var b: Dictionary = save.best
+	_medal(Vector2(right - d * 1.62, cy), d, str(b.get(id + "_tutorial", "")), "教")
+	_medal(Vector2(right - d * 0.5, cy), d, str(b.get(id + "_battle", "")), "戰")
+
+func _diff_stars(x: float, cy: float, r: float, n: int) -> void:
+	for i in range(3):
+		var c := Vector2(x + r + i * r * 2.25, cy)
+		star(c, r + 3.0, Color(0.12, 0.05, 0.0, 0.92))
+		star(c, r, Color("ffd21e") if i < n else Color(1, 1, 1, 0.28))
+
+# ---------- 主選單 ----------
+func _menu_backdrop() -> void:
+	var W := VS.x
+	var H := VS.y
+	_poly_tex(tex["menu_bg"], PackedVector2Array([Vector2.ZERO, Vector2(W, 0), Vector2(W, H), Vector2(0, H)]))
+	# 斜向速度線緩緩流動
+	var step := 130.0
+	var x := -H * 0.55 + fmod(t_anim * 26.0, step)
+	while x < W + 40.0:
+		draw_colored_polygon(PackedVector2Array([Vector2(x + H * 0.55, 0), Vector2(x + H * 0.55 + 34, 0), Vector2(x + 34, H), Vector2(x, H)]), Color(1.0, 0.36, 0.08, 0.075))
+		x += step
+
+func _bulbs(y: float, x0: float, x1: float) -> void:
+	var x := x0
+	var i := 0
+	while x < x1:
+		var on := (i + int(t_anim * 3.0)) % 3 != 0
+		if on:
+			_glow(Rect2(x - 11, y - 11, 22, 22), Color("ffcf4a"), 0.8)
+		draw_circle(Vector2(x, y), 3.6, Color("fff3b0") if on else Color("7a5a1c"))
+		x += 24.0
+		i += 1
+
+func _mode_buttons(x: float, y: float, w: float, h: float, gap: float, fs: int) -> void:
+	_btn("mode_tutorial", Rect2(x, y, w, h), "教學模式", Color("23a843") if mode == "tutorial" else Color("4d5a4f"), fs, true, mode == "tutorial")
+	_btn("mode_battle", Rect2(x + w + gap, y, w, h), "實戰模式", Color("e0301f") if mode == "battle" else Color("66504c"), fs, true, mode == "battle")
+
+func _draw_title() -> void:
+	_menu_backdrop()
+	if layout_kind == "port":
+		_title_port()
+	else:
+		_title_wide()
+
+func _title_wide() -> void:
+	var W := VS.x
+	var H := VS.y
+	var square := layout_kind == "square"
+	var th := clampf(H * 0.135, 76.0, 112.0)
+	var d: Dictionary = DISHES[sel]
+	var xt := W * (0.555 if square else 0.575)
+	var xb := W * (0.445 if square else 0.470)
+	var lx := func(y: float) -> float: return lerpf(xt, xb, clampf((y - th) / (H - th), 0.0, 1.0))
+	# 左：選中料理滿版英雄圖
+	var hero := PackedVector2Array([Vector2(0, th), Vector2(xt, th), Vector2(xb, H), Vector2(0, H)])
+	ui["hero"] = Rect2(0, th, xt, H - th)
+	var zoom := 1.04 + 0.025 * sin(t_anim * 0.7)
+	_poly_tex(tex["hero_" + d.id], hero, Color.WHITE, Vector2(0.62, 0.35), zoom)
+	_grad_poly(PackedVector2Array([Vector2(0, th + (H - th) * 0.42), Vector2(lx.call(th + (H - th) * 0.42), th + (H - th) * 0.42), Vector2(xb, H), Vector2(0, H)]), [Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.08, 0.02, 0, 0.88), Color(0.08, 0.02, 0, 0.88)])
+	_grad_poly(PackedVector2Array([Vector2(0, th), Vector2(W * 0.24, th), Vector2(W * 0.14, H), Vector2(0, H)]), [Color(0.05, 0.01, 0, 0.72), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.05, 0.01, 0, 0.72)])
+	draw_line(Vector2(xt, th), Vector2(xb, H), Color("120704"), 18.0, true)
+	draw_line(Vector2(xt, th), Vector2(xb, H), Color("ff3b21"), 10.0, true)
+	draw_line(Vector2(xt, th), Vector2(xb, H), Color("ffe08a"), 3.0, true)
+	# 料理名牌＋開火上場
+	var bh := clampf(H * 0.20, 112.0, 158.0)
+	var gw := clampf(W * 0.185, 196.0, 252.0)
+	var gh := clampf(H * 0.135, 76.0, 106.0)
+	var banner: Rect2
+	var go: Rect2
+	if square:
+		go = Rect2(16, H - gh - 14, xb - 44, gh)
+		banner = Rect2(10, go.position.y - bh - 4, lx.call(go.position.y - bh * 0.5) - 30, bh)
+	else:
+		go = Rect2(lx.call(H - gh * 0.5) - gw - 22, H - gh - 14, gw, gh)
+		banner = Rect2(10, H - bh - 10, go.position.x - 24, bh)
+	# 熱血主廚立繪（腰部收在名牌後面）
+	var chef: Texture2D = tex["chef_hero"]
+	var cbot := banner.position.y + bh * 0.45
+	var chh := minf(cbot - (th + clampf(H * 0.095, 62.0, 76.0) * 0.6), (H - th) * 0.72)
+	var chw := chh * chef.get_width() / chef.get_height()
+	var bob := sin(t_anim * 2.0) * 4.0
+	var cx0 := -chw * 0.06
+	if square:
+		cx0 = xb - chw + 6.0
+	draw_texture_rect(chef, Rect2(cx0, cbot - chh + bob, chw, chh), false)
+	_plate(banner, Color(0.10, 0.03, 0.02, 0.90), 22.0)
+	var nfs := _fit(d.name, int(clampf(H * 0.078, 40.0, 62.0)), banner.size.x - 56.0, 30)
+	txt(d.name, Vector2(banner.position.x + 30, banner.position.y + bh * 0.46), nfs, Color("ffe27a"), -1, HORIZONTAL_ALIGNMENT_LEFT, 10, Color("5a1204"))
+	var md := clampf(bh * 0.36, 40.0, 56.0)
+	_diff_stars(banner.position.x + 30, banner.position.y + bh * 0.74, clampf(bh * 0.10, 11.0, 16.0), d.stars)
+	_medals(d.id, banner.end.x - 36, banner.position.y + bh * 0.72, md)
+	ui["banner"] = banner
+	# 模式切換
+	var mh := clampf(H * 0.095, 62.0, 76.0)
+	var mw := clampf(W * 0.135, 154.0, 188.0)
+	var mfs := int(clampf(mh * 0.42, 27.0, 31.0))
+	_mode_buttons(12, th + 14, mw, mh, 8.0, mfs)
+	_btn("go", go, "開火上場", Color("f5460f"), int(clampf(gh * 0.40, 32.0, 42.0)), true, true)
+	# 右：斜切階梯選關
+	var gap := 9.0
+	var top := th + 12.0
+	var sh := (H - 10.0 - top - gap * 4) / 5.0
+	for pass_ in range(2):
+		for i in range(5):
+			if (i == sel) != (pass_ == 1):
+				continue
+			var y0 := top + i * (sh + gap)
+			var y1 := y0 + sh
+			var picked := i == sel
+			var ex := -26.0 if picked else 16.0
+			var pts := PackedVector2Array([Vector2(lx.call(y0) + ex, y0), Vector2(W - 10, y0), Vector2(W - 10, y1), Vector2(lx.call(y1) + ex, y1)])
+			_dish_tile(i, pts, picked, sh)
+	# 招牌列
+	draw_rect(Rect2(0, 0, W, th), Color(0.07, 0.02, 0.01, 0.95))
+	draw_rect(Rect2(0, th - 8, W, 8), Color("b51f14"))
+	draw_rect(Rect2(0, th - 9, W, 2), Color("ffd66e"))
+	var bhh := clampf(th * 0.62, 52.0, 64.0)
+	var cfs := 24
+	_top_controls(W - 10, (th - 8 - bhh) * 0.5, bhh, cfs)
+	var room: float = ui["top_controls_left"] - 18.0
+	var logo: Texture2D = tex["logo_h"]
+	var ls := minf(room / logo.get_width(), (th - 10.0) / logo.get_height())
+	var lsz := logo.get_size() * ls
+	var lr := Rect2(8.0 + maxf(0.0, room - lsz.x) * 0.15, (th - 8 - lsz.y) * 0.5, lsz.x, lsz.y)
+	draw_texture_rect(logo, lr, false)
+	ui["logo"] = lr
+	_bulbs(th - 4, 12.0, W)
+
+func _dish_tile(i: int, pts: PackedVector2Array, picked: bool, sh: float) -> void:
+	var d: Dictionary = DISHES[i]
+	var hit := Rect2(pts[0], Vector2.ZERO)
+	for v in pts:
+		hit = hit.expand(v)
+	var down := _is_down("dish%d" % i)
+	if down:
+		for k in range(pts.size()):
+			pts[k] += Vector2(0, 4)
+	var shp := PackedVector2Array()
+	for v in pts:
+		shp.append(v + Vector2(0, 7))
+	draw_colored_polygon(shp, Color(0, 0, 0, 0.55))
+	if picked:
+		for w_ in [20.0, 14.0]:
+			draw_polyline(_closed(pts), Color(1.0, 0.66, 0.1, 0.30 + 0.12 * sin(t_anim * 5.0)), w_, true)
+	var bright := 1.12 if picked or hover_id == "dish%d" % i else 0.90
+	_poly_tex(tex["hero_" + d.id], pts, Color(bright, bright, bright), Vector2(0.5, 0.52))
+	var x0 := pts[0].x
+	var x3 := pts[3].x
+	var span := pts[1].x - x0
+	_grad_poly(PackedVector2Array([pts[0], Vector2(x0 + span * 0.72, pts[0].y), Vector2(x3 + span * 0.72, pts[3].y), pts[3]]), [Color(0.07, 0.02, 0, 0.90), Color(0.07, 0.02, 0, 0.0), Color(0.07, 0.02, 0, 0.0), Color(0.07, 0.02, 0, 0.90)])
+	if picked:
+		# 掃光
+		var sw := fmod(t_anim * 0.55, 1.6)
+		if sw < 1.0:
+			var sx := x0 + span * sw
+			if sx > maxf(x0, x3) and sx + 60 < pts[1].x:
+				draw_colored_polygon(PackedVector2Array([Vector2(sx + 26, pts[0].y), Vector2(sx + 56, pts[0].y), Vector2(sx + 30, pts[3].y), Vector2(sx, pts[3].y)]), Color(1, 1, 1, 0.16))
+	draw_polyline(_closed(pts), Color("140805"), 9.0 if picked else 7.0, true)
+	draw_polyline(_closed(pts), Color("ffe36a") if picked else Color("c9822a"), 5.0 if picked else 3.0, true)
+	var h := pts[3].y - pts[0].y
+	var tx := maxf(x0, x3) + 16.0
+	var md := clampf(h * 0.48, 38.0, 58.0)
+	var mw := md * 2.3
+	var nfs := _fit(d.name, int(clampf(h * 0.36, 28.0, 46.0)), pts[1].x - tx - mw - 18.0, 24)
+	txt(d.name, Vector2(tx, pts[0].y + h * 0.52), nfs, Color("fff27a") if picked else Color.WHITE, -1, HORIZONTAL_ALIGNMENT_LEFT, 10, Color("200a02"))
+	_diff_stars(tx + 2, pts[0].y + h * 0.77, clampf(h * 0.10, 8.5, 13.0), d.stars)
+	_medals(d.id, pts[1].x - 10.0, pts[0].y + h * 0.50, md)
+	if picked:
+		var tfs := int(clampf(h * 0.20, 20.0, 24.0))
+		var tag_s := "▶ 再點開火" if not can_hover else "▶ 1P"
+		var tag := Rect2(pts[1].x - mw - _tw(tag_s, tfs) - 46.0, pts[3].y - tfs * 1.5 - 8.0, _tw(tag_s, tfs) + 24.0, tfs * 1.35)
+		if tag.position.x > tx + clampf(h * 0.10, 8.5, 13.0) * 6.9 + 8.0 and int(t_anim * 2.5) % 4 != 3:
+			_plate(tag, Color("e0301f"), 8.0)
+			txt_center(tag_s, tag, tfs, Color.WHITE, 4)
+	buttons.append({"rect": hit, "id": "dish%d" % i, "enabled": true})
+	ui["card_%d" % i] = hit
+
+func _title_port() -> void:
+	var W := VS.x
+	var H := VS.y
+	var d: Dictionary = DISHES[sel]
+	var hh := clampf(H * 0.245, 224.0, 330.0)
+	var hero := PackedVector2Array([Vector2(0, 0), Vector2(W, 0), Vector2(W, hh - 34), Vector2(0, hh)])
+	ui["hero"] = Rect2(0, 0, W, hh)
+	_poly_tex(tex["hero_" + d.id], hero, Color(0.72, 0.66, 0.62), Vector2(0.5, 0.4))
+	_grad_poly(PackedVector2Array([Vector2(0, 0), Vector2(W * 0.8, 0), Vector2(W * 0.6, hh - 26), Vector2(0, hh)]), [Color(0.05, 0.01, 0, 0.85), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.05, 0.01, 0, 0.85)])
+	var chef: Texture2D = tex["chef_hero"]
+	var chh := hh - 30.0
+	var chw := chh * chef.get_width() / chef.get_height()
+	draw_texture_rect(chef, Rect2(W - chw - 2, 3 + sin(t_anim * 2.0) * 3.0, chw, chh), false)
+	draw_line(Vector2(0, hh), Vector2(W, hh - 34), Color("120704"), 16.0, true)
+	draw_line(Vector2(0, hh), Vector2(W, hh - 34), Color("ff3b21"), 9.0, true)
+	draw_line(Vector2(0, hh), Vector2(W, hh - 34), Color("ffe08a"), 3.0, true)
+	var logo: Texture2D = tex["logo_v"]
+	var lw := minf(W - chw + 46.0, W * 0.66)
+	var lsz := logo.get_size() * (lw / logo.get_width())
+	var lr := Rect2(8, maxf(8.0, (hh - 30.0 - lsz.y) * 0.45), lsz.x, lsz.y)
+	draw_texture_rect(logo, lr, false)
+	ui["logo"] = lr
+	var y := hh + 8.0
+	var mh := 72.0 if H > 1000 else 66.0
+	_mode_buttons(8, y, (W - 24) * 0.5, mh, 8.0, 31)
+	y += mh + 10.0
+	var sbh := 56.0 if H > 1000 else 52.0
+	_controls_equal(8, y, W - 16, sbh, 23)
+	y += sbh + 16.0
+	# 料理橫幅：選中的那道放大成焦點卡
+	var gap := 8.0
+	var unit := (H - 10.0 - y - gap * 4) / 5.5
+	var sk := 7.0
+	for i in range(5):
+		var h := unit * (1.5 if i == sel else 1.0)
+		var pts := PackedVector2Array([Vector2(8, y + sk), Vector2(W - 8, y - sk), Vector2(W - 8, y + h - sk), Vector2(8, y + h + sk)])
+		_port_tile(i, pts, i == sel, h)
+		y += h + gap
+
+func _port_tile(i: int, pts: PackedVector2Array, picked: bool, h: float) -> void:
+	var d: Dictionary = DISHES[i]
+	var id := "dish%d" % i
+	var hit := Rect2(pts[0].x, pts[0].y - 7.0, pts[1].x - pts[0].x, h)
+	if _is_down(id):
+		for k in range(pts.size()):
+			pts[k] += Vector2(0, 4)
+	var shp := PackedVector2Array()
+	for v in pts:
+		shp.append(v + Vector2(0, 6))
+	draw_colored_polygon(shp, Color(0, 0, 0, 0.55))
+	if picked:
+		draw_polyline(_closed(pts), Color(1.0, 0.66, 0.1, 0.34 + 0.12 * sin(t_anim * 5.0)), 16.0, true)
+	_poly_tex(tex["hero_" + d.id], pts, Color(1.08, 1.08, 1.08) if picked else Color(0.95, 0.95, 0.95), Vector2(0.5, 0.52))
+	_grad_poly(PackedVector2Array([pts[0], pts[0].lerp(pts[1], 0.74), pts[3].lerp(pts[2], 0.74), pts[3]]), [Color(0.07, 0.02, 0, 0.90), Color(0.07, 0.02, 0, 0.0), Color(0.07, 0.02, 0, 0.0), Color(0.07, 0.02, 0, 0.90)])
+	draw_polyline(_closed(pts), Color("140805"), 8.0, true)
+	draw_polyline(_closed(pts), Color("ffe36a") if picked else Color("c9822a"), 5.0 if picked else 3.0, true)
+	var x0 := pts[0].x
+	var y0 := pts[0].y - 5.0
+	var md := clampf(unit_clamp(h) * 0.50, 40.0, 56.0)
+	var nfs := _fit(d.name, int(clampf(h * 0.36, 32.0, 50.0)), pts[1].x - x0 - md * 2.3 - 40.0, 28)
+	txt(d.name, Vector2(x0 + 18, y0 + h * 0.52), nfs, Color("fff27a") if picked else Color.WHITE, -1, HORIZONTAL_ALIGNMENT_LEFT, 10, Color("200a02"))
+	_diff_stars(x0 + 20, y0 + h * 0.77, clampf(unit_clamp(h) * 0.11, 9.0, 13.0), d.stars)
+	_medals(d.id, pts[1].x - 10.0, y0 + h * (0.42 if picked else 0.50), md)
+	if picked:
+		var tfs := 23
+		var sr := clampf(unit_clamp(h) * 0.11, 9.0, 13.0)
+		var tag := Rect2(x0 + 20.0 + sr * 6.9 + 18.0, y0 + h * 0.77 - tfs * 0.72, 112.0, tfs * 1.44)
+		if tag.end.x < pts[1].x - md * 2.3 - 14.0:
+			_plate(tag, Color("e0301f"), 9.0)
+			txt_center("▶ 開火", tag, tfs, Color.WHITE, 4)
+	buttons.append({"rect": hit, "id": id, "enabled": true})
+	ui["card_%d" % i] = hit
+
+func unit_clamp(h: float) -> float:
+	return minf(h, 130.0)
 
 func _tw(t: String, size: int) -> float:
 	return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-
-func _btn(id: String, rect: Rect2, label: String, col: Color, fs: int, enabled := true) -> void:
-	buttons.append({"rect": rect, "id": id, "enabled": enabled})
-	ui["btn_" + id] = rect
-	var ps := _press_scale(id)
-	var pushed := ps < 0.999
-	if pushed:
-		draw_set_transform(rect.get_center(), 0.0, Vector2(ps, ps))
-		rect = Rect2(-rect.size * 0.5, rect.size)
-	var c := col if enabled else col.darkened(0.55)
-	var rad := minf(rect.size.y * 0.32, 28.0)
-	rr(Rect2(rect.position + Vector2(0, 5), rect.size), Color(0, 0, 0, 0.35), rad)
-	rr(rect, c, rad, Color(1, 1, 1, 0.55), 3)
-	var gloss := Rect2(rect.position + Vector2(rect.size.x * 0.06, rect.size.y * 0.08), Vector2(rect.size.x * 0.88, rect.size.y * 0.30))
-	rr(gloss, Color(1, 1, 1, 0.16 if enabled else 0.06), gloss.size.y * 0.5)
-	var tc := Color.WHITE if enabled else Color(1, 1, 1, 0.6)
-	var icon_name: String = BTN_ICONS.get(id, "")
-	var ic := Color(1, 1, 1, 1.0 if enabled else 0.5)
-	var done := false
-	if icon_name != "":
-		var isz := minf(rect.size.y * 0.52, 58.0)
-		var gapx := 8.0
-		var f := fs
-		while f > fs - 4 and isz + gapx + _tw(label, f) + 14 > rect.size.x:
-			f -= 1
-		var w := _tw(label, f)
-		if isz + gapx + w + 14 <= rect.size.x:
-			var gx := rect.position.x + (rect.size.x - (isz + gapx + w)) * 0.5
-			draw_texture_rect(tex[icon_name], Rect2(gx, rect.position.y + (rect.size.y - isz) * 0.5, isz, isz), false, ic)
-			txt_center(label, Rect2(gx + isz + gapx, rect.position.y, w + 4, rect.size.y), f, tc, 6)
-			done = true
-		else:
-			# 窄按鈕：圖示在上、文字在下（四個字分兩行），字不縮小
-			var lines := [label]
-			if _tw(label, fs) > rect.size.x - 8 and label.length() >= 4:
-				lines = [label.substr(0, 2), label.substr(2)]
-			f = fs
-			for ln in lines:
-				while f > 18 and _tw(ln, f) > rect.size.x - 8:
-					f -= 1
-			var lh := f * 1.12
-			var iz := minf(minf(rect.size.y - lh * lines.size() - 6.0, rect.size.x * 0.7), 54.0)
-			var y := rect.position.y + (rect.size.y - iz - lh * lines.size()) * 0.5
-			if iz >= 18.0:
-				draw_texture_rect(tex[icon_name], Rect2(rect.get_center().x - iz * 0.5, y, iz, iz), false, ic)
-				y += iz
-			else:
-				y = rect.position.y + (rect.size.y - lh * lines.size()) * 0.5
-			for ln in lines:
-				txt_center(ln, Rect2(rect.position.x, y, rect.size.x, lh), f, tc, 6)
-				y += lh
-			done = true
-	if not done:
-		var f2 := fs
-		while f2 > 18 and _tw(label, f2) > rect.size.x - 10:
-			f2 -= 1
-		txt_center(label, rect, f2, tc, 6)
-	if pushed:
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _control_specs() -> Array:
 	# [id, 文字, 顏色]：大廚個性、音量、音樂、音效
@@ -1654,105 +2215,6 @@ func _top_controls(x_right: float, y: float, h: float, fs: int) -> void:
 		_btn(spec[0], Rect2(x, y, w, h), spec[1], spec[2], fs)
 		x += w + 8.0
 
-func _draw_sound_icons() -> void:
-	pass
-
-func _draw_title() -> void:
-	draw_bg("bg_menu")
-	draw_rect(Rect2(Vector2.ZERO, VS), Color(0.05, 0.02, 0.0, 0.30))
-	var W := VS.x
-	var H := VS.y
-	var port := layout_kind == "port"
-	var base: float = minf(W, H)
-	var title_fs := 46 if port else int(clampf(base * 0.085, 46, 78))
-	var top_h := title_fs * 1.3
-	txt_center("火候大師：廚房實戰", Rect2(0, 6, W, top_h), title_fs, Color("ffe08a"), 10)
-	var ch := 62.0 if port else clampf(base * 0.085, 54, 66)
-	var cfs := 24 if port else int(clampf(ch * 0.42, 24, 28))
-	var ctrl_y := top_h + 10
-	if port:
-		_controls_equal(8, ctrl_y, W - 16, ch, cfs)
-	else:
-		_top_controls(W - 12, ctrl_y, ch, cfs)
-	var mode_y := ctrl_y + ch + 12
-	var mw := (W - 36) * 0.5 if port else clampf(W * 0.2, 200, 300)
-	var mh := 76.0 if port else clampf(base * 0.1, 62, 74)
-	var mfs := int(clampf(mh * 0.44, 28, 34))
-	var mx := W * 0.5 - mw - 8
-	_btn("mode_tutorial", Rect2(mx, mode_y, mw, mh), "教學模式", Color("2e8b3a") if mode == "tutorial" else Color("3a4a3a"), mfs)
-	_btn("mode_battle", Rect2(W * 0.5 + 8, mode_y, mw, mh), "實戰模式", Color("c0392b") if mode == "battle" else Color("4a3a3a"), mfs)
-	rr(Rect2(mx if mode == "tutorial" else W * 0.5 + 8, mode_y, mw, mh), Color(0, 0, 0, 0), 24, Color("fff27a"), 5)
-	var area_top := mode_y + mh + 16
-	var area_bottom := H - 14
-	var n := DISHES.size()
-	var cols := 5
-	var rows := 1
-	if layout_kind == "square":
-		cols = 3; rows = 2
-	elif port:
-		cols = 1; rows = 5
-	var gap := clampf(base * 0.02, 10, 18)
-	var cw := (W - gap * (cols + 1)) / cols
-	var chh := (area_bottom - area_top - gap * (rows - 1)) / rows
-	if port:
-		chh = minf(chh, 190.0)
-	elif rows == 1:
-		chh = minf(chh, cw * 1.75)
-	var total_h := chh * rows + gap * (rows - 1)
-	var y0 := area_top + maxf(0.0, (area_bottom - area_top - total_h) * 0.5)
-	for i in range(n):
-		var cx := i % cols
-		var cy := i / cols
-		var in_row: int = cols if (cy < rows - 1 or n % cols == 0) else n % cols
-		var row_w := in_row * cw + (in_row - 1) * gap
-		var x := (W - row_w) * 0.5 + cx * (cw + gap)
-		var y := y0 + cy * (chh + gap)
-		_draw_card(i, Rect2(x, y, cw, chh))
-
-func _draw_card(i: int, r: Rect2) -> void:
-	var d: Dictionary = DISHES[i]
-	rr(Rect2(r.position + Vector2(0, 6), r.size), Color(0, 0, 0, 0.4), 24)
-	rr(r, Color(0.16, 0.10, 0.06, 0.90), 24, Color("f2c46b"), 4)
-	if layout_kind == "port":
-		var name_fs := int(clampf(r.size.y * 0.30, 30, 40))
-		var img_w := minf(r.size.y * 1.15, r.size.x * 0.34)
-		draw_tex_fit(tex[d.img], Rect2(r.position + Vector2(8, 6), Vector2(img_w, r.size.y - 12)))
-		var tx := r.position.x + img_w + 18
-		var tw := r.end.x - tx - 8
-		txt(d.name, Vector2(tx, r.position.y + r.size.y * 0.36), name_fs, Color("fff4d6"), tw, HORIZONTAL_ALIGNMENT_LEFT, 5)
-		txt(_stars(d.stars), Vector2(tx, r.position.y + r.size.y * 0.62), 26, Color("ffd24a"), tw, HORIZONTAL_ALIGNMENT_LEFT, 4)
-		txt(_best_text(d.id), Vector2(tx, r.position.y + r.size.y * 0.86), 24, Color("9dffb0"), tw, HORIZONTAL_ALIGNMENT_LEFT, 4)
-	else:
-		var name_fs := int(clampf(r.size.x * 0.13, 28, 36))
-		while name_fs > 22 and _tw(d.name, name_fs) > r.size.x - 12:
-			name_fs -= 1
-		var dfs := int(clampf(r.size.x * 0.095, 22, 26))
-		for ln in str(d.desc).split("\n"):
-			while dfs > 18 and _tw(ln, dfs) > r.size.x - 12:
-				dfs -= 1
-		var text_h := name_fs * 1.3 + dfs * 5.2
-		var img_h := maxf(r.size.y - text_h - 16, 60.0)
-		draw_tex_fit(tex[d.img], Rect2(r.position + Vector2(8, 8), Vector2(r.size.x - 16, img_h)))
-		var yy := r.position.y + img_h + 10
-		txt_center(d.name, Rect2(r.position.x, yy, r.size.x, name_fs * 1.3), name_fs, Color("fff4d6"), 5)
-		yy += name_fs * 1.35
-		for ln in str(d.desc).split("\n"):
-			txt_center(ln, Rect2(r.position.x, yy, r.size.x, dfs * 1.2), dfs, Color.WHITE, 4)
-			yy += dfs * 1.22
-		txt_center(_stars(d.stars), Rect2(r.position.x, yy, r.size.x, dfs * 1.3), dfs, Color("ffd24a"), 4)
-		txt_center(_best_text(d.id), Rect2(r.position.x, yy + dfs * 1.3, r.size.x, dfs * 1.3), dfs, Color("9dffb0"), 4)
-	buttons.append({"rect": r, "id": "dish%d" % i, "enabled": true})
-	ui["card_%d" % i] = r
-
-func _stars(n: int) -> String:
-	return "★".repeat(n) + "☆".repeat(3 - n)
-
-func _best_text(id: String) -> String:
-	var b: Dictionary = save.best
-	var a = b.get(id + "_tutorial", "－")
-	var c = b.get(id + "_battle", "－")
-	return "最佳 教%s／戰%s" % [a, c]
-
 # =====================================================================
 # 料理畫面
 # =====================================================================
@@ -1776,27 +2238,14 @@ func _action_buttons() -> Array:
 		list.append(["serve", "起鍋", Color("b5651d"), true])
 	return list
 
-func _title_capsule(s_: String, rect: Rect2, fs: int) -> void:
-	while fs > 20 and _tw(s_, fs) > rect.size.x - 30:
-		fs -= 1
-	var w := minf(_tw(s_, fs) + 44, rect.size.x)
-	var cap := Rect2(rect.get_center().x - w * 0.5, rect.position.y + 3, w, rect.size.y - 6)
-	rr(cap, Color(0.09, 0.05, 0.02, 0.86), cap.size.y * 0.5, Color(1, 0.84, 0.48, 0.75), 2)
-	txt_center(s_, cap, fs, Color("fff1c9"), 4)
-	ui["title_cap"] = cap
-
 func _draw_play() -> void:
 	var W := VS.x
 	var H := VS.y
 	var port := layout_kind == "port"
 	var base: float = minf(W, H)
 	var acts := _action_buttons()
-	var gap := 8.0
-	var n_total: int = acts.size() + 5
-	var two_rows: bool = port or (W - gap * (n_total + 1)) / n_total < 100.0
-	var act_h := 104.0 if port else clampf(H * 0.14, 86, 108)
-	var heat_h := 80.0 if port else (act_h * 0.75 if two_rows else act_h)
-	var bottom_h := act_h + heat_h + 22.0 if two_rows else act_h + 16.0
+	var cm := _console_metrics()
+	var bottom_h: float = cm.h
 	var top_h := 60.0 if port else clampf(base * 0.085, 54, 68)
 	var top_fs := 26 if port else int(clampf(top_h * 0.44, 24, 30))
 	var y_top := 8.0
@@ -1825,7 +2274,7 @@ func _draw_play() -> void:
 		if port:
 			hint_h = maxf(hint_h, hfs * 1.22 * 2 + 18)   # 固定兩行高度，畫面不跳動
 		var hr := Rect2(10, content_top, hw, hint_h)
-		rr(hr, Color(0.05, 0.25, 0.10, 0.92), 26, Color("8dff9e"), 4)
+		_ticker_frame(hr)
 		var yy := hr.position.y + (hint_h - lh * lines.size()) * 0.5 + hfs * 0.98
 		for ln in lines:
 			txt(ln, Vector2(hr.position.x, yy), hfs, Color("eaffea"), hw, HORIZONTAL_ALIGNMENT_CENTER, 4)
@@ -1851,12 +2300,13 @@ func _draw_play() -> void:
 		var gw := clampf(W * 0.15, 132, 156)
 		gauge_r = Rect2(10, content_top + 2, gw, ch_h * 0.80)
 		var chw := clampf(W * 0.27, 200, 270)
-		var bh_ := clampf(ch_h * 0.22, 110, 160)
-		bub_r = Rect2(gauge_r.end.x + 10, content_top + 2, W - gauge_r.end.x - 20, bh_)
-		chef_r = Rect2(W - chw - 4, content_top + bh_ + 30, chw, ch_h - bh_ - 34)
-		stage = Rect2(gauge_r.end.x + 4, content_top + bh_ + 14, chef_r.position.x - gauge_r.end.x, ch_h - bh_ - 16)
+		var bh_ := clampf(ch_h * 0.30, 130, 180)
+		var bw_ := clampf(W * 0.34, 300, 370)
+		bub_r = Rect2(W - bw_ - 10, content_top + 2, bw_, bh_)
+		chef_r = Rect2(W - chw - 4, content_top + bh_ + 26, chw, ch_h - bh_ - 30)
+		stage = Rect2(gauge_r.end.x + 4, content_top + 20, chef_r.position.x - gauge_r.end.x + 20, ch_h - 24)
 	else:
-		var band_h := clampf(ch_h * 0.29, 140, 280)
+		var band_h := clampf(ch_h * 0.29, 130, 280)
 		var chw := W * 0.37
 		chef_r = Rect2(W - chw, content_top, chw, band_h)
 		var bw_ := W - chw - 8
@@ -1872,47 +2322,7 @@ func _draw_play() -> void:
 	_draw_stage(stage)
 	_draw_gauge(gauge_r)
 	_draw_chef(chef_r, bub_r)
-	_draw_bottom(acts, content_bottom + 6, act_h, heat_h, two_rows)
-
-func _draw_bottom(acts: Array, y: float, act_h: float, heat_h: float, two_rows: bool) -> void:
-	var W := VS.x
-	var gap := 8.0
-	var n: int = acts.size() if two_rows else acts.size() + 5
-	var bw := (W - gap * (n + 1)) / n
-	var x := gap
-	for a in acts:
-		_btn(a[0], Rect2(x, y, bw, act_h), a[1], a[2], 30, a[3])
-		x += bw + gap
-	if two_rows:
-		y += act_h + 10
-		bw = (W - gap * 6) / 5
-		x = gap
-	for h in range(5):
-		_heat_btn(h, Rect2(x, y, bw, heat_h), int(clampf((bw - 6) / 3.0, 22, 30)))
-		x += bw + gap
-
-func _heat_btn(h: int, r: Rect2, fs: int) -> void:
-	buttons.append({"rect": r, "id": "heat%d" % h, "enabled": true})
-	ui["btn_heat%d" % h] = r
-	var ps := _press_scale("heat%d" % h)
-	if ps < 0.999:
-		draw_set_transform(r.get_center(), 0.0, Vector2(ps, ps))
-		r = Rect2(-r.size * 0.5, r.size)
-	_heat_btn_draw(h, r, fs)
-	if ps < 0.999:
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-func _heat_btn_draw(h: int, r: Rect2, fs: int) -> void:
-	var sel: bool = int(S.heat) == h
-	var col: Color = HEAT_COLORS[h].darkened(0.25)
-	if sel:
-		col = HEAT_COLORS[h].lightened(0.05)
-	rr(Rect2(r.position + Vector2(0, 5), r.size), Color(0, 0, 0, 0.35), 18)
-	rr(r, col if (sel or S.heat != h) else col, 18, Color("fff27a") if sel else Color(1, 1, 1, 0.35), 6 if sel else 3)
-	if sel:
-		var pulse := 0.5 + 0.5 * sin(t_anim * 5.0)
-		rr(r.grow(3), Color(0, 0, 0, 0), 20, Color(1, 0.95, 0.5, 0.4 + 0.5 * pulse), 4)
-	txt_center(HEAT_NAMES[h], r, fs, Color.WHITE, 6)
+	_draw_console(acts, cm)
 
 # ---------- 鍋子與食材 ----------
 func _chain(names: Array, v: float) -> Array:
@@ -2267,7 +2677,7 @@ func _draw_gauge(r: Rect2) -> void:
 	if r.size.x <= 0:
 		return
 	var port := layout_kind == "port"
-	rr(r, Color(0.12, 0.12, 0.14, 0.88), 18, Color(1, 1, 1, 0.25), 3)
+	_steel(r, 0.6)
 	var title := "油溫" if S.dish == "chicken" else "鍋溫"
 	var tfs := int(clampf(r.size.x * 0.32, 26, 34))
 	txt_center(title, Rect2(r.position.x, r.position.y + 4, r.size.x, tfs * 1.3), tfs, Color.WHITE, 4)
@@ -2441,7 +2851,8 @@ func _result_card(card: Rect2, cfs: int, paint: bool) -> float:
 	var grade: String = result.grade
 	if paint:
 		rr(Rect2(card.position + Vector2(0, 6), card.size), Color(0, 0, 0, 0.35), 28)
-		rr(card, Color(0.98, 0.95, 0.88, 0.97), 28, Color("c9a25a"), 5)
+		rr(card.grow(5), Color("7a140c"), 32, Color("ffd66e"), 4)
+		rr(card, Color(0.98, 0.95, 0.88, 0.98), 26, Color("c9a25a"), 4)
 	var badge_r := cfs * (1.25 if layout_kind == "port" else 1.45)
 	var bc := Vector2(card.position.x + badge_r + 16, card.position.y + badge_r + 10)
 	if paint:
@@ -2625,7 +3036,7 @@ func _js_call(args: Array) -> void:
 	JavaScriptBridge.eval("window.__chButtons = %s;" % JSON.stringify(JSON.stringify(bl)), true)
 
 func _state_dict() -> Dictionary:
-	var out := {"hint": hint_text, "css": [_css_size().x, _css_size().y], "stage_imgs": (str(_stage_images()) if screen == "play" else ""), "screen": screen, "mode": mode, "layout": layout_kind, "vw": VS.x, "vh": VS.y,
+	var out := {"sel": sel, "hover": hover_id, "held": held_id, "hint": hint_text, "css": [_css_size().x, _css_size().y], "stage_imgs": (str(_stage_images()) if screen == "play" else ""), "screen": screen, "mode": mode, "layout": layout_kind, "vw": VS.x, "vh": VS.y,
 		"persona": save.get("persona", "toxic"), "muted": save.get("muted", false), "volume": save.get("volume", 0.8),
 		"audio_unlocked": audio_unlocked, "ambient_playing": ambient.playing, "voice_playing": voice.playing,
 		"sizzle_db": sizzle.volume_db, "sizzle_pitch": sizzle.pitch_scale, "fry_db": fryp.volume_db,

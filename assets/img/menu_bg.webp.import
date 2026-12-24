@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cm3caub7alew1"
-path="res://.godot/imported/plated_egg.png-3b147e03c5fd253873d8f0b04d3f9c2a.ctex"
+uid="uid://f0vef3f0vryj"
+path="res://.godot/imported/menu_bg.webp-1f077a5e063374f7928e027c3b874a21.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/img/plated_egg.png"
-dest_files=["res://.godot/imported/plated_egg.png-3b147e03c5fd253873d8f0b04d3f9c2a.ctex"]
+source_file="res://assets/img/menu_bg.webp"
+dest_files=["res://.godot/imported/menu_bg.webp-1f077a5e063374f7928e027c3b874a21.ctex"]
 
 [params]
 
