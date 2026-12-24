@@ -10,7 +10,7 @@ Godot 4.3 製作的 2.5D 廚房火候遊戲。介面全繁體中文、大字粗�
 
 - **教學模式**：上方步驟提示＋左側鍋溫計與最佳火力安全區。
 - **實戰模式**：沒有提示，依熟度、火候控制、外觀色澤評 S／A／B／失敗，並列出明確的失敗原因（沒倒油黏鍋、外焦內生、油溫過低吸油軟爛、太早起鍋未熟、燒焦等）。
-- **碎念大廚**：右側常駐大廚，依操作切換 9 種表情並跳出大字氣泡，附台灣中文男聲配音。可切換「毒舌大廚／溫柔師父／靜音」。
+- **碎念大廚**：右側常駐大廚，依操作切換 9 種表情並跳出大字氣泡，附情緒分組演出的老師傅配音（毒舌：尖酸不耐煩；溫柔：穩重長輩）。可切換「毒舌大廚／溫柔師父／靜音」。
 - **音效**：開火、倒油、打蛋、隨火力與鍋溫變化的煎炒／油炸滋滋聲、翻面、下奶油、翻炒、起鍋、評分音效，以及廚房環境底噪。「音量」控制總音量，「音樂」只控制配樂，「音效」只控制音效與配音，三者互相獨立；網頁版第一次點擊或觸控會自動解鎖音訊。
   - 注意：不要在執行期新增 AudioServer 音軌，Godot 4.3 網頁版會因此整個靜音。改完音訊請跑 `python3 tests/qa_audio_rms.py <網址>`（量實際輸出 RMS 與峰值）。
 
@@ -56,7 +56,7 @@ godot --headless --path . --export-release Web docs/index.html
 - `scripts/lines.gd`：大廚台詞
 - `assets/img/`：背景、鍋具、大廚表情、各料理階段圖、成品擺盤圖
 - `assets/audio/`：料理音效與環境音（程式合成）
-- `assets/voice/`：大廚配音（edge-tts 免費產生，zh-TW-YunJheNeural）
+- `assets/voice/`：大廚配音（edge-tts 免費產生；毒舌 zh-CN-YunjianNeural、溫柔 zh-TW-YunJheNeural，經 Praat／ffmpeg 調整）。重配：`pip install -r tools/requirements-voice.txt && python3 tools/make_voice.py`，檢查：`python3 tools/check_voice.py --acting`
 - `assets/fonts/NotoSansTC-Bold.otf`：Noto Sans CJK TC Bold（SIL OFL），已子集化
 - `tools/`：音效與配音產生腳本
 - `tests/`：Playwright 測試腳本

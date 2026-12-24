@@ -191,6 +191,7 @@ func _on_resize() -> void:
 # =====================================================================
 func _load_save() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
+		save["audio_pref_v2"] = true   # 新玩家直接用預設：音樂開、音效開、音量大
 		return
 	var txt := FileAccess.get_file_as_string(SAVE_PATH)
 	var d = JSON.parse_string(txt)
@@ -201,6 +202,18 @@ func _load_save() -> void:
 	if not save.has("best") or typeof(save["best"]) != TYPE_DICTIONARY:
 		save["best"] = {}
 	save["version"] = max(int(save.get("version", 1)), SAVE_VERSION)
+	_migrate_audio_pref(d)
+
+# 一次性遷移：舊版音訊 bug 期間，玩家常把音樂／音效按成關閉並存進存檔。
+# 只重設三個音訊偏好，通關成績、獎章、教學紀錄等其他欄位原封不動。
+func _migrate_audio_pref(loaded: Dictionary) -> void:
+	if loaded.get("audio_pref_v2", false) == true:
+		return
+	save["music_off"] = false
+	save["muted"] = false
+	save["volume"] = 0.8          # 介面顯示「音量：大」
+	save["audio_pref_v2"] = true
+	_write_save()
 
 func _write_save() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -3038,6 +3051,7 @@ func _js_call(args: Array) -> void:
 func _state_dict() -> Dictionary:
 	var out := {"sel": sel, "hover": hover_id, "held": held_id, "hint": hint_text, "css": [_css_size().x, _css_size().y], "stage_imgs": (str(_stage_images()) if screen == "play" else ""), "screen": screen, "mode": mode, "layout": layout_kind, "vw": VS.x, "vh": VS.y,
 		"persona": save.get("persona", "toxic"), "muted": save.get("muted", false), "volume": save.get("volume", 0.8),
+		"audio_pref_v2": save.get("audio_pref_v2", false), "best": save.get("best", {}),
 		"audio_unlocked": audio_unlocked, "ambient_playing": ambient.playing, "voice_playing": voice.playing,
 		"sizzle_db": _db(sizzle), "sizzle_pitch": sizzle.pitch_scale, "fry_db": _db(fryp),
 		"bubble": bubble_text, "chef": chef_mood, "dish": dish_idx,
