@@ -89,8 +89,9 @@ async def run(b, name, kw):
     # 3. 實戰：香煎厚切牛排（關掉配樂，單獨量配音／音效）
     await tap("music")
     await tap("mode_battle")
-    await tap("dish1", 250)
-    if (await state())["screen"] != "play": await tap("dish1", 250)
+    await tap("tab1", 400)   # 牛排在第 2 章
+    await tap("dish3", 250)
+    if (await state())["screen"] != "play": await tap("dish3", 250)
     st = await state(); check(st["screen"] == "play", "沒有進入關卡")
     r = await rms("play_enter_voice_sfx", 2.5); check(r["max"] > 0.01, "進關卡配音／音效沒聲音")
     data["voice_playing_at_enter"] = st["voice_playing"]
@@ -114,7 +115,7 @@ async def run(b, name, kw):
     await pg.evaluate("__ch.press('back')"); await pg.wait_for_timeout(300)
     await pg.evaluate("__ch.press('music'); __ch.press('mute')"); await pg.wait_for_timeout(300)
     for label, steps in [("result_success_jingle", [("heat4", 12), ("flip", 2.5), ("heat2", 0), ("butter", 3.5)]), ("result_fail_jingle", [("heat4", 2)])]:
-        await pg.evaluate("__ch.press('dish1')"); await pg.wait_for_timeout(200)
+        await pg.evaluate("__ch.press('dish3')"); await pg.wait_for_timeout(200)
         for act, sec in steps:
             await pg.evaluate("a => __ch.press(a)", act)
             if sec: await pg.evaluate("s => __ch.step(s)", sec)

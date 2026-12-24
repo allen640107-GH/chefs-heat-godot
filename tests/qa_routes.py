@@ -54,6 +54,54 @@ ROUTES = [
  ("chicken_low_soggy",4,"battle",[["heat1",20],["chicken_in",0],["",10],["turn",0],["",10],["serve",0]],"失敗"),
 ]
 DISH = ["egg","steak","scramble","greens","chicken"]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from qa_tutorial import decide, ORDER
+# 鮭魚之後的 6 道：以提示駕駛（教學），實戰重播同一套操作時序；另測各種失敗／瑕疵結局
+AUTO_DISHES = ["salmon","gyoza","shrimp","teriyaki","sanbei","pork_belly"]
+AUTO = [("ok_tutorial","S"),("ok_battle","S"),("empty","失敗"),("incomplete","失敗"),("early_serve","A B 失敗"),("overwait","A B 失敗"),("burnt","失敗")]
+
+async def auto_route(pg, d, kind, cache):
+    st = await pg.evaluate("__ch.state()")
+    if st["screen"] != "title": await pg.evaluate("__ch.press('back')")
+    mode = "battle" if kind == "ok_battle" else "tutorial"
+    await pg.evaluate(f"__ch.press('mode_{mode}')"); await pg.evaluate(f"__ch.press('dish{ORDER.index(d)}')")
+    await pg.wait_for_timeout(150)
+    if kind == "empty":
+        await pg.evaluate("__ch.press('heat2')"); await pg.evaluate("__ch.step(6)"); await pg.evaluate("__ch.press('serve')")
+    elif kind == "ok_battle":
+        for i in range(400):
+            st = await pg.evaluate("__ch.state()")
+            if st["screen"] != "play": break
+            st["hint"] = st.get("thint", "")  # 實戰模式不顯示提示，QA 讀隱藏提示駕駛
+            a = decide(d, st)
+            if a: await pg.evaluate(f"__ch.press('{a}')")
+            await pg.evaluate("__ch.step(0.5)")
+            await pg.wait_for_timeout(15)
+    else:
+        acts = []; food = False
+        for i in range(400):
+            st = await pg.evaluate("__ch.state()")
+            if st["screen"] != "play": break
+            a = decide(d, st)
+            if a and not a.startswith("heat") and a not in ("oil", "serve"): food = True
+            if kind == "early_serve" and i >= len(cache[d]) - 11:
+                await pg.evaluate("__ch.press('serve')"); break  # 比完美時序早約 5 秒起鍋
+            if a == "serve" and kind == "overwait":
+                await pg.evaluate("__ch.step(14)"); await pg.evaluate("__ch.press('serve')"); break
+            acts.append(a)
+            if a: await pg.evaluate(f"__ch.press('{a}')")
+            if food and kind == "incomplete":
+                await pg.evaluate("__ch.step(3)"); await pg.evaluate("__ch.press('serve')"); break
+            if food and kind == "burnt":
+                await pg.evaluate("__ch.press('heat4')"); await pg.evaluate("__ch.step(45)"); await pg.evaluate("__ch.press('serve')"); break
+            await pg.evaluate("__ch.step(0.5)")
+            await pg.wait_for_timeout(15)
+        if kind == "ok_tutorial":
+            acts.append("serve") if not acts or acts[-1] != "serve" else None
+            cache[d] = acts
+    await pg.wait_for_timeout(1400)
+    return await pg.evaluate("__ch.state()")
+
 async def main():
     results = []; bad = []
     async with async_playwright() as p:
@@ -72,7 +120,7 @@ async def main():
             st = await pg.evaluate("__ch.state()")
             if st["screen"] != "title": await pg.evaluate("__ch.press('back')")
             await pg.evaluate(f"__ch.press('mode_{mode}')")
-            await pg.evaluate(f"__ch.press('dish{dish}')")
+            await pg.evaluate(f"__ch.press('dish{ORDER.index(DISH[dish])}')")
             await pg.wait_for_timeout(150)
             pre = {}
             for act, sec in steps:
@@ -83,6 +131,7 @@ async def main():
                     await pg.screenshot(path=f"{OUT}/{name}_after_butter.png"); sec = max(sec - 1.5, 0)
                 if act == "flip" and name.startswith("steak_ok"):
                     await pg.wait_for_timeout(900); await pg.screenshot(path=f"{OUT}/{name}_before_butter.png")
+                if DISH[dish] in ("egg","scramble","greens"): sec = round(sec / 0.85, 2)  # 第1章節奏放寬（時間流速 0.85）
                 if sec: await pg.evaluate(f"__ch.step({sec})")
             if name.startswith(("greens_ok", "chicken_ok", "scramble_ok", "egg_ok")):
                 pass
@@ -108,6 +157,20 @@ async def main():
             if not row["pass"]: bad.append(name)
             results.append(row)
             print(json.dumps(row, ensure_ascii=False), flush=True)
+        cache = {}
+        for d in AUTO_DISHES:
+            for kind, allow in AUTO:
+                name = f"{d}_{kind}"
+                if only and only not in name: continue
+                st = await auto_route(pg, d, kind, cache)
+                await pg.screenshot(path=f"{OUT}/{name}_result.png")
+                r = st.get("result") or {}
+                row = {"route": name, "grade": r.get("grade"), "expect": allow, "total": round(r.get("total", 0), 1), "done": r.get("done_text"), "look": r.get("look_text"), "reasons": r.get("reasons"), "img": st.get("result_img", "")}
+                row["pass"] = st.get("screen") == "result" and r.get("grade") in allow.split()
+                if row["grade"] == "S" and row["reasons"] != ["火候掌控完美，這道菜可以端上桌了！"]: row["pass"] = False
+                if not row["pass"]: bad.append(name)
+                results.append(row)
+                print(json.dumps(row, ensure_ascii=False), flush=True)
         print("ERRS", errs)
         print("ROUTES", len(results), "FAILED", bad)
         await b.close()

@@ -4,3967 +4,2870 @@
   "group": "mock",
   "text": "荷包蛋？先倒油，沒油你想煎貼紙喔？",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.4,
-  "lufs_target": -14.8,
-  "segments": [
-   {
-    "text": "荷包蛋？",
-    "pitch_st": 0.5,
-    "range": 1.2,
-    "speed": 0.92,
-    "tail_st": 3.5,
-    "gain_db": -0.5
-   },
-   {
-    "text": "先倒油，沒油你想煎貼紙喔？",
-    "pitch_st": -0.5,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": 3.0,
-    "gain_db": 0.5
-   }
-  ]
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
  },
  "gentle_start_egg": {
   "persona": "gentle",
   "group": "guide",
   "text": "來煎荷包蛋吧，先倒點油，再慢慢打蛋喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "來煎荷包蛋吧，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "先倒點油，再慢慢打蛋喔。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_start_steak": {
   "persona": "toxic",
   "group": "mock",
   "text": "厚切牛排！鍋子沒燒熱就下鍋，你是來煮湯的嗎？",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.4,
-  "lufs_target": -14.8,
-  "segments": [
-   {
-    "text": "厚切牛排！",
-    "pitch_st": 0.5,
-    "range": 1.2,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": -0.5
-   },
-   {
-    "text": "鍋子沒燒熱就下鍋，你是來煮湯的嗎？",
-    "pitch_st": -0.5,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": 3.0,
-    "gain_db": 0.5
-   }
-  ]
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
  },
  "gentle_start_steak": {
   "persona": "gentle",
   "group": "guide",
   "text": "牛排要先把鍋子用大火燒熱，我們慢慢來。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "牛排要先把鍋子用大火燒熱，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "我們慢慢來。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_start_scramble": {
   "persona": "toxic",
   "group": "mock",
   "text": "滑嫩炒蛋？你的手如果不翻，蛋就會變橡皮擦！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.4,
-  "lufs_target": -14.8,
-  "segments": [
-   {
-    "text": "滑嫩炒蛋？",
-    "pitch_st": 0.5,
-    "range": 1.2,
-    "speed": 0.92,
-    "tail_st": 3.5,
-    "gain_db": -0.5
-   },
-   {
-    "text": "你的手如果不翻，蛋就會變橡皮擦！",
-    "pitch_st": -0.5,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -2.0,
-    "gain_db": 0.5
-   }
-  ]
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
  },
  "gentle_start_scramble": {
   "persona": "gentle",
   "group": "guide",
   "text": "炒蛋要記得常常翻炒，火不要太大喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "炒蛋要記得常常翻炒，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "火不要太大喔。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_start_greens": {
   "persona": "toxic",
   "group": "mock",
   "text": "蒜香炒青菜！蒜頭炒成黑炭的話，我就請你吃黑炭！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.4,
-  "lufs_target": -14.8,
-  "segments": [
-   {
-    "text": "蒜香炒青菜！",
-    "pitch_st": 0.5,
-    "range": 1.2,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": -0.5
-   },
-   {
-    "text": "蒜頭炒成黑炭的話，我就請你吃黑炭！",
-    "pitch_st": -0.5,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -2.0,
-    "gain_db": 0.5
-   }
-  ]
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
  },
  "gentle_start_greens": {
   "persona": "gentle",
   "group": "guide",
   "text": "先把蒜頭爆香，聞到香味再下青菜喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "先把蒜頭爆香，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "聞到香味再下青菜喔。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_start_chicken": {
   "persona": "toxic",
   "group": "mock",
   "text": "炸雞腿？油溫顧不好，等一下就是炸鞋底！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.4,
-  "lufs_target": -14.8,
-  "segments": [
-   {
-    "text": "炸雞腿？",
-    "pitch_st": 0.5,
-    "range": 1.2,
-    "speed": 0.92,
-    "tail_st": 3.5,
-    "gain_db": -0.5
-   },
-   {
-    "text": "油溫顧不好，等一下就是炸鞋底！",
-    "pitch_st": -0.5,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -2.0,
-    "gain_db": 0.5
-   }
-  ]
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
  },
  "gentle_start_chicken": {
   "persona": "gentle",
   "group": "guide",
   "text": "炸雞腿先用中小火把裡面炸熟，最後再拉高油溫搶酥喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "炸雞腿先用中小火把裡面炸熟，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "最後再拉高油溫搶酥喔。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_no_oil": {
   "persona": "toxic",
   "group": "rage",
   "text": "沒倒油就打蛋？你這樣不行！等著黏鍋底吧！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "沒倒油就打蛋？",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 3.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "你這樣，不行！",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "等著黏鍋底吧！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_no_oil": {
   "persona": "gentle",
   "group": "guide",
   "text": "哎呀，還沒倒油呢，先倒油才不會黏鍋喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "哎呀，還沒倒油呢，先倒油才不會黏鍋喔。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_oil_cold": {
   "persona": "toxic",
   "group": "rage",
   "text": "油還沒熱就下蛋？你在等它游泳嗎？",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "油還沒熱就下蛋？",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 3.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "你在等它游泳嗎？",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": 3.5,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_oil_cold": {
   "persona": "gentle",
   "group": "guide",
   "text": "油還沒熱喔，等油溫上來再下鍋比較好。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "油還沒熱喔，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "等油溫上來再下鍋比較好。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_oil_hot": {
   "persona": "toxic",
   "group": "rage",
   "text": "油都冒煙了還下鍋？你這樣不行！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "油都冒煙了還下鍋？",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 3.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "你這樣，不行！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_oil_hot": {
   "persona": "gentle",
   "group": "guide",
   "text": "油溫有點太高了，轉小一點火再下鍋喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "油溫有點太高了，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "轉小一點火再下鍋喔。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_heat_high": {
   "persona": "toxic",
   "group": "rage",
   "text": "火開這麼大！你這樣不行！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "火開這麼大！",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "你這樣，不行！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "toxic_heat_high_2": {
   "persona": "toxic",
   "group": "rage",
   "text": "火開這麼大，是要烤乳豬嗎？",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "火開這麼大，",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "是要烤乳豬嗎？",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": 3.5,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "toxic_heat_high_3": {
   "persona": "toxic",
   "group": "rage",
   "text": "火太大了啦！鍋子都要冒火了！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "火太大了啦！",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "鍋子都要冒火了！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_heat_high": {
   "persona": "gentle",
   "group": "soothe",
   "text": "火有點太大了，轉小一點，慢慢煎喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -1.5,
+  "pitch_hz": -2,
+  "rate": -6,
   "pause": 0.3,
-  "lufs_target": -16.0,
-  "segments": [
-   {
-    "text": "火有點太大了，",
-    "pitch_st": -0.5,
-    "range": 1.02,
-    "speed": 0.93,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "轉小一點，慢慢煎喔。",
-    "pitch_st": -1.0,
-    "range": 1.02,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.5
  },
  "gentle_heat_high_2": {
   "persona": "gentle",
   "group": "soothe",
   "text": "火稍微大了一點，轉小一點會更好控制喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -1.5,
+  "pitch_hz": -2,
+  "rate": -6,
   "pause": 0.3,
-  "lufs_target": -16.0,
-  "segments": [
-   {
-    "text": "火稍微大了一點，",
-    "pitch_st": -0.5,
-    "range": 1.02,
-    "speed": 0.93,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "轉小一點會更好控制喔。",
-    "pitch_st": -1.0,
-    "range": 1.02,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.5
  },
  "gentle_heat_high_3": {
   "persona": "gentle",
   "group": "soothe",
   "text": "別擔心，把火轉小，慢慢來。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -1.5,
+  "pitch_hz": -2,
+  "rate": -6,
   "pause": 0.3,
-  "lufs_target": -16.0,
-  "segments": [
-   {
-    "text": "別擔心，",
-    "pitch_st": -0.5,
-    "range": 1.02,
-    "speed": 0.93,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "把火轉小，慢慢來。",
-    "pitch_st": -1.0,
-    "range": 1.02,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.5
  },
  "toxic_heat_low": {
   "persona": "toxic",
   "group": "mock",
   "text": "火這麼小，你是在幫食材做日光浴嗎？",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.4,
-  "lufs_target": -14.8,
-  "segments": [
-   {
-    "text": "火這麼小，",
-    "pitch_st": 0.5,
-    "range": 1.2,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": -0.5
-   },
-   {
-    "text": "你是在幫食材做日光浴嗎？",
-    "pitch_st": -0.5,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": 3.0,
-    "gain_db": 0.5
-   }
-  ]
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
  },
  "toxic_heat_low_2": {
   "persona": "toxic",
   "group": "mock",
   "text": "這火小到可以拿來點蠟燭了！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.4,
-  "lufs_target": -14.8,
-  "segments": [
-   {
-    "text": "這火小到可以拿來點蠟燭了！",
-    "pitch_st": -0.5,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -2.0,
-    "gain_db": 0.5
-   }
-  ]
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
  },
  "toxic_heat_low_3": {
   "persona": "toxic",
   "group": "mock",
   "text": "火這麼小，明天早上吃得到嗎？",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.4,
-  "lufs_target": -14.8,
-  "segments": [
-   {
-    "text": "火這麼小，",
-    "pitch_st": 0.5,
-    "range": 1.2,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": -0.5
-   },
-   {
-    "text": "明天早上吃得到嗎？",
-    "pitch_st": -0.5,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": 3.0,
-    "gain_db": 0.5
-   }
-  ]
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
  },
  "gentle_heat_low": {
   "persona": "gentle",
   "group": "soothe",
   "text": "火好像有點小，稍微轉大一點點就好。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -1.5,
+  "pitch_hz": -2,
+  "rate": -6,
   "pause": 0.3,
-  "lufs_target": -16.0,
-  "segments": [
-   {
-    "text": "火好像有點小，",
-    "pitch_st": -0.5,
-    "range": 1.02,
-    "speed": 0.93,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "稍微轉大一點點就好。",
-    "pitch_st": -1.0,
-    "range": 1.02,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.5
  },
  "gentle_heat_low_2": {
   "persona": "gentle",
   "group": "soothe",
   "text": "火有點小喔，可以稍微加大一點。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -1.5,
+  "pitch_hz": -2,
+  "rate": -6,
   "pause": 0.3,
-  "lufs_target": -16.0,
-  "segments": [
-   {
-    "text": "火有點小喔，",
-    "pitch_st": -0.5,
-    "range": 1.02,
-    "speed": 0.93,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "可以稍微加大一點。",
-    "pitch_st": -1.0,
-    "range": 1.02,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.5
  },
  "gentle_heat_low_3": {
   "persona": "gentle",
   "group": "soothe",
   "text": "溫度慢慢上來就好，再耐心一點。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -1.5,
+  "pitch_hz": -2,
+  "rate": -6,
   "pause": 0.3,
-  "lufs_target": -16.0,
-  "segments": [
-   {
-    "text": "溫度慢慢上來就好，",
-    "pitch_st": -0.5,
-    "range": 1.02,
-    "speed": 0.93,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "再耐心一點。",
-    "pitch_st": -1.0,
-    "range": 1.02,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.5
  },
  "toxic_burn_warn": {
   "persona": "toxic",
   "group": "urge",
   "text": "好了沒？再不處理要焦了！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "好了沒？",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 2.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "再不處理要焦了！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "toxic_burn_warn_2": {
   "persona": "toxic",
   "group": "urge",
   "text": "冒煙了啦！再不處理要變木炭了！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "冒煙了啦！",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "再不處理要變木炭了！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "toxic_burn_warn_3": {
   "persona": "toxic",
   "group": "urge",
   "text": "焦味都飄出來了，你的鼻子請假了嗎？",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "焦味都飄出來了，",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "你的鼻子請假了嗎？",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": 2.0,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "gentle_burn_warn": {
   "persona": "gentle",
   "group": "urge",
   "text": "注意喔，邊緣開始變深了，差不多可以起鍋了。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.14,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "注意喔，",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.08,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "邊緣開始變深了，差不多可以起鍋了。",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.05,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
  },
  "gentle_burn_warn_2": {
   "persona": "gentle",
   "group": "urge",
   "text": "有點焦香味了，差不多該處理囉。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.14,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "有點焦香味了，",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.08,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "差不多該處理囉。",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.05,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
  },
  "gentle_burn_warn_3": {
   "persona": "gentle",
   "group": "urge",
   "text": "小心喔，再下去顏色會太深了。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.14,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "小心喔，",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.08,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "再下去顏色會太深了。",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.05,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
  },
  "toxic_waiting": {
   "persona": "toxic",
   "group": "urge",
   "text": "好了沒？我肚子都在叫了！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "好了沒？",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 2.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "我肚子都在叫了！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "toxic_waiting_2": {
   "persona": "toxic",
   "group": "urge",
   "text": "好了沒？我都等到鬍子變白了！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "好了沒？",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 2.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "我都等到鬍子變白了！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "toxic_waiting_3": {
   "persona": "toxic",
   "group": "urge",
   "text": "客人等到睡著了啦，你到底在煎什麼？",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "客人等到睡著了啦，",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "你到底在煎什麼？",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": 2.0,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "gentle_waiting": {
   "persona": "gentle",
   "group": "soothe",
   "text": "別急，慢慢來，火候抓穩就好。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -1.5,
+  "pitch_hz": -2,
+  "rate": -6,
   "pause": 0.3,
-  "lufs_target": -16.0,
-  "segments": [
-   {
-    "text": "別急，慢慢來，火候抓穩就好。",
-    "pitch_st": -1.0,
-    "range": 1.02,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.5
  },
  "gentle_waiting_2": {
   "persona": "gentle",
   "group": "soothe",
   "text": "不急不急，慢慢來，火候穩穩的就好。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -1.5,
+  "pitch_hz": -2,
+  "rate": -6,
   "pause": 0.3,
-  "lufs_target": -16.0,
-  "segments": [
-   {
-    "text": "不急不急，",
-    "pitch_st": -0.5,
-    "range": 1.02,
-    "speed": 0.93,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "慢慢來，火候穩穩的就好。",
-    "pitch_st": -1.0,
-    "range": 1.02,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.5
  },
  "gentle_waiting_3": {
   "persona": "gentle",
   "group": "soothe",
   "text": "時間差不多了嗎？看看鍋子的顏色喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -1.5,
+  "pitch_hz": -2,
+  "rate": -6,
   "pause": 0.3,
-  "lufs_target": -16.0,
-  "segments": [
-   {
-    "text": "時間差不多了嗎？",
-    "pitch_st": -0.5,
-    "range": 1.02,
-    "speed": 0.93,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "看看鍋子的顏色喔。",
-    "pitch_st": -1.0,
-    "range": 1.02,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.5
  },
  "toxic_good": {
   "persona": "toxic",
   "group": "praise",
   "text": "欸？好像還不錯喔！",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
   "pause": 0.14,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "欸？",
-    "pitch_st": 5.0,
-    "range": 1.22,
-    "speed": 1.08,
-    "tail_st": 3.0,
-    "gain_db": 0.5
-   },
-   {
-    "text": "好像還不錯喔！",
-    "pitch_st": 4.0,
-    "range": 1.28,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "lufs_target": -13.5
  },
  "toxic_good_2": {
   "persona": "toxic",
   "group": "praise",
   "text": "欸？這次居然沒搞砸，有兩下子喔！",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
   "pause": 0.14,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "欸？",
-    "pitch_st": 5.0,
-    "range": 1.22,
-    "speed": 1.08,
-    "tail_st": 3.0,
-    "gain_db": 0.5
-   },
-   {
-    "text": "這次居然沒搞砸，有兩下子喔！",
-    "pitch_st": 4.0,
-    "range": 1.28,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "lufs_target": -13.5
  },
  "toxic_good_3": {
   "persona": "toxic",
   "group": "sneer",
   "text": "嗯……勉強承認你有天分啦！",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
   "pause": 0.55,
-  "lufs_target": -17.0,
-  "segments": [
-   {
-    "text": "嗯……",
-    "pitch_st": -3.5,
-    "range": 0.95,
-    "speed": 0.82,
-    "tail_st": -2.0,
-    "gain_db": -1.0
-   },
-   {
-    "text": "勉強承認，你有天分啦！",
-    "pitch_st": -4.0,
-    "range": 1.0,
-    "speed": 0.8,
-    "tail_st": -2.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -16.0
  },
  "gentle_good": {
   "persona": "gentle",
   "group": "praise",
   "text": "很好，火候抓得真漂亮！",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.2,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "很好，火候抓得真漂亮！",
-    "pitch_st": 2.0,
-    "range": 1.15,
-    "speed": 0.98,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
  },
  "gentle_good_2": {
   "persona": "gentle",
   "group": "praise",
   "text": "做得很好！就是這個感覺！",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.2,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "做得很好！",
-    "pitch_st": 2.5,
-    "range": 1.15,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "就是這個感覺！",
-    "pitch_st": 2.0,
-    "range": 1.15,
-    "speed": 0.98,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
  },
  "gentle_good_3": {
   "persona": "gentle",
   "group": "praise",
   "text": "很棒喔，繼續保持這個火候！",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.2,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "很棒喔，",
-    "pitch_st": 2.5,
-    "range": 1.15,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "繼續保持這個火候！",
-    "pitch_st": 2.0,
-    "range": 1.15,
-    "speed": 0.98,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
  },
  "toxic_need_flip": {
   "persona": "toxic",
   "group": "urge",
   "text": "好了沒？再不翻面要焦了！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "好了沒？",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 2.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "再不翻面要焦了！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "toxic_need_flip_2": {
   "persona": "toxic",
   "group": "urge",
   "text": "還不翻面？底下要焦啦！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "還不翻面？",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 2.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "底下要焦啦！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "toxic_need_flip_3": {
   "persona": "toxic",
   "group": "urge",
   "text": "再不翻面，這面就要變成焦糖牛排了！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "再不翻面，",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "這面就要變成焦糖牛排了！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "gentle_need_flip": {
   "persona": "gentle",
   "group": "urge",
   "text": "這一面煎得差不多了，可以翻面囉。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.14,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "這一面煎得差不多了，",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.08,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "可以翻面囉。",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.05,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
  },
  "gentle_need_flip_2": {
   "persona": "gentle",
   "group": "urge",
   "text": "這一面煎得漂亮了，可以翻面囉。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.14,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "這一面煎得漂亮了，",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.08,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "可以翻面囉。",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.05,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
  },
  "gentle_need_flip_3": {
   "persona": "gentle",
   "group": "urge",
   "text": "時間差不多了，輕輕翻面吧。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.14,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "時間差不多了，",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.08,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "輕輕翻面吧。",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.05,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
  },
  "toxic_flipped": {
   "persona": "toxic",
   "group": "sneer",
   "text": "哼，翻得還算俐落。",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
   "pause": 0.55,
-  "lufs_target": -17.0,
-  "segments": [
-   {
-    "text": "哼，",
-    "pitch_st": -3.5,
-    "range": 0.95,
-    "speed": 0.82,
-    "tail_st": -2.0,
-    "gain_db": -1.0
-   },
-   {
-    "text": "翻得，還算俐落。",
-    "pitch_st": -4.0,
-    "range": 1.0,
-    "speed": 0.8,
-    "tail_st": -2.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -16.0
  },
  "toxic_flipped_2": {
   "persona": "toxic",
   "group": "sneer",
   "text": "翻面倒是挺帥的嘛。",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
   "pause": 0.55,
-  "lufs_target": -17.0,
-  "segments": [
-   {
-    "text": "翻面倒是挺帥的嘛。",
-    "pitch_st": -4.0,
-    "range": 1.0,
-    "speed": 0.8,
-    "tail_st": -2.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -16.0
  },
  "gentle_flipped": {
   "persona": "gentle",
   "group": "praise",
   "text": "翻面翻得很漂亮喔！",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.2,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "翻面翻得很漂亮喔！",
-    "pitch_st": 2.0,
-    "range": 1.15,
-    "speed": 0.98,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
  },
  "gentle_flipped_2": {
   "persona": "gentle",
   "group": "praise",
   "text": "很好，這一面也要煎出漂亮的焦痕喔。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.2,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "很好，這一面也要煎出漂亮的焦痕喔。",
-    "pitch_st": 2.0,
-    "range": 1.15,
-    "speed": 0.98,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
  },
  "toxic_butter_early": {
   "persona": "toxic",
   "group": "rage",
   "text": "這麼早下奶油？奶油是來陪你聊天的嗎？",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "這麼早下奶油？",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 3.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "奶油是來陪你聊天的嗎？",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": 3.5,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_butter_early": {
   "persona": "gentle",
   "group": "guide",
   "text": "奶油可以等兩面都煎香了再下喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "奶油可以等兩面都煎香了再下喔。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_butter_ok": {
   "persona": "toxic",
   "group": "sneer",
   "text": "奶油蒜頭下去了，這香味算你過關。",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
   "pause": 0.55,
-  "lufs_target": -17.0,
-  "segments": [
-   {
-    "text": "奶油蒜頭下去了，",
-    "pitch_st": -3.5,
-    "range": 0.95,
-    "speed": 0.82,
-    "tail_st": -2.0,
-    "gain_db": -1.0
-   },
-   {
-    "text": "這香味，算你過關。",
-    "pitch_st": -4.0,
-    "range": 1.0,
-    "speed": 0.8,
-    "tail_st": -2.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -16.0
  },
  "gentle_butter_ok": {
   "persona": "gentle",
   "group": "praise",
   "text": "奶油和蒜頭的香味出來了，記得淋在牛排上喔。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.2,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "奶油和蒜頭的香味出來了，",
-    "pitch_st": 2.5,
-    "range": 1.15,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "記得淋在牛排上喔。",
-    "pitch_st": 2.0,
-    "range": 1.15,
-    "speed": 0.98,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
  },
  "toxic_forgot_butter": {
   "persona": "toxic",
   "group": "rage",
   "text": "奶油蒜頭都沒下？牛排會哭的！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "奶油蒜頭都沒下？",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 3.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "牛排會哭的！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_forgot_butter": {
   "persona": "gentle",
   "group": "guide",
   "text": "下次記得下奶油蒜頭，會更香喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "下次記得下奶油蒜頭，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "會更香喔。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_stir_need": {
   "persona": "toxic",
   "group": "urge",
   "text": "還不翻炒？蛋要黏在鍋底跟你抗議了！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "還不翻炒？",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 2.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "蛋要黏在鍋底跟你抗議了！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "toxic_stir_need_2": {
   "persona": "toxic",
   "group": "urge",
   "text": "還不翻炒？蛋都黏在鍋底寫遺書了！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "還不翻炒？",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 2.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "蛋都黏在鍋底寫遺書了！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "toxic_stir_need_3": {
   "persona": "toxic",
   "group": "urge",
   "text": "你的鍋鏟是裝飾品嗎？快翻炒！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "你的鍋鏟是裝飾品嗎？",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 2.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "快翻炒！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "gentle_stir_need": {
   "persona": "gentle",
   "group": "guide",
   "text": "該翻炒一下囉，輕輕推動，蛋才會滑嫩。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "該翻炒一下囉，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "輕輕推動，蛋才會滑嫩。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "gentle_stir_need_2": {
   "persona": "gentle",
   "group": "guide",
   "text": "該翻炒一下囉，輕輕推，蛋才滑嫩。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "該翻炒一下囉，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "輕輕推，蛋才滑嫩。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "gentle_stir_need_3": {
   "persona": "gentle",
   "group": "guide",
   "text": "記得翻一翻，底部才不會焦喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "記得翻一翻，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "底部才不會焦喔。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_stir_good": {
   "persona": "toxic",
   "group": "sneer",
   "text": "嗯，翻炒得還算有節奏。",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
   "pause": 0.55,
-  "lufs_target": -17.0,
-  "segments": [
-   {
-    "text": "嗯，翻炒得還算有節奏。",
-    "pitch_st": -4.0,
-    "range": 1.0,
-    "speed": 0.8,
-    "tail_st": -2.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -16.0
  },
  "gentle_stir_good": {
   "persona": "gentle",
   "group": "praise",
   "text": "翻炒的節奏很好，蛋好柔滑喔。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.2,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "翻炒的節奏很好，",
-    "pitch_st": 2.5,
-    "range": 1.15,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "蛋好柔滑喔。",
-    "pitch_st": 2.0,
-    "range": 1.15,
-    "speed": 0.98,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
  },
  "toxic_overstir": {
   "persona": "toxic",
   "group": "rage",
   "text": "翻那麼用力幹嘛？炒蛋不是在打架！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "翻那麼用力幹嘛？",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 3.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "炒蛋不是在打架！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_overstir": {
   "persona": "gentle",
   "group": "soothe",
   "text": "輕輕推就好，太常翻會把蛋弄碎喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -1.5,
+  "pitch_hz": -2,
+  "rate": -6,
   "pause": 0.3,
-  "lufs_target": -16.0,
-  "segments": [
-   {
-    "text": "輕輕推就好，",
-    "pitch_st": -0.5,
-    "range": 1.02,
-    "speed": 0.93,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "太常翻會把蛋弄碎喔。",
-    "pitch_st": -1.0,
-    "range": 1.02,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.5
  },
  "toxic_garlic_in": {
   "persona": "toxic",
   "group": "mock",
   "text": "蒜頭下鍋了，給我顧好，別炒成木炭。",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.4,
-  "lufs_target": -14.8,
-  "segments": [
-   {
-    "text": "蒜頭下鍋了，",
-    "pitch_st": 0.5,
-    "range": 1.2,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": -0.5
-   },
-   {
-    "text": "給我顧好，別炒成木炭。",
-    "pitch_st": -0.5,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -2.0,
-    "gain_db": 0.5
-   }
-  ]
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
  },
  "gentle_garlic_in": {
   "persona": "gentle",
   "group": "guide",
   "text": "蒜頭下鍋了，聞到香味就可以下青菜囉。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "蒜頭下鍋了，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "聞到香味就可以下青菜囉。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_garlic_burn": {
   "persona": "toxic",
   "group": "rage",
   "text": "蒜頭焦了啦！你這樣不行！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "蒜頭焦了啦！",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "你這樣，不行！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_garlic_burn": {
   "persona": "gentle",
   "group": "guide",
   "text": "蒜頭有點焦了，下次早一點下青菜喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "蒜頭有點焦了，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "下次早一點下青菜喔。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_greens_in": {
   "persona": "toxic",
   "group": "urge",
   "text": "青菜下鍋，大火快炒，別給我慢吞吞！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "青菜下鍋，",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "大火快炒，別給我慢吞吞！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "gentle_greens_in": {
   "persona": "gentle",
   "group": "guide",
   "text": "青菜下鍋了，用中大火快炒保持翠綠喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "青菜下鍋了，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "用中大火快炒保持翠綠喔。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_watery": {
   "persona": "toxic",
   "group": "rage",
   "text": "出水了啦！青菜都在泡澡了！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "出水了啦！",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "青菜都在泡澡了！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_watery": {
   "persona": "gentle",
   "group": "guide",
   "text": "青菜出水了，火可以再大一點快炒收汁喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "青菜出水了，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "火可以再大一點快炒收汁喔。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_reduce_ok": {
   "persona": "toxic",
   "group": "praise",
   "text": "收汁收得剛好？難得喔！",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
   "pause": 0.14,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "收汁收得剛好？",
-    "pitch_st": 5.0,
-    "range": 1.22,
-    "speed": 1.08,
-    "tail_st": 3.0,
-    "gain_db": 0.5
-   },
-   {
-    "text": "難得喔！",
-    "pitch_st": 4.0,
-    "range": 1.28,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "lufs_target": -13.5
  },
  "gentle_reduce_ok": {
   "persona": "gentle",
   "group": "praise",
   "text": "收汁剛剛好，油亮亮的，真棒！",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.2,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "收汁剛剛好，",
-    "pitch_st": 2.5,
-    "range": 1.15,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "油亮亮的，真棒！",
-    "pitch_st": 2.0,
-    "range": 1.15,
-    "speed": 0.98,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
  },
  "toxic_chicken_in": {
   "persona": "toxic",
   "group": "urge",
   "text": "雞腿下鍋了，油溫顧好，別讓它在裡面泡澡！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "雞腿下鍋了，",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "油溫顧好，別讓它在裡面泡澡！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "gentle_chicken_in": {
   "persona": "gentle",
   "group": "guide",
   "text": "雞腿下鍋囉，保持中小火，讓裡面慢慢炸熟。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "雞腿下鍋囉，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "保持中小火，讓裡面慢慢炸熟。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_chicken_turn": {
   "persona": "toxic",
   "group": "urge",
   "text": "翻一下啦，不然一面金一面白，難看死了！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "翻一下啦，",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "不然一面金一面白，難看死了！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "toxic_chicken_turn_2": {
   "persona": "toxic",
   "group": "urge",
   "text": "翻一下啦！一面金一面白，很難看耶！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "翻一下啦！",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "一面金一面白，很難看耶！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "toxic_chicken_turn_3": {
   "persona": "toxic",
   "group": "urge",
   "text": "雞腿都躺平不動了，快翻！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "雞腿都躺平不動了，",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "快翻！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "gentle_chicken_turn": {
   "persona": "gentle",
   "group": "urge",
   "text": "翻動一下雞腿，讓它均勻上色喔。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.14,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "翻動一下雞腿，",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.08,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "讓它均勻上色喔。",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.05,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
  },
  "gentle_chicken_turn_2": {
   "persona": "gentle",
   "group": "urge",
   "text": "輕輕翻一下，顏色會更漂亮。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.14,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "輕輕翻一下，",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.08,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "顏色會更漂亮。",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.05,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
  },
  "toxic_oil_too_hot": {
   "persona": "toxic",
   "group": "rage",
   "text": "油溫太高了！外面焦了裡面還在哭！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "油溫太高了！",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "外面焦了裡面還在哭！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "toxic_oil_too_hot_2": {
   "persona": "toxic",
   "group": "rage",
   "text": "油溫太高啦！雞腿外面在哀號！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "油溫太高啦！",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "雞腿外面在哀號！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "toxic_oil_too_hot_3": {
   "persona": "toxic",
   "group": "rage",
   "text": "油都快沸騰了，你想炸隕石嗎？",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "油都快沸騰了，",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "你想炸隕石嗎？",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": 3.5,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_oil_too_hot": {
   "persona": "gentle",
   "group": "urge",
   "text": "油溫太高囉，轉小一點，不然外面會先焦掉。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.14,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "油溫太高囉，",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.08,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "轉小一點，不然外面會先焦掉。",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.05,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
  },
  "gentle_oil_too_hot_2": {
   "persona": "gentle",
   "group": "urge",
   "text": "油溫有點高喔，轉小一點，讓裡面慢慢熟。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.14,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "油溫有點高喔，",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.08,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "轉小一點，讓裡面慢慢熟。",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.05,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
  },
  "gentle_oil_too_hot_3": {
   "persona": "gentle",
   "group": "urge",
   "text": "小心油溫，太高外面會先焦掉。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.14,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "小心油溫，",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.08,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "太高外面會先焦掉。",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.05,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
  },
  "toxic_oil_too_low": {
   "persona": "toxic",
   "group": "mock",
   "text": "油溫太低！雞腿正在大口吸油，你知道嗎？",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.4,
-  "lufs_target": -14.8,
-  "segments": [
-   {
-    "text": "油溫太低！",
-    "pitch_st": 0.5,
-    "range": 1.2,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": -0.5
-   },
-   {
-    "text": "雞腿正在大口吸油，你知道嗎？",
-    "pitch_st": -0.5,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": 3.0,
-    "gain_db": 0.5
-   }
-  ]
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
  },
  "toxic_oil_too_low_2": {
   "persona": "toxic",
   "group": "mock",
   "text": "油溫太低！雞腿正在吸油吸到飽！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.4,
-  "lufs_target": -14.8,
-  "segments": [
-   {
-    "text": "油溫太低！",
-    "pitch_st": 0.5,
-    "range": 1.2,
-    "speed": 0.92,
-    "tail_st": -0.5,
-    "gain_db": -0.5
-   },
-   {
-    "text": "雞腿正在吸油吸到飽！",
-    "pitch_st": -0.5,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -2.0,
-    "gain_db": 0.5
-   }
-  ]
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
  },
  "toxic_oil_too_low_3": {
   "persona": "toxic",
   "group": "mock",
   "text": "這油溫是在幫雞腿泡澡吧？",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.4,
-  "lufs_target": -14.8,
-  "segments": [
-   {
-    "text": "這油溫是在幫雞腿泡澡吧？",
-    "pitch_st": -0.5,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": 3.0,
-    "gain_db": 0.5
-   }
-  ]
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
  },
  "gentle_oil_too_low": {
   "persona": "gentle",
   "group": "guide",
   "text": "油溫偏低喔，雞腿會吸油，稍微加一點火。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "油溫偏低喔，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "雞腿會吸油，稍微加一點火。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "gentle_oil_too_low_2": {
   "persona": "gentle",
   "group": "guide",
   "text": "油溫偏低了，稍微加一點火，雞腿才不會吸油喔。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "油溫偏低了，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "稍微加一點火，雞腿才不會吸油喔。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "gentle_oil_too_low_3": {
   "persona": "gentle",
   "group": "guide",
   "text": "讓油溫回到中小火的範圍吧。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "讓油溫回到中小火的範圍吧。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_crisp_time": {
   "persona": "toxic",
   "group": "urge",
   "text": "裡面差不多熟了，還不搶酥？等什麼！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.06,
-  "lufs_target": -13.8,
-  "segments": [
-   {
-    "text": "裡面差不多熟了，還不搶酥？",
-    "pitch_st": 2.0,
-    "range": 1.1,
-    "speed": 1.3,
-    "tail_st": 2.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "等什麼！",
-    "pitch_st": 2.5,
-    "range": 1.12,
-    "speed": 1.24,
-    "tail_st": -0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
  },
  "gentle_crisp_time": {
   "persona": "gentle",
   "group": "urge",
   "text": "裡面快熟了，可以轉大火搶酥逼油囉。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.14,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "裡面快熟了，",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.08,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "可以轉大火搶酥逼油囉。",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.05,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
  },
  "toxic_crisp_ok": {
   "persona": "toxic",
   "group": "praise",
   "text": "搶酥成功？哼，算你有兩下子。",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
   "pause": 0.14,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "搶酥成功？",
-    "pitch_st": 5.0,
-    "range": 1.22,
-    "speed": 1.08,
-    "tail_st": 3.0,
-    "gain_db": 0.5
-   },
-   {
-    "text": "哼，算你有兩下子。",
-    "pitch_st": 4.0,
-    "range": 1.28,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "lufs_target": -13.5
  },
  "gentle_crisp_ok": {
   "persona": "gentle",
   "group": "praise",
   "text": "搶酥成功，外皮會很酥脆喔！",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.2,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "搶酥成功，",
-    "pitch_st": 2.5,
-    "range": 1.15,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "外皮會很酥脆喔！",
-    "pitch_st": 2.0,
-    "range": 1.15,
-    "speed": 0.98,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
  },
  "toxic_raw_warn": {
   "persona": "toxic",
   "group": "rage",
   "text": "這樣就想起鍋？裡面還是生的吧！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "這樣就想起鍋？",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 3.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "裡面還是生的吧！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_raw_warn": {
   "persona": "gentle",
   "group": "urge",
   "text": "好像還有點生，再等一下下喔。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.14,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "好像還有點生，",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.08,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "再等一下下喔。",
-    "pitch_st": 1.0,
-    "range": 1.06,
-    "speed": 1.05,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
  },
  "toxic_result_s": {
   "persona": "toxic",
   "group": "praise",
   "text": "可以出師了！這盤我收走了！",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
   "pause": 0.14,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "可以出師了！",
-    "pitch_st": 5.0,
-    "range": 1.22,
-    "speed": 1.08,
-    "tail_st": 1.5,
-    "gain_db": 0.5
-   },
-   {
-    "text": "這盤，我收走了！",
-    "pitch_st": 4.0,
-    "range": 1.28,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "lufs_target": -13.5
  },
  "toxic_result_s_2": {
   "persona": "toxic",
   "group": "praise",
   "text": "不得了！連我都想拜你為師了！",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
   "pause": 0.14,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "不得了！",
-    "pitch_st": 5.0,
-    "range": 1.22,
-    "speed": 1.08,
-    "tail_st": 1.5,
-    "gain_db": 0.5
-   },
-   {
-    "text": "連我都想拜你為師了！",
-    "pitch_st": 4.0,
-    "range": 1.28,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 1.0
-   }
-  ]
+  "lufs_target": -13.5
  },
  "gentle_result_s": {
   "persona": "gentle",
   "group": "praise",
   "text": "太完美了！你已經是火候大師了！",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.2,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "太完美了！",
-    "pitch_st": 2.5,
-    "range": 1.15,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "你已經是火候大師了！",
-    "pitch_st": 2.0,
-    "range": 1.15,
-    "speed": 0.98,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
  },
  "gentle_result_s_2": {
   "persona": "gentle",
   "group": "praise",
   "text": "太完美了！你就是火候大師！",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.2,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "太完美了！",
-    "pitch_st": 2.5,
-    "range": 1.15,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "你就是火候大師！",
-    "pitch_st": 2.0,
-    "range": 1.15,
-    "speed": 0.98,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
  },
  "gentle_result_s_3": {
   "persona": "gentle",
   "group": "praise",
   "text": "太棒了，這道菜堪稱藝術品！",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.2,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "太棒了，",
-    "pitch_st": 2.5,
-    "range": 1.15,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "這道菜堪稱藝術品！",
-    "pitch_st": 2.0,
-    "range": 1.15,
-    "speed": 0.98,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
  },
  "toxic_result_a": {
   "persona": "toxic",
   "group": "sneer",
   "text": "還不錯嘛，勉強讓你過關。",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
   "pause": 0.55,
-  "lufs_target": -17.0,
-  "segments": [
-   {
-    "text": "還不錯嘛，",
-    "pitch_st": -3.5,
-    "range": 0.95,
-    "speed": 0.82,
-    "tail_st": -2.0,
-    "gain_db": -1.0
-   },
-   {
-    "text": "勉強，讓你過關。",
-    "pitch_st": -4.0,
-    "range": 1.0,
-    "speed": 0.8,
-    "tail_st": -2.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -16.0
  },
  "toxic_result_a_2": {
   "persona": "toxic",
   "group": "sneer",
   "text": "還不錯嘛，差一點就能超越我了。",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
   "pause": 0.55,
-  "lufs_target": -17.0,
-  "segments": [
-   {
-    "text": "還不錯嘛，",
-    "pitch_st": -3.5,
-    "range": 0.95,
-    "speed": 0.82,
-    "tail_st": -2.0,
-    "gain_db": -1.0
-   },
-   {
-    "text": "差一點就能超越我了。",
-    "pitch_st": -4.0,
-    "range": 1.0,
-    "speed": 0.8,
-    "tail_st": -2.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -16.0
  },
  "toxic_result_a_3": {
   "persona": "toxic",
   "group": "sneer",
   "text": "嗯，可以吃，沒讓我失望。",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
   "pause": 0.55,
-  "lufs_target": -17.0,
-  "segments": [
-   {
-    "text": "嗯，可以吃，沒讓我失望。",
-    "pitch_st": -4.0,
-    "range": 1.0,
-    "speed": 0.8,
-    "tail_st": -2.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -16.0
  },
  "gentle_result_a": {
   "persona": "gentle",
   "group": "praise",
   "text": "很棒喔！再練習一下就能拿到Ｓ級了。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.2,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "很棒喔！",
-    "pitch_st": 2.5,
-    "range": 1.15,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "再練習一下就能拿到Ｓ級了。",
-    "pitch_st": 2.0,
-    "range": 1.15,
-    "speed": 0.98,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
  },
  "gentle_result_a_2": {
   "persona": "gentle",
   "group": "praise",
   "text": "很棒喔！再調整一下就是Ｓ級了。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.2,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "很棒喔！",
-    "pitch_st": 2.5,
-    "range": 1.15,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "再調整一下就是Ｓ級了。",
-    "pitch_st": 2.0,
-    "range": 1.15,
-    "speed": 0.98,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
  },
  "gentle_result_a_3": {
   "persona": "gentle",
   "group": "praise",
   "text": "做得很好，繼續加油！",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.2,
-  "lufs_target": -14.5,
-  "segments": [
-   {
-    "text": "做得很好，",
-    "pitch_st": 2.5,
-    "range": 1.15,
-    "speed": 1.02,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "繼續加油！",
-    "pitch_st": 2.0,
-    "range": 1.15,
-    "speed": 0.98,
-    "tail_st": 0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
  },
  "toxic_result_b": {
   "persona": "toxic",
   "group": "sneer",
   "text": "這盤…只能說勉強能吃。",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
   "pause": 0.55,
-  "lufs_target": -17.0,
-  "segments": [
-   {
-    "text": "這盤……",
-    "pitch_st": -3.5,
-    "range": 0.95,
-    "speed": 0.82,
-    "tail_st": -2.0,
-    "gain_db": -1.0
-   },
-   {
-    "text": "只能說，",
-    "pitch_st": -3.5,
-    "range": 0.95,
-    "speed": 0.82,
-    "tail_st": -2.0,
-    "gain_db": -1.0
-   },
-   {
-    "text": "勉強能吃。",
-    "pitch_st": -4.0,
-    "range": 1.0,
-    "speed": 0.8,
-    "tail_st": -2.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -16.0
  },
  "toxic_result_b_2": {
   "persona": "toxic",
   "group": "sneer",
   "text": "這盤…勉強算是食物吧。",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
   "pause": 0.55,
-  "lufs_target": -17.0,
-  "segments": [
-   {
-    "text": "這盤……",
-    "pitch_st": -3.5,
-    "range": 0.95,
-    "speed": 0.82,
-    "tail_st": -2.0,
-    "gain_db": -1.0
-   },
-   {
-    "text": "勉強，算是食物吧。",
-    "pitch_st": -4.0,
-    "range": 1.0,
-    "speed": 0.8,
-    "tail_st": -2.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -16.0
  },
  "toxic_result_b_3": {
   "persona": "toxic",
   "group": "sneer",
   "text": "吃是能吃，但別說是我教的。",
   "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
   "pause": 0.55,
-  "lufs_target": -17.0,
-  "segments": [
-   {
-    "text": "吃是能吃，",
-    "pitch_st": -3.5,
-    "range": 0.95,
-    "speed": 0.82,
-    "tail_st": -2.0,
-    "gain_db": -1.0
-   },
-   {
-    "text": "但別說，是我教的。",
-    "pitch_st": -4.0,
-    "range": 1.0,
-    "speed": 0.8,
-    "tail_st": -2.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -16.0
  },
  "gentle_result_b": {
   "persona": "gentle",
   "group": "comfort",
   "text": "有做出來就很棒了，下次注意火候會更好。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "有做出來就很棒了，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "下次注意火候會更好。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "gentle_result_b_2": {
   "persona": "gentle",
   "group": "comfort",
   "text": "有完成就很棒了，下次注意火候會更好。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "有完成就很棒了，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "下次注意火候會更好。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "gentle_result_b_3": {
   "persona": "gentle",
   "group": "comfort",
   "text": "不錯喔，再練習一下會更進步。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "不錯喔，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "再練習一下會更進步。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "toxic_result_fail": {
   "persona": "toxic",
   "group": "rage",
   "text": "這是什麼東西？拿去餵隔壁的貓吧！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "這是什麼東西？",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 3.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "拿去餵隔壁的貓吧！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "toxic_result_fail_2": {
   "persona": "toxic",
   "group": "rage",
   "text": "這是什麼？拿去餵隔壁的貓吧！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "這是什麼？",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 3.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "拿去餵隔壁的貓吧！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "toxic_result_fail_3": {
   "persona": "toxic",
   "group": "rage",
   "text": "廚房著火警報差點被你觸發了！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "廚房著火警報差點被你觸發了！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_result_fail": {
   "persona": "gentle",
   "group": "comfort",
   "text": "沒關係，失敗是成功之母，我們再試一次！",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "沒關係，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "失敗是成功之母，我們再試一次！",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "gentle_result_fail_2": {
   "persona": "gentle",
   "group": "comfort",
   "text": "沒關係，失敗是成功之母，再試一次吧！",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "沒關係，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "失敗是成功之母，再試一次吧！",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "gentle_result_fail_3": {
   "persona": "gentle",
   "group": "comfort",
   "text": "別氣餒，我們一起找出原因再來一次。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "別氣餒，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "我們一起找出原因再來一次。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "toxic_fail_burnt": {
   "persona": "toxic",
   "group": "rage",
   "text": "焦成這樣，是在做木炭烤肉嗎？",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "焦成這樣，",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "是在做木炭烤肉嗎？",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": 3.5,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_fail_burnt": {
   "persona": "gentle",
   "group": "comfort",
   "text": "有點焦了，下次早一點起鍋喔。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "有點焦了，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "下次早一點起鍋喔。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "toxic_fail_raw": {
   "persona": "toxic",
   "group": "rage",
   "text": "太早起鍋，這還是生的！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "太早起鍋，",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "這還是生的！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_fail_raw": {
   "persona": "gentle",
   "group": "comfort",
   "text": "還有點生喔，下次多煎一會兒。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "還有點生喔，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "下次多煎一會兒。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "toxic_fail_no_oil": {
   "persona": "toxic",
   "group": "rage",
   "text": "沒倒油就下鍋，整個黏在鍋底救不回來了！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "沒倒油就下鍋，",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "整個黏在鍋底救不回來了！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_fail_no_oil": {
   "persona": "gentle",
   "group": "comfort",
   "text": "沒有倒油，蛋黏鍋了，下次先倒油喔。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "沒有倒油，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "蛋黏鍋了，下次先倒油喔。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "toxic_fail_high": {
   "persona": "toxic",
   "group": "rage",
   "text": "大火一路催到底，外焦內生！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "大火一路催到底，",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "外焦內生！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_fail_high": {
   "persona": "gentle",
   "group": "comfort",
   "text": "火一直太大，外面焦了裡面卻沒熟，下次轉小火喔。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "火一直太大，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "外面焦了裡面卻沒熟，下次轉小火喔。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "toxic_fail_broken": {
   "persona": "toxic",
   "group": "rage",
   "text": "蛋黃都破了，流得滿鍋都是！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "蛋黃都破了，",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "流得滿鍋都是！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_fail_broken": {
   "persona": "gentle",
   "group": "comfort",
   "text": "蛋黃破掉了，火小一點、動作輕一點就好。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "蛋黃破掉了，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "火小一點、動作輕一點就好。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "toxic_fail_dry": {
   "persona": "toxic",
   "group": "rage",
   "text": "炒蛋炒成乾飯了，咬下去會卡牙！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "炒蛋炒成乾飯了，",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "咬下去會卡牙！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_fail_dry": {
   "persona": "gentle",
   "group": "comfort",
   "text": "炒蛋有點老了，下次早點起鍋，保持滑嫩喔。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "炒蛋有點老了，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "下次早點起鍋，保持滑嫩喔。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "toxic_fail_watery": {
   "persona": "toxic",
   "group": "rage",
   "text": "青菜出水軟爛，根本是煮青菜湯！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "青菜出水軟爛，",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "根本是煮青菜湯！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_fail_watery": {
   "persona": "gentle",
   "group": "comfort",
   "text": "青菜出水了，下次火大一點快炒喔。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "青菜出水了，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "下次火大一點快炒喔。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "toxic_fail_crisp_out_raw": {
   "persona": "toxic",
   "group": "rage",
   "text": "外焦內生！外面是餅乾，裡面還是生肉！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "外焦內生！",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "外面是餅乾，裡面還是生肉！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_fail_crisp_out_raw": {
   "persona": "gentle",
   "group": "comfort",
   "text": "外面焦了但裡面沒熟，油溫太高了，下次先用中小火喔。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "外面焦了但裡面沒熟，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "油溫太高了，下次先用中小火喔。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "toxic_fail_soggy": {
   "persona": "toxic",
   "group": "rage",
   "text": "油溫太低，整支吸油軟爛，像泡油的海綿！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "油溫太低，",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "整支吸油軟爛，像泡油的海綿！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_fail_soggy": {
   "persona": "gentle",
   "group": "comfort",
   "text": "油溫太低，雞腿吸了好多油，下次讓油溫高一點喔。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "油溫太低，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "雞腿吸了好多油，下次讓油溫高一點喔。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "toxic_fail_bloody": {
   "persona": "toxic",
   "group": "rage",
   "text": "還沒炸熟，裡面還帶血水！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "還沒炸熟，",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "裡面還帶血水！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_fail_bloody": {
   "persona": "gentle",
   "group": "comfort",
   "text": "裡面還沒熟透，下次再多炸一會兒喔。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "裡面還沒熟透，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "下次再多炸一會兒喔。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "toxic_fail_no_food": {
   "persona": "toxic",
   "group": "rage",
   "text": "鍋子裡空空的，你是在煎空氣嗎？",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "鍋子裡空空的，",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "你是在煎空氣嗎？",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": 3.5,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_fail_no_food": {
   "persona": "gentle",
   "group": "comfort",
   "text": "還沒放食材下鍋呢，我們重新來一次吧。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "還沒放食材下鍋呢，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "我們重新來一次吧。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  },
  "toxic_no_oil_greens": {
   "persona": "toxic",
   "group": "rage",
   "text": "沒倒油就爆香？蒜頭在鍋裡乾烤，等著黏鍋吧！",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "沒倒油就爆香？",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 3.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "蒜頭在鍋裡乾烤，等著黏鍋吧！",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": -1.0,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_no_oil_greens": {
   "persona": "gentle",
   "group": "guide",
   "text": "記得先倒油喔，沒有油，蒜頭很容易焦。",
   "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
   "pause": 0.24,
-  "lufs_target": -15.0,
-  "segments": [
-   {
-    "text": "記得先倒油喔，",
-    "pitch_st": 0.0,
-    "range": 1.05,
-    "speed": 0.96,
-    "tail_st": 0.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "沒有油，蒜頭很容易焦。",
-    "pitch_st": -0.5,
-    "range": 1.05,
-    "speed": 0.95,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   }
-  ]
+  "lufs_target": -15.0
  },
  "toxic_fail_no_flip": {
   "persona": "toxic",
   "group": "rage",
   "text": "從頭到尾不翻面，你是在煎牛排還是在曬單邊？",
   "voice": "zh-CN-YunjianNeural",
-  "pause": 0.3,
-  "lufs_target": -13.0,
-  "segments": [
-   {
-    "text": "從頭到尾不翻面，",
-    "pitch_st": 3.0,
-    "range": 1.18,
-    "speed": 1.04,
-    "tail_st": 1.0,
-    "gain_db": 0.0
-   },
-   {
-    "text": "你是在煎牛排還是在曬單邊？",
-    "pitch_st": 2.0,
-    "range": 1.25,
-    "speed": 0.96,
-    "tail_st": 3.5,
-    "gain_db": 1.5
-   }
-  ]
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
  },
  "gentle_fail_no_flip": {
   "persona": "gentle",
   "group": "comfort",
   "text": "牛排要記得翻面喔，兩面都煎出焦香才好吃。",
   "voice": "zh-TW-YunJheNeural",
-  "pause": 0.42,
-  "lufs_target": -16.5,
-  "segments": [
-   {
-    "text": "牛排要記得翻面喔，",
-    "pitch_st": -1.5,
-    "range": 1.0,
-    "speed": 0.89,
-    "tail_st": -0.5,
-    "gain_db": 0.0
-   },
-   {
-    "text": "兩面都煎出焦香才好吃。",
-    "pitch_st": -2.0,
-    "range": 1.02,
-    "speed": 0.89,
-    "tail_st": -1.0,
-    "gain_db": 0.0
-   }
-  ]
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
+ },
+ "toxic_start_salmon": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "香煎鮭魚排？皮煎不脆，你就自己吞下去！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_start_gyoza": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "冰花鍋貼？煎、悶、收，哪一步搞砸我都看得出來！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_salmon_in": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "魚皮朝下！放著就好，手不要在那邊給我亂戳！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_no_oil_fish": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "沒倒油就下鮭魚？魚皮整片黏鍋，你賠我！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_fish_oil_cold": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "鍋子冰冰的就下魚？你是在幫牠做冰敷嗎？",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_salmon_low": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "火這麼小，魚皮軟趴趴，跟溼抹布有什麼兩樣！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_salmon_low_2": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "這種火候煎到明天，皮也不會脆啦！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_salmon_hot": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "火這麼大！皮焦了裡面還是生的，你懂不懂啊？",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_salmon_hot_2": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "大火煎魚？你是在燒魚還是在煎魚？",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_skin_burn": {
+  "persona": "toxic",
+  "group": "urge",
+  "text": "魚皮要焦了啦！還不翻面？",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
+ },
+ "toxic_skin_burn_2": {
+  "persona": "toxic",
+  "group": "urge",
+  "text": "聞到焦味沒有？你的鼻子是裝飾品嗎？",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
+ },
+ "toxic_fish_flip": {
+  "persona": "toxic",
+  "group": "urge",
+  "text": "皮已經脆了，還愣在那裡幹嘛？翻面！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
+ },
+ "toxic_fish_flip_2": {
+  "persona": "toxic",
+  "group": "urge",
+  "text": "好了沒？快翻面，別等它變黑炭！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
+ },
+ "toxic_skin_ok": {
+  "persona": "toxic",
+  "group": "praise",
+  "text": "喲？這魚皮煎得還像樣嘛！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
+  "pause": 0.14,
+  "lufs_target": -13.5
+ },
+ "toxic_baste_ok": {
+  "persona": "toxic",
+  "group": "sneer",
+  "text": "奶油香草淋下去，邊淋邊煎，別偷懶！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
+  "pause": 0.55,
+  "lufs_target": -16.0
+ },
+ "toxic_baste_early": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "皮還朝下就淋奶油？脆皮全給你泡爛了！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_gyoza_in": {
+  "persona": "toxic",
+  "group": "urge",
+  "text": "排整齊一點！歪七扭八的，客人看了都沒胃口！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
+ },
+ "toxic_no_oil_gyoza": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "沒倒油就排鍋貼？整排黏底，等著哭吧！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_no_water": {
+  "persona": "toxic",
+  "group": "urge",
+  "text": "底都金黃了，還不倒粉水？想煎成鍋巴喔？",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
+ },
+ "toxic_no_water_2": {
+  "persona": "toxic",
+  "group": "urge",
+  "text": "好了沒？再不倒水，底就要焦啦！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
+ },
+ "toxic_water_early": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "底都還沒上色就倒水？你急什麼！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_water_in": {
+  "persona": "toxic",
+  "group": "sneer",
+  "text": "滋啦一聲才對！蓋子蓋好，不准偷看！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
+  "pause": 0.55,
+  "lufs_target": -16.0
+ },
+ "toxic_lid_wait": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "手拿開！蓋子一掀，蒸氣全跑光了！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_lid_wait_2": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "偷看什麼？裡面的肉還沒熟啦！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_uncover_early": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "這麼早開蓋？裡面的肉還是生的啊！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_uncover_now": {
+  "persona": "toxic",
+  "group": "urge",
+  "text": "還悶？皮要泡爛啦！快開蓋！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
+ },
+ "toxic_uncover_now_2": {
+  "persona": "toxic",
+  "group": "urge",
+  "text": "好了沒？開蓋收乾，冰花等著呢！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
+ },
+ "toxic_uncover_ok": {
+  "persona": "toxic",
+  "group": "sneer",
+  "text": "嗯，蓋子開得是時候，現在把水收乾！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
+  "pause": 0.55,
+  "lufs_target": -16.0
+ },
+ "toxic_crust_burn": {
+  "persona": "toxic",
+  "group": "urge",
+  "text": "冰花要燒焦了！眼睛睜大一點啦！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
+ },
+ "toxic_crust_burn_2": {
+  "persona": "toxic",
+  "group": "urge",
+  "text": "再不起鍋，冰花就變黑網子了！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
+ },
+ "toxic_crust_ok": {
+  "persona": "toxic",
+  "group": "praise",
+  "text": "哇！這冰花，金黃酥脆，漂亮！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
+  "pause": 0.14,
+  "lufs_target": -13.5
+ },
+ "toxic_fail_stick_fish": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "魚皮全黏在鍋底，你是在刮鍋巴嗎？",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_fail_soft_skin": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "這魚皮軟爛成這樣，跟溼抹布有什麼兩樣？",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_fail_no_flip_fish": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "翻面都不會？上面那塊肉還是生的！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_fail_dry_fish": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "好好一塊鮭魚，給你煎成柴魚乾！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_fail_no_food_fish": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "魚呢？你端一個空鍋給我看？",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_fail_stick_gyoza": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "整排黏死在鍋底，皮破餡流，慘不忍睹！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_fail_filling_raw": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "裡面的肉還是生的！你想害客人拉肚子嗎？",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_fail_lid_on": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "蓋子都沒開就端出來？軟爛爛的是什麼鬼！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_fail_no_crust": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "冰花呢？濕答答一攤，你跟我說這是冰花鍋貼？",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_fail_no_food_gyoza": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "鍋貼呢？煎空氣還要我幫你鼓掌嗎？",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_start_shrimp": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "蒜蓉奶油大蝦！蒜末焦掉，蝦子再大隻也救不回來！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_start_teriyaki": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "照燒雞腿排？醬汁火一大，三秒就變黑炭！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_start_sanbei": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "三杯雞！麻油爆薑用大火？你想苦死誰！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_start_pork_belly": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "隱藏菜色讓你做到了？豬皮不脆，我當場翻臉！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_garlic_go": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "蒜末下去了，盯緊它，一下子就焦！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_thigh_in_go": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "雞皮朝下，不要一直去翻它！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_ginger_go": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "老薑下鍋，給我小火慢慢煸！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_pork_in_go": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "皮朝下！小火！急什麼急！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_garlic_ok": {
+  "persona": "toxic",
+  "group": "sneer",
+  "text": "嗯，蒜香出來了，這才像樣。",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
+  "pause": 0.55,
+  "lufs_target": -16.0
+ },
+ "toxic_shrimp_flip_ok": {
+  "persona": "toxic",
+  "group": "praise",
+  "text": "蝦子紅得漂亮，下手夠準！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
+  "pause": 0.14,
+  "lufs_target": -13.5
+ },
+ "toxic_butter_toss_ok": {
+  "persona": "toxic",
+  "group": "sneer",
+  "text": "奶油裹得亮晶晶，有兩下子！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
+  "pause": 0.55,
+  "lufs_target": -16.0
+ },
+ "toxic_thigh_ok": {
+  "persona": "toxic",
+  "group": "praise",
+  "text": "喀滋喀滋的雞皮，算你行！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
+  "pause": 0.14,
+  "lufs_target": -13.5
+ },
+ "toxic_meat_ok": {
+  "persona": "toxic",
+  "group": "sneer",
+  "text": "肉熟得剛好，還算有腦袋。",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
+  "pause": 0.55,
+  "lufs_target": -16.0
+ },
+ "toxic_sauce_ok": {
+  "persona": "toxic",
+  "group": "praise",
+  "text": "醬汁油亮掛肉，漂亮！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
+  "pause": 0.14,
+  "lufs_target": -13.5
+ },
+ "toxic_sauce_burn": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "糖焦了啦！火關小一點！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_ginger_ok": {
+  "persona": "toxic",
+  "group": "sneer",
+  "text": "薑片捲邊了，香！這步算你過。",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
+  "pause": 0.55,
+  "lufs_target": -16.0
+ },
+ "toxic_pieces_ok": {
+  "persona": "toxic",
+  "group": "sneer",
+  "text": "雞塊炒得金黃，不錯嘛。",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
+  "pause": 0.55,
+  "lufs_target": -16.0
+ },
+ "toxic_reduce3_ok": {
+  "persona": "toxic",
+  "group": "sneer",
+  "text": "汁收得恰到好處，可以！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
+  "pause": 0.55,
+  "lufs_target": -16.0
+ },
+ "toxic_basil_ok": {
+  "persona": "toxic",
+  "group": "praise",
+  "text": "九層塔一下去，整條街都聞到了！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
+  "pause": 0.14,
+  "lufs_target": -13.5
+ },
+ "toxic_pork_in_ok": {
+  "persona": "toxic",
+  "group": "sneer",
+  "text": "豬皮逼出油了，聽那聲音！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
+  "pause": 0.55,
+  "lufs_target": -16.0
+ },
+ "toxic_pork_flip_ok": {
+  "persona": "toxic",
+  "group": "praise",
+  "text": "四面都鎖住了，漂亮！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
+  "pause": 0.14,
+  "lufs_target": -13.5
+ },
+ "toxic_herbs_ok": {
+  "persona": "toxic",
+  "group": "praise",
+  "text": "咔滋脆皮！這手火候，我服！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
+  "pause": 0.14,
+  "lufs_target": -13.5
+ },
+ "toxic_step_early": {
+  "persona": "toxic",
+  "group": "urge",
+  "text": "急什麼！還沒到火候就動手！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
+ },
+ "toxic_step_late": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "睡著啦？都煎過頭了！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_step_burn": {
+  "persona": "toxic",
+  "group": "urge",
+  "text": "焦味都飄出來了！看著點！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
+ },
+ "toxic_golden_now": {
+  "persona": "toxic",
+  "group": "urge",
+  "text": "就是現在！還發什麼呆！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 25,
+  "pause": 0.05,
+  "lufs_target": -14.0
+ },
+ "toxic_time_up": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "時間到！客人都餓到回家了！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_fail_shrimp": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "蝦子縮成這樣，是蝦米吧！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_fail_teriyaki": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "這哪是照燒，這是照燒焦！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_fail_sanbei": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "三杯變三碗苦水，你自己喝！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_fail_pork_belly": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "主廚秘製被你做成主廚悲劇！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_finale_1": {
+  "persona": "toxic",
+  "group": "sneer",
+  "text": "哼，別以為過完這十道菜就了不起了……",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -3.5,
+  "pitch_hz": -4,
+  "rate": -14,
+  "pause": 0.55,
+  "lufs_target": -16.0
+ },
+ "toxic_finale_3": {
+  "persona": "toxic",
+  "group": "praise",
+  "text": "火候大師！這個稱號，你受得起！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
+  "pause": 0.14,
+  "lufs_target": -13.5
+ },
+ "toxic_finale_4": {
+  "persona": "toxic",
+  "group": "mock",
+  "text": "別高興太早，我的秘製脆皮豬五花，等你來挑戰！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": -2.0,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.34,
+  "lufs_target": -15.0
+ },
+ "toxic_cold_pan": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "鍋子冰冰的就下料？你在幫它退冰嗎？",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_no_oil_new": {
+  "persona": "toxic",
+  "group": "rage",
+  "text": "沒倒油就下鍋？等著黏鍋底哭吧！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 4.0,
+  "pitch_hz": 5,
+  "rate": 12,
+  "pause": 0.22,
+  "lufs_target": -13.0
+ },
+ "toxic_finale_2": {
+  "persona": "toxic",
+  "group": "praise",
+  "text": "……算我服了你！這手火候，連我都挑不出半點毛病！",
+  "voice": "zh-CN-YunjianNeural",
+  "pitch_pct": 5.5,
+  "pitch_hz": 7,
+  "rate": 10,
+  "pause": 0.14,
+  "lufs_target": -13.5
+ },
+ "gentle_start_salmon": {
+  "persona": "gentle",
+  "group": "guide",
+  "text": "今天煎鮭魚排，魚皮朝下，用中小火慢慢逼油喔。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
+  "pause": 0.24,
+  "lufs_target": -15.0
+ },
+ "gentle_start_gyoza": {
+  "persona": "gentle",
+  "group": "guide",
+  "text": "來做冰花鍋貼，先煎底，再倒粉水蓋鍋悶蒸喔。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
+  "pause": 0.24,
+  "lufs_target": -15.0
+ },
+ "gentle_salmon_in": {
+  "persona": "gentle",
+  "group": "guide",
+  "text": "鮭魚下鍋了，魚皮朝下，保持中小火，耐心等它變脆。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
+  "pause": 0.24,
+  "lufs_target": -15.0
+ },
+ "gentle_no_oil_fish": {
+  "persona": "gentle",
+  "group": "guide",
+  "text": "哎呀，還沒倒油，魚皮會黏住，下次先倒一點油喔。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
+  "pause": 0.24,
+  "lufs_target": -15.0
+ },
+ "gentle_fish_oil_cold": {
+  "persona": "gentle",
+  "group": "guide",
+  "text": "鍋子還不夠熱喔，熱鍋再下魚皮才不會黏。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
+  "pause": 0.24,
+  "lufs_target": -15.0
+ },
+ "gentle_salmon_low": {
+  "persona": "gentle",
+  "group": "soothe",
+  "text": "火有點小，魚皮不容易脆，轉到中小火吧。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -1.5,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.3,
+  "lufs_target": -15.5
+ },
+ "gentle_salmon_low_2": {
+  "persona": "gentle",
+  "group": "soothe",
+  "text": "溫度再高一點點，魚皮才會酥脆喔。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -1.5,
+  "pitch_hz": -2,
+  "rate": -6,
+  "pause": 0.3,
+  "lufs_target": -15.5
+ },
+ "gentle_skin_burn": {
+  "persona": "gentle",
+  "group": "urge",
+  "text": "魚皮顏色很深了，趕快翻面吧。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
+ },
+ "gentle_skin_burn_2": {
+  "persona": "gentle",
+  "group": "urge",
+  "text": "差不多了，再煎下去會焦喔。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
+ },
+ "gentle_fish_flip": {
+  "persona": "gentle",
+  "group": "urge",
+  "text": "魚皮金黃酥脆了，可以翻面囉。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
+ },
+ "gentle_fish_flip_2": {
+  "persona": "gentle",
+  "group": "urge",
+  "text": "漂亮，輕輕翻面吧。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
+ },
+ "gentle_skin_ok": {
+  "persona": "gentle",
+  "group": "praise",
+  "text": "哇，魚皮金黃酥脆，煎得真好！",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
+ },
+ "gentle_baste_ok": {
+  "persona": "gentle",
+  "group": "praise",
+  "text": "奶油香草下鍋了，用湯匙慢慢澆淋喔。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
+ },
+ "gentle_baste_early": {
+  "persona": "gentle",
+  "group": "guide",
+  "text": "奶油等翻面以後再下，魚皮才會保持酥脆喔。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
+  "pause": 0.24,
+  "lufs_target": -15.0
+ },
+ "gentle_no_oil_gyoza": {
+  "persona": "gentle",
+  "group": "guide",
+  "text": "記得先倒油喔，不然鍋貼會黏在鍋底。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
+  "pause": 0.24,
+  "lufs_target": -15.0
+ },
+ "gentle_no_water": {
+  "persona": "gentle",
+  "group": "urge",
+  "text": "底部煎香了，可以倒粉水蓋鍋悶蒸囉。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
+ },
+ "gentle_no_water_2": {
+  "persona": "gentle",
+  "group": "urge",
+  "text": "現在倒粉水剛剛好喔。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
+ },
+ "gentle_water_early": {
+  "persona": "gentle",
+  "group": "guide",
+  "text": "下次先把底部煎出金黃色，再倒粉水喔。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
+  "pause": 0.24,
+  "lufs_target": -15.0
+ },
+ "gentle_water_in": {
+  "persona": "gentle",
+  "group": "guide",
+  "text": "粉水下鍋，蓋上鍋蓋，讓蒸氣把內餡悶熟。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
+  "pause": 0.24,
+  "lufs_target": -15.0
+ },
+ "gentle_uncover_early": {
+  "persona": "gentle",
+  "group": "guide",
+  "text": "還沒悶熟就開蓋了，內餡可能還不夠熟喔。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 0.0,
+  "pitch_hz": 0,
+  "rate": -3,
+  "pause": 0.24,
+  "lufs_target": -15.0
+ },
+ "gentle_uncover_now_2": {
+  "persona": "gentle",
+  "group": "urge",
+  "text": "現在開蓋剛剛好喔。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
+ },
+ "gentle_uncover_ok": {
+  "persona": "gentle",
+  "group": "praise",
+  "text": "開蓋了，接下來把水分收乾，冰花就出來了。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
+ },
+ "gentle_crust_burn_2": {
+  "persona": "gentle",
+  "group": "urge",
+  "text": "差不多了，趕快起鍋喔。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 1.5,
+  "pitch_hz": 2,
+  "rate": 12,
+  "pause": 0.12,
+  "lufs_target": -14.5
+ },
+ "gentle_crust_ok": {
+  "persona": "gentle",
+  "group": "praise",
+  "text": "哇，冰花好漂亮，金黃酥脆！",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": 3.0,
+  "pitch_hz": 3,
+  "rate": 4,
+  "pause": 0.18,
+  "lufs_target": -14.5
+ },
+ "gentle_fail_dry_fish": {
+  "persona": "gentle",
+  "group": "comfort",
+  "text": "鮭魚煎太久變乾了，下次早一點起鍋喔。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
+ },
+ "gentle_fail_no_food_fish": {
+  "persona": "gentle",
+  "group": "comfort",
+  "text": "鮭魚還沒下鍋呢，我們重新來一次吧。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
+ },
+ "gentle_fail_no_food_gyoza": {
+  "persona": "gentle",
+  "group": "comfort",
+  "text": "鍋貼還沒下鍋呢，我們重新來一次吧。",
+  "voice": "zh-TW-YunJheNeural",
+  "pitch_pct": -2.5,
+  "pitch_hz": -3,
+  "rate": -10,
+  "pause": 0.4,
+  "lufs_target": -16.0
  }
 }

@@ -1,0 +1,435 @@
+
+0|Off
+1|Low
+2|Med-Low
+3|Medium
+4|High
+5|Perfect Fried Egg
+6|Control heat, fry gently\nNo sticking, no broken yolk
+7|Silky Scrambled Eggs
+8|Heat & stirring rhythm\nNot tough, not burnt
+9|Garlic Stir-Fried Greens
+10|Bloom garlic, stir on high\nServe as sauce reduces
+11|Thick-Cut Seared Steak
+12|Sear hot, flip on time\nButter, garlic, medium-rare
+13|Crispy-Skin Salmon
+14|Render skin on med-low\nFlip and butter-baste
+15|Golden Lace Gyoza
+16|Sear, add slurry, steam\nUncover for a lacy crust
+17|Garlic Butter Prawns
+18|Bloom garlic, sear prawns\nButter toss, don't overcook
+19|Crispy Fried Drumstick
+20|Cook through on med-low\nFinish hot for crunch
+21|Teriyaki Chicken Thigh
+22|Crisp skin, glaze the sauce\nHigh heat burns fast
+23|Three Cup Chicken
+24|Sesame oil ginger, reduce\nFinish with basil
+25|Chef's Crispy Pork Belly
+26|Render crisp, seal juices\nGarlic high-heat finish
+27|Sassy
+28|Kind
+29|Muted
+30|The pan is empty. You never cracked the egg!
+31|No oil or a cold pan: the egg is stuck for good!
+32|Egg into a cold pan: the white won't come off!
+33|Served too early. The white is still clear and raw!
+34|The white isn't fully set. A bit longer next time.
+35|Too hot: the yolk burst all over the pan!
+36|The bottom is charcoal. Egg-flavoured briquette!
+37|Bottom overdone: bitter black edges.
+38|Cooked too long, the yolk went hard!
+39|Set white, jammy yolk
+40|White undercooked
+41|Burnt bottom
+42|Overcooked
+43|Stuck and torn
+44|Raw, clear white
+45|Burnt edges
+46|Broken yolk
+47|White, with golden crispy edges
+48|Ordinary colour
+49|Medium-rare
+50|Rare, underdone
+51|Medium-well
+52|Well done
+53|Never flipped! One side is completely uncooked.
+54|Served too early: still raw and bleeding inside!
+55|Core temp too low, rarer than medium-rare.
+56|Blasted on high: burnt outside, raw inside!
+57|The surface is charred black. Way too hot.
+58|A little over-seared, crust too dark.
+59|One side lacks a crust. Sear both sides golden.
+60|Too long: the steak is well done and dry.
+61|Past medium-rare, lost some juice.
+62|No butter or garlic: less aroma and shine.
+63|Butter went in too early and scorched.
+64|No high-heat preheat and sear.
+65|Golden crust on both sides
+66|Charred surface
+67|One side under-seared
+68|Decent colour
+69|The pan is empty. No egg mixture yet!
+70|Served too early. Still liquid!
+71|Still a bit wet. Stir a little longer.
+72|Overcooked into dry rubbery lumps!
+73|Slightly overdone, not silky enough.
+74|No stirring: the bottom burnt into clumps!
+75|Bottom a bit burnt. Stir more often.
+76|No oil or cold pan: the eggs glued down!
+77|Never stirred. That's an omelette, not a scramble.
+78|Silky and just set
+79|Not set yet
+80|Dry and scorched
+81|A bit overdone
+82|Stuck in clumps
+83|Burnt clumps
+84|Runny and undercooked
+85|Dry, too dark
+86|Golden and silky
+87|Dark colour
+88|No greens in the pan yet!
+89|Served too early. The greens are raw!
+90|Greens still a bit raw. Stir more.
+91|No oil: scorched garlic and dull greens.
+92|No garlic bloom, so no garlic aroma.
+93|The garlic burnt and turned bitter.
+94|Too little heat or stirring: soggy boiled greens!
+95|A bit watery, not glossy green.
+96|Reduced too far: the greens are charcoal!
+97|Slightly overdone, charred edges.
+98|Just right, bright green
+99|Underdone
+100|Burnt
+101|Soggy and watery
+102|Slightly watery
+103|Just right, lightly charred
+104|A bit over, golden edges
+105|Burnt black
+106|Tough raw leaves
+107|Charred edges
+108|Browned edges, overdone
+109|Glossy green, perfect sauce
+110|No drumstick in the oil yet!
+111|Oil too hot: burnt outside, raw inside!
+112|Not cooked through, still pink inside!
+113|Almost done inside. Fry a bit more.
+114|The coating is burnt black!
+115|Coating too dark, a bit scorched.
+116|Oil too cold: greasy and soggy all over!
+117|Oil a bit cool, the chicken soaked up grease.
+118|No hot finish, so the skin isn't crisp enough.
+119|Never turned it, uneven colour.
+120|Coating still pale, not golden crisp.
+121|Fried too long, the meat is dry.
+122|Juicy and cooked through
+123|Undercooked inside
+124|Overcooked and dry
+125|Burnt coating
+126|Greasy, soggy coating
+127|Pale coating
+128|Coating too dark
+129|Golden but not crisp enough
+130|Golden and super crunchy
+131|Tender, perfectly cooked centre
+132|Raw centre
+133|No salmon in the pan yet!
+134|No oil: the skin stuck and tore off!
+135|Cold pan: the skin is glued down!
+136|Pan not hot enough, the skin stuck a little.
+137|Never flipped: the top is raw!
+138|Too hot: black skin, raw centre.
+139|Skin burnt black and stuck, bitter!
+140|Skin too dark, slightly scorched.
+141|Served too early, the centre is raw!
+142|Centre almost there. A little longer.
+143|Too low and flipped early: limp, soggy skin!
+144|Skin not crisp. Fry skin-down longer on med-low.
+145|Far too long: dry, flaky salmon!
+146|Overcooked, the fish is dry.
+147|No herb butter, less aroma.
+148|Basted skin-side down: the skin went soft.
+149|Served before the butter could baste.
+150|Burnt skin
+151|Stuck, torn skin
+152|Limp skin
+153|Skin too dark
+154|Crisp skin, dry flesh
+155|Crisp skin, rare centre
+156|Golden crisp, herb butter
+157|Golden crispy skin
+158|Juicy, cooked filling
+159|Raw filling
+160|Over-steamed, mushy
+161|No gyoza in the pan yet!
+162|No oil: the whole row stuck and ripped!
+163|No slurry and lid: raw filling, no lace!
+164|Uncovered too early, the filling is raw!
+165|Not steamed long enough, centre a bit raw.
+166|Crisped too far: lace and bottoms burnt!
+167|Lace too dark, a bit scorched.
+168|Never uncovered: soft skins, no lace!
+169|Water not gone: soggy bottom, no lace!
+170|Served too early: soggy, no lace.
+171|Lace not crisp yet. Cook off more water.
+172|Watered before the bottom browned.
+173|Steamed too long, skins went mushy.
+174|Burnt lace
+175|Soggy, no lace
+176|Soft lace
+177|Dark lace
+178|Golden lacy crust
+179|FAIL
+180|Time's up! You didn't serve before the countdown.
+181|Perfect heat control. Ready to serve!
+182|So close! Act on the golden timing for an S!
+183|Slightly over
+184|A few seconds too long. Serve a touch earlier.
+185|Slightly under
+186|Almost there. Wait a few seconds longer.
+187|Good job, but heat control needs to be steadier.
+208|The bottom is burning. Press Serve!
+209|Overcooking! Press Serve!
+210|About to burn. Press Serve!
+211|Surface nearly burnt. Press Serve!
+212|Coating nearly burnt: press Drain!
+213|Burning! Press Serve now!
+214|The lace is burning. Press Serve!
+215|Step 1: turn on Med-Low to preheat
+216|Step 2: press Oil so the skin won't stick
+217|Step 3: wait for 130°C before the salmon
+218|Pan too hot! Lower to Med-Low
+219|Step 3: press Salmon In, skin down
+220|Too hot! Back to Med-Low to render slowly
+221|Too low to crisp. Use Med-Low
+222|Step 4: stay on Med-Low and crisp the skin
+223|Step 5: skin is golden, press Flip!
+224|Step 6: press Baste for herb butter
+225|Step 7: keep basting until tender
+226|Step 8: centre is perfect, press Serve!
+227|Step 1: turn on Medium to preheat
+228|Step 2: press Oil so gyoza won't stick
+229|Step 3: wait for 140°C before the gyoza
+230|Step 3: press Gyoza In
+231|Step 4: sear the bottoms on Medium
+232|Step 5: bottoms golden, press Slurry+Lid!
+233|Step 6: steam covered. No peeking!
+234|Step 7: filling done, press Uncover!
+235|Step 8: cook off the water for the lace
+236|Step 8: keep going until golden and crisp
+237|Step 9: lacy crust ready, press Serve!
+238|Step 1: turn on Med-Low to preheat
+239|Step 2: press Oil or it will stick!
+240|Step 3: wait for 120°C, then press Crack
+241|Oil too hot! Lower the heat
+242|Step 3: temp is right, press Crack
+243|Step 4: stay low until the white sets
+244|Step 5: white set, yolk orange: press Serve!
+245|Step 1: High heat to preheat and sear
+246|Step 2: sear side one until golden brown
+247|Step 3: crust formed, press Flip!
+248|Step 4: sear side two
+249|Step 5: lower heat, press Butter
+250|Step 6: baste until 55–60°C (medium-rare)
+251|Step 7: medium-rare! Press Serve
+252|Core too hot, serve now!
+253|Step 1: turn on Med-Low to preheat
+254|Step 2: press Oil so it won't stick
+255|Step 3: wait for heat, then press Pour Egg
+256|Step 3: press Pour Egg
+257|Step 4: press Stir! Don't let it catch
+258|Step 4: stay low and Stir every few seconds
+259|Step 5: silky and set, press Serve now
+260|Step 1: turn on Medium or High
+261|Step 2: press Oil or the garlic burns!
+262|Step 3: oil is hot, press Garlic
+263|Step 4: once fragrant, add the greens
+264|Step 4: garlic ready, press Greens now!
+265|Step 5: press Toss! Keep it bright green
+266|Step 5: stir-fry hot, keep tossing
+267|Step 6: glossy sauce, press Serve!
+268|Step 1: Med-Low, heat oil to 160–170°C
+269|Step 2: wait for 155°C, then Fry
+270|Oil too hot! Turn it down
+271|Step 2: oil is ready, press Fry
+272|Too hot! Use Med-Low to cook through
+273|Oil too cool, use Med-Low
+274|Step 3: press Turn for even colour
+275|Step 3: hold 160–170°C to cook through
+276|Step 4: cooked! High heat, 185–195°C
+277|Step 4: crisping. Serve when golden
+278|Step 5: golden crunch! Press Drain
+284|Gas flame
+285|FIRE!
+289|Tutorial
+290|Battle
+291|Vol Hi
+292|Vol Mid
+293|Vol Off
+294|No BGM
+295|Music
+296|No SFX
+297|SFX
+299|Oil
+300|Crack
+301|Flip
+302|Butter
+303|Pour Egg
+304|Stir
+305|Garlic
+306|Greens
+307|Toss
+308|Fry
+309|Turn
+310|Salmon In
+311|Baste
+312|Gyoza In
+313|Slurry+Lid
+314|Uncover
+315|Drain
+316|Serve
+317|Back
+318|Tutorial
+319|Battle
+320|Timed
+322|Ready yet?
+323|Oil Temp
+324|Pan Temp
+325|HOT!
+326|GOOD
+327|LOW
+328|HIGH
+330|◆ RATING ◆
+331|Doneness: %s / %d%%
+332|Heat control: %s
+333|Look: %s
+334|Retry
+335|Next Dish
+336|Time score %d · %d s
+337|New record!
+338|Secret dish unlocked!
+339|Wok evolved!
+340|New pan unlocked!
+341|Perfect
+342|Good
+343|Fair
+344|Wild
+345|Master of Heat
+346|Time Attack
+347|Pans
+348|Finale
+349|Get 20★ (now %d/20)\nor clear all 10 dishes
+350|Mystery Dish ???
+351|Best %ds · %d pts
+352|Close
+353|● Equipped
+354|Tap to equip
+355|Get 24★ or clear all (now %d★)
+356|Get %d★ to unlock (now %d★)
+358|Main Menu
+359|Skip
+360|You finished all ten dishes. Your care shows in every step.
+361|Hmph. Don't think ten dishes makes you special...
+362|Your heat control is gentle and precise. I'm truly proud!
+363|...Fine, you win! I can't find a single flaw!
+364|Stars %d / 33    Main dishes %d / 10 cleared
+366|It isn't over yet...
+367|Chef's Crispy Pork Belly awaits your challenge!
+368|Garlic
+369|Prawns went in before the garlic bloomed.
+370|Garlic cooked too long, turning bitter.
+371|garlic aroma
+372|Prawns In
+373|Buttered before they turned pink: raw centres.
+374|Prawns seared too long, shrunk and tough.
+375|prawns
+376|Butter Toss
+377|Served before the butter coated them. Bland.
+378|Served late: shrunken, dry prawns.
+379|butter glaze
+380|Thigh In
+381|Flipped before the skin crisped. Flabby!
+382|Skin fried too long and went dark.
+383|golden skin
+384|Sauce went on before the meat was cooked.
+385|Meat side overcooked, the thigh is dry.
+386|doneness
+387|Teriyaki
+388|Served before the sauce thickened. Runny.
+389|Sauce over-reduced, sugar nearly burnt.
+390|thick glaze
+391|Ginger
+392|Chicken added before the ginger curled.
+393|Ginger fried too long, sesame oil turned bitter.
+394|curled ginger
+395|Chicken In
+396|Sauce before the chicken browned: gamey.
+397|Chicken stir-fried too long, turning tough.
+398|browned chicken
+399|3-Cup Sauce
+400|Basil added before the sauce reduced.
+401|Sauce nearly dry and about to burn.
+402|reduction
+403|Basil
+404|Served before the basil released its aroma.
+405|Basil cooked black, aroma gone.
+406|basil aroma
+407|Skin Down
+408|Flipped before the skin rendered. Rubbery!
+409|Skin fried too long and blackening.
+410|render the fat
+411|Sear Sides
+412|Herbs added before the juices were sealed.
+413|Seared too long, the meat is firm.
+414|seal the juices
+415|Crisp on High
+416|Served before the skin fully crackled.
+417|Too long on high, the crackling turned bitter.
+418|crackle the skin
+419|About to burn. Press Serve now!
+420|Step 1: press Oil, then set %s heat
+421|Step 1: set %s heat to preheat
+422|Not hot enough yet. Wait for the gold zone
+423|Hot enough! Press %s
+424|Too hot! Switch to %s
+425|Not enough heat, switch to %s
+426|Heat is good. Wait for %s
+427|Perfect timing! Press Serve
+428|Golden time! Press %s, then %s
+429|Golden time! Press %s
+430|The pan is empty. Nothing went in!
+431|Served before finishing all the steps!
+432|No oil: everything stuck to the pan!
+433|The pan wasn't hot yet, texture suffers.
+434|Way too hot, the whole pan burnt!
+435|Some spots scorched. Watch the heat.
+436|Juicy and springy
+437|Half-raw prawns
+438|Shrunken, overcooked
+439|Golden garlic butter prawns
+440|Crisp outside, juicy inside
+441|A bit dry
+442|Glossy teriyaki, crisp skin
+443|Tender and flavourful
+444|Not cooked yet
+445|Reduced too far
+446|Glossy glaze, fragrant basil
+447|Crisp skin, juicy meat
+448|Overcooked, firm
+449|Crackling and juicy
+450|Black and bitter
+451|Half-raw
+452|Dark colour
+453|Ch.1 Warm-up
+454|Ch.2 Battle
+455|Ch.3 Peak
+456|★ Secret
+457|Classic Cast Iron
+458|Traditional Taiwanese Iron Wok
+459|Pro Stainless Skillet
+460|French Copper Pan
+461|Golden Master Wok
+462|Raw Silver Iron Wok
+463|Blued Seasoned Wok
+464|Master Patina Heirloom Wok
+465|Max stage · Master wok
+466|Stage %d · %d more dishes to evolve

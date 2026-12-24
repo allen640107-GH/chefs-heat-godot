@@ -66,6 +66,8 @@ async def run(b, name, kw):
     check(data['rms_after_migration'] > 0.01, '遷移後主選單 BGM 沒聲音')
     check(st['music_off'] is False and st['muted'] is False and abs(st['volume'] - 0.8) < 1e-6 and st['audio_pref_v2'] is True, '音訊偏好沒有遷移')
     check(st['best'] == BEST, '成績遺失')
+    data['stars'] = st.get('stars')
+    check(st.get('stars') == 9, '舊獎章沒有換算成星數（S=3、A=2、B=1，應為 9）')
     # 暫時關音效（連同廚房環境音），確認剩下的 BGM 本身有聲音，再開回來
     await tap(pg, 'mute'); await pg.wait_for_timeout(800)
     data['rms_bgm_only'] = await rms(pg)
@@ -74,6 +76,7 @@ async def run(b, name, kw):
     check((await pg.evaluate('__ch.state()'))['muted'] is False, '音效開不回來'); await pg.close()
     s = await stored(); data['stored_after_migration'] = s
     check(s['audio_pref_v2'] is True and s['muted'] is False and s['music_off'] is False and s['best'] == BEST and s['mode'] == 'battle' and s['last_dish'] == 1, '遷移結果沒有寫回存檔')
+    check(s.get('last_dish_id') == 'steak', '舊 last_dish 索引沒有對應到料理代號')
 
     # 3. 玩家手動關音樂 → 重整後維持關閉
     pg = await game(); await tap_xy(pg, W // 2, 3); await pg.wait_for_timeout(500)

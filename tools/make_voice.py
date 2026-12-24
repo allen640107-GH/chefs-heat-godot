@@ -21,43 +21,39 @@ CACHE = os.environ.get('VOICE_CACHE', os.path.join(os.path.expanduser('~'), '.ca
 SR = 24000
 VOICE = {'toxic': 'zh-CN-YunjianNeural', 'gentle': 'zh-TW-YunJheNeural'}
 BASE_HZ = {'toxic': 120.0, 'gentle': 110.0}
-AGE = {'toxic': 0.95, 'gentle': 0.97}   # <1：共鳴（formant）下移，聲音較厚、較有年紀
+_UNUSED_AGE = {'toxic': 0.95, 'gentle': 0.97}   # <1：共鳴（formant）下移，聲音較厚、較有年紀
 
 # ---------- 情緒組：名稱 -> 哪些檔案 ----------
 GROUPS = {
   'toxic': {
-    'praise': 'good good_2 reduce_ok crisp_ok result_s result_s_2',
-    'rage': 'no_oil oil_cold oil_hot heat_high heat_high_2 heat_high_3 butter_early forgot_butter garlic_burn watery oil_too_hot oil_too_hot_2 oil_too_hot_3 overstir raw_warn result_fail result_fail_2 result_fail_3 fail_burnt fail_raw fail_no_oil fail_high fail_broken fail_dry fail_watery fail_crisp_out_raw fail_soggy fail_bloody fail_no_food no_oil_greens fail_no_flip',
-    'urge': 'burn_warn burn_warn_2 burn_warn_3 waiting waiting_2 waiting_3 need_flip need_flip_2 need_flip_3 stir_need stir_need_2 stir_need_3 greens_in chicken_in chicken_turn chicken_turn_2 chicken_turn_3 crisp_time',
-    'mock': 'start_egg start_steak start_scramble start_greens start_chicken heat_low heat_low_2 heat_low_3 oil_too_low oil_too_low_2 oil_too_low_3 garlic_in',
-    'sneer': 'good_3 flipped flipped_2 butter_ok stir_good result_a result_a_2 result_a_3 result_b result_b_2 result_b_3',
+    'praise': 'finale_2 thigh_ok sauce_ok herbs_ok basil_ok shrimp_flip_ok pork_flip_ok finale_3 skin_ok crust_ok good good_2 reduce_ok crisp_ok result_s result_s_2',
+    'rage': 'cold_pan no_oil_new sauce_burn step_late time_up fail_shrimp fail_teriyaki fail_sanbei fail_pork_belly no_oil_fish baste_early water_early no_oil_gyoza uncover_early fail_stick_fish fail_soft_skin fail_no_flip_fish fail_dry_fish fail_no_food_fish fail_stick_gyoza fail_filling_raw fail_lid_on fail_no_crust fail_no_food_gyoza salmon_hot salmon_hot_2 no_oil oil_cold oil_hot heat_high heat_high_2 heat_high_3 butter_early forgot_butter garlic_burn watery oil_too_hot oil_too_hot_2 oil_too_hot_3 overstir raw_warn result_fail result_fail_2 result_fail_3 fail_burnt fail_raw fail_no_oil fail_high fail_broken fail_dry fail_watery fail_crisp_out_raw fail_soggy fail_bloody fail_no_food no_oil_greens fail_no_flip',
+    'urge': 'golden_now step_burn step_early gyoza_in skin_burn skin_burn_2 fish_flip fish_flip_2 no_water no_water_2 uncover_now uncover_now_2 crust_burn crust_burn_2 burn_warn burn_warn_2 burn_warn_3 waiting waiting_2 waiting_3 need_flip need_flip_2 need_flip_3 stir_need stir_need_2 stir_need_3 greens_in chicken_in chicken_turn chicken_turn_2 chicken_turn_3 crisp_time',
+    'mock': 'start_shrimp start_teriyaki start_sanbei start_pork_belly garlic_go thigh_in_go ginger_go pork_in_go finale_4 start_salmon start_gyoza salmon_in fish_oil_cold salmon_low salmon_low_2 lid_wait lid_wait_2 start_egg start_steak start_scramble start_greens start_chicken heat_low heat_low_2 heat_low_3 oil_too_low oil_too_low_2 oil_too_low_3 garlic_in',
+    'sneer': 'garlic_ok butter_toss_ok meat_ok ginger_ok pieces_ok reduce3_ok pork_in_ok finale_1 baste_ok water_in uncover_ok good_3 flipped flipped_2 butter_ok stir_good result_a result_a_2 result_a_3 result_b result_b_2 result_b_3',
   },
   'gentle': {
-    'praise': 'good good_2 good_3 flipped flipped_2 reduce_ok crisp_ok result_s result_s_2 result_s_3 result_a result_a_2 result_a_3 stir_good butter_ok',
-    'comfort': 'result_b result_b_2 result_b_3 result_fail result_fail_2 result_fail_3 fail_burnt fail_raw fail_no_oil fail_high fail_broken fail_dry fail_watery fail_crisp_out_raw fail_soggy fail_bloody fail_no_food fail_no_flip',
-    'urge': 'burn_warn burn_warn_2 burn_warn_3 need_flip need_flip_2 need_flip_3 oil_too_hot oil_too_hot_2 oil_too_hot_3 chicken_turn chicken_turn_2 crisp_time raw_warn',
-    'soothe': 'waiting waiting_2 waiting_3 heat_low heat_low_2 heat_low_3 heat_high heat_high_2 heat_high_3 overstir',
+    'praise': 'garlic_ok butter_toss_ok meat_ok ginger_ok pieces_ok reduce3_ok pork_in_ok thigh_ok sauce_ok herbs_ok basil_ok shrimp_flip_ok pork_flip_ok finale_2 finale_3 skin_ok crust_ok baste_ok uncover_ok good good_2 good_3 flipped flipped_2 reduce_ok crisp_ok result_s result_s_2 result_s_3 result_a result_a_2 result_a_3 stir_good butter_ok',
+    'comfort': 'time_up fail_shrimp fail_teriyaki fail_sanbei fail_pork_belly fail_stick_fish fail_soft_skin fail_no_flip_fish fail_dry_fish fail_no_food_fish fail_stick_gyoza fail_filling_raw fail_lid_on fail_no_crust fail_no_food_gyoza result_b result_b_2 result_b_3 result_fail result_fail_2 result_fail_3 fail_burnt fail_raw fail_no_oil fail_high fail_broken fail_dry fail_watery fail_crisp_out_raw fail_soggy fail_bloody fail_no_food fail_no_flip',
+    'urge': 'sauce_burn golden_now step_burn skin_burn skin_burn_2 fish_flip fish_flip_2 no_water no_water_2 uncover_now uncover_now_2 crust_burn crust_burn_2 salmon_hot salmon_hot_2 burn_warn burn_warn_2 burn_warn_3 need_flip need_flip_2 need_flip_3 oil_too_hot oil_too_hot_2 oil_too_hot_3 chicken_turn chicken_turn_2 crisp_time raw_warn',
+    'soothe': 'salmon_low salmon_low_2 lid_wait lid_wait_2 waiting waiting_2 waiting_3 heat_low heat_low_2 heat_low_3 heat_high heat_high_2 heat_high_3 overstir',
     'guide': '',   # 其餘：開場教學與提醒
   },
 }
-# 參數：st=音高(半音) rng=起伏幅度倍率 spd=語速倍率 tail=句尾滑音(半音；q=問句時) gain=分段音量dB
-def P(st, rng, spd, tail, q=None, gain=0.0): return dict(st=st, rng=rng, spd=spd, tail=tail, q=tail if q is None else q, gain=gain)
-STYLE = {   # 起伏倍率控制在 1.3 以內、句尾滑音 ±3.5 半音以內：再大會扭曲國語聲調、聽不清楚
-  'toxic': {   # first=前段, last=最後一段
-    'praise': dict(first=P(5.0,1.22,1.08,1.5,3.0,0.5), last=P(4.0,1.28,1.02,0.5,2.5,1.0), pause=0.14, lufs=-13.0),
-    'rage':   dict(first=P(3.0,1.18,1.04,1.0,3.5,0.0), last=P(2.0,1.25,0.96,-1.0,3.5,1.5), pause=0.30, lufs=-13.0),
-    'urge':   dict(first=P(2.0,1.10,1.30,0.0,2.5,0.0), last=P(2.5,1.12,1.24,-0.5,2.0,1.0), pause=0.06, lufs=-13.8),
-    'mock':   dict(first=P(0.5,1.20,0.92,-0.5,3.5,-0.5), last=P(-0.5,1.25,0.96,-2.0,3.0,0.5), pause=0.40, lufs=-14.8),
-    'sneer':  dict(first=P(-3.5,0.95,0.82,-2.0,1.0,-1.0), last=P(-4.0,1.00,0.80,-2.5,1.0,0.0), pause=0.55, lufs=-17.0),
+# 同一把聲線（Allen 回饋：聽起來像不同人）：只用 edge-tts 原生語速／音高做小幅情緒變化（約 -4%~+6%，±1.5 半音內），
+# 不做任何 PSOLA 移調；所有台詞套完全相同的 EQ／壓縮／質感鏈，僅情緒力度（dB）與停頓不同。
+def P(pct, spd, gain=0.0, pause=0.16): return dict(pct=pct, spd=spd, gain=gain, pause=pause)
+STYLE = {
+  'toxic': {
+    'praise': P(5.5, 10, 1.5, 0.14), 'rage': P(4.0, 12, 2.0, 0.22), 'urge': P(1.5, 25, 1.0, 0.05),
+    'mock': P(-2.0, -6, 0.0, 0.34), 'sneer': P(-3.5, -14, -1.0, 0.55),
   },
   'gentle': {
-    'praise':  dict(first=P(2.5,1.15,1.02,0.5,1.0), last=P(2.0,1.15,0.98,0.5,1.0), pause=0.20, lufs=-14.5),
-    'comfort': dict(first=P(-1.5,1.00,0.89,-0.5,0.5), last=P(-2.0,1.02,0.89,-1.0,0.5), pause=0.42, lufs=-16.5),
-    'urge':    dict(first=P(1.0,1.06,1.08,0.0,1.0), last=P(1.0,1.06,1.05,0.0,1.0), pause=0.14, lufs=-14.5),
-    'soothe':  dict(first=P(-0.5,1.02,0.93,0.0,0.5), last=P(-1.0,1.02,0.92,-0.5,0.5), pause=0.30, lufs=-16.0),
-    'guide':   dict(first=P(0.0,1.05,0.96,0.0,1.0), last=P(-0.5,1.05,0.95,-0.5,1.0), pause=0.24, lufs=-15.0),
+    'praise': P(3.0, 4, 0.5, 0.18), 'comfort': P(-2.5, -10, -1.0, 0.40), 'urge': P(1.5, 12, 0.5, 0.12),
+    'soothe': P(-1.5, -6, -0.5, 0.30), 'guide': P(0.0, -3, 0.0, 0.24),
   },
 }
+BASE_LUFS = -15.0
 # 只改「給 TTS 念的斷句」（| 代表分段），字幕文字不變
 TTS_TEXT = {
   'toxic_no_oil': '沒倒油就打蛋？|你這樣，不行！|等著黏鍋底吧！',
@@ -94,7 +90,7 @@ def jobs():
 def segments(name, text):
     if name in TTS_TEXT:
         return TTS_TEXT[name].split('|')
-    parts = [p for p in re.findall(r'.+?(?:[？！。…]+|$)', text) if p.strip()]
+    parts = [p for p in re.findall(r'.+?(?:[？！。…]+|$)', text) if re.search(r'\w', p)]
     # 單句時，長句在第一個逗號切開，做出前後反差
     if len(parts) == 1 and '，' in parts[0]:
         a, b = parts[0].split('，', 1)
@@ -102,6 +98,8 @@ def segments(name, text):
     return parts
 
 T2S = opencc.OpenCC('t2s')
+
+JITTER = [(0, 0), (1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, -1), (2, 0), (0, 2), (-2, 0)]
 
 async def tts(text, voice, rate, pitch, sem):
     if voice.startswith('zh-CN'):
@@ -111,14 +109,19 @@ async def tts(text, voice, rate, pitch, sem):
     path = os.path.join(CACHE, hashlib.sha1(f'{voice}|{text}|{rate}|{pitch}'.encode()).hexdigest() + '.mp3')
     if not (os.path.exists(path) and os.path.getsize(path) > 1000):
         async with sem:
-            for attempt in range(10):
+            for attempt in range(40):  # zh-TW-YunJhe 服務端常隨機斷線（1006），多試幾次即可
                 try:
-                    await edge_tts.Communicate(text, voice, rate=f'{rate:+d}%', pitch=f'{pitch:+d}Hz').save(path + '.part')
+                    # 同一組「文字＋參數」有時會被服務端固定回空（1006）；重試時做耳朵聽不出的 ±1～2 微調
+                    dr, dp = JITTER[attempt % len(JITTER)]
+                    # zh-TW-YunJhe 對句尾「。」常固定回空，偶數次嘗試先去掉句號（語調不受影響）
+                    t2 = (text.rstrip('。') or text) if attempt % 2 == 0 else text
+                    await asyncio.wait_for(edge_tts.Communicate(t2, voice, rate=f'{rate + dr:+d}%', pitch=f'{pitch + dp:+d}Hz').save(path + '.part'), 20)
                     if os.path.getsize(path + '.part') < 1000: raise RuntimeError('empty')
                     os.replace(path + '.part', path); break
                 except Exception as e:
-                    if attempt == 9: raise
-                    await asyncio.sleep(1.5 + attempt)
+                    if attempt == 39: raise
+                    await asyncio.sleep(min(2.0, 0.5 + attempt * 0.2))
+            await asyncio.sleep(0.3)
     raw = subprocess.run(['ffmpeg','-v','error','-i',path,'-ac','1','-ar',str(SR),'-f','f32le','-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32).astype(np.float64)
 
@@ -132,37 +135,8 @@ def trim(y, db=-42):
     y[:n] *= np.linspace(0, 1, n); y[-n:] *= np.linspace(1, 0, n)
     return y
 
-def perform(y, age, shift_st, rng, spd, tail_st):
-    """PSOLA：起伏幅度、句尾滑音、音高/語速，並把共鳴下移成年長聲線（降取樣率後用 PSOLA 補回音高與速度）。"""
-    snd = parselmouth.Sound(y, sampling_frequency=SR * age)
-    dur = snd.duration
-    man = call(snd, 'To Manipulation', 0.01, 60 * age, 500)
-    pt = call(man, 'Extract pitch tier')
-    n = int(call(pt, 'Get number of points'))
-    if n > 3:
-        t = [call(pt, 'Get time from index', i) for i in range(1, n+1)]
-        f = np.array([call(pt, 'Get value at index', i) for i in range(1, n+1)])
-        med = np.median(f)
-        new = med * (f / med) ** rng * 2 ** (shift_st / 12) / age
-        end, T = t[-1], min(0.32, dur * 0.45)
-        for i, ti in enumerate(t):
-            x = (ti - (end - T)) / T
-            if x > 0: new[i] *= 2 ** (tail_st * x**1.3 / 12)
-        new = np.clip(new, 62, 430)
-        npt = call('Create PitchTier', 'p', 0, dur)
-        for ti, v in zip(t, new): call(npt, 'Add point', ti, float(v))
-        call([man, npt], 'Replace pitch tier')
-    dt = call('Create DurationTier', 'd', 0, dur)
-    call(dt, 'Add point', dur / 2, float(age / spd))
-    call([man, dt], 'Replace duration tier')
-    out = call(man, 'Get resynthesis (overlap-add)')
-    out = parselmouth.praat.call(out, 'Resample', SR, 50)
-    return out.values[0].copy()
-
-EQ = {
-  'toxic': 'highpass=f=80,equalizer=f=180:t=q:w=1.0:g=2,equalizer=f=3200:t=q:w=1.2:g=2.5,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=2',
-  'gentle': 'highpass=f=80,equalizer=f=200:t=q:w=1.0:g=2.5,equalizer=f=3500:t=q:w=1.2:g=-1.5,lowpass=f=10000,acompressor=threshold=-20dB:ratio=2:attack=10:release=150:makeup=2',
-}
+# 全部台詞同一條處理鏈（不分情緒、不分分段）
+EQ = 'highpass=f=80,equalizer=f=190:t=q:w=1.0:g=2,equalizer=f=3200:t=q:w=1.2:g=1.5,lowpass=f=11000,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=2'
 
 def ff(y, args):
     raw = subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-'] + args, input=y.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
@@ -173,7 +147,7 @@ def decode(path):
     return np.frombuffer(raw, np.float32)
 
 def master(y, persona, lufs, dst):
-    y = np.frombuffer(ff(y, ['-af', EQ[persona], '-f', 'f32le', '-']), np.float32).astype(np.float64)
+    y = np.frombuffer(ff(y, ['-af', EQ, '-f', 'f32le', '-']), np.float32).astype(np.float64)
     meter = pyloudnorm.Meter(SR, block_size=0.2)
     ceil = 0.84
     for _ in range(8):
@@ -186,39 +160,40 @@ def master(y, persona, lufs, dst):
 
 async def make(name, persona, key, text, sem):
     g = group_of(persona, key)
-    sty = STYLE[persona][g]
+    st = STYLE[persona][g]
+    hz = int(round(BASE_HZ[persona] * st['pct'] / 100.0))
+    rate = int(st['spd'])
     segs = segments(name, text)
-    chunks, used = [], []
+    chunks = []
     for i, seg in enumerate(segs):
-        p = sty['last'] if i == len(segs) - 1 else sty['first']
-        is_q = seg.rstrip().endswith('？')
-        tail = p['q'] if is_q else p['tail']
-        if persona == 'toxic':   # Yunjian 原生支援語速/音高，品質最好；起伏與句尾用 PSOLA 加強
-            rate = int(round((p['spd'] - 1) * 100))
-            hz = int(round(BASE_HZ[persona] * (2 ** (p['st'] / 12) - 1)))
-            y = await tts(seg, VOICE[persona], rate, hz, sem)
-            y = perform(trim(y), AGE[persona], 0.0, p['rng'], 1.0, tail)
-        else:                    # YunJhe 的原生語速參數常被服務端拒絕，全部用 PSOLA
-            y = await tts(seg, VOICE[persona], 0, 0, sem)
-            y = perform(trim(y), AGE[persona], p['st'], p['rng'], p['spd'], tail)
-        y = trim(y) * 10 ** (p['gain'] / 20)
-        if i: chunks.append(np.zeros(int(sty['pause'] * SR)))
-        chunks.append(y)
-        used.append(dict(text=seg, pitch_st=p['st'], range=p['rng'], speed=p['spd'], tail_st=tail, gain_db=p['gain']))
+        y = await tts(seg, VOICE[persona], rate, hz, sem)
+        if i: chunks.append(np.zeros(int(st['pause'] * SR)))
+        chunks.append(trim(y))
     y = np.concatenate(chunks + [np.zeros(int(0.03 * SR))])
-    master(y, persona, sty['lufs'], os.path.join(OUT, name + '.ogg'))
-    return name, dict(persona=persona, group=g, text=text, voice=VOICE[persona], pause=sty['pause'], lufs_target=sty['lufs'], segments=used)
+    lufs = BASE_LUFS + st['gain']
+    master(y, persona, lufs, os.path.join(OUT, name + '.ogg'))
+    return name, dict(persona=persona, group=g, text=text, voice=VOICE[persona], pitch_pct=st['pct'], pitch_hz=hz, rate=rate, pause=st['pause'], lufs_target=lufs)
 
 async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--only', default='')
+    ap.add_argument('--force', action='store_true')
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
-    todo = [j for j in jobs() if a.only in j[0]]
-    sem = asyncio.Semaphore(6)
-    res = await asyncio.gather(*[make(*j, sem) for j in todo])
-    if not a.only:
-        json.dump(dict(res), open(os.path.join(HERE, 'voice_report.json'), 'w'), ensure_ascii=False, indent=1)
+    todo = [j for j in jobs() if a.only in j[0] and (a.force or not os.path.exists(os.path.join(OUT, j[0] + '.ogg')))]
+    sem = asyncio.Semaphore(3)
+    res = []
+    for rnd in range(6):
+        out = await asyncio.gather(*[make(*j, sem) for j in todo], return_exceptions=True)
+        res += [o for o in out if not isinstance(o, Exception)]
+        todo = [j for j, o in zip(todo, out) if isinstance(o, Exception)]
+        print('round', rnd, 'ok', len(res), 'failed', len(todo), flush=True)
+        if not todo: break
+        await asyncio.sleep(20)
+    rp = os.path.join(HERE, 'voice_report.json')
+    rep = json.load(open(rp, encoding='utf-8')) if os.path.exists(rp) else {}
+    rep.update(dict(res))
+    json.dump(rep, open(rp, 'w'), ensure_ascii=False, indent=1)
     print(len(res), 'voice files written')
 
 if __name__ == '__main__':

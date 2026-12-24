@@ -5,14 +5,25 @@ Godot 4.3 製作的 2.5D 廚房火候遊戲。介面全繁體中文、大字粗�
 - 線上試玩：https://allen640107-gh.github.io/chefs-heat-godot/
 - 原始碼：https://github.com/allen640107-GH/chefs-heat-godot
 
-## 玩法
-5 道料理：完美荷包蛋、香煎厚切牛排（目標五分熟）、滑嫩炒蛋、蒜香炒青菜、香脆炸雞腿。
+## v2.0 街機完整版
+11 道料理（10 道主線＋1 道隱藏），分 3 章：
 
-- **教學模式**：上方步驟提示＋左側鍋溫計與最佳火力安全區。
-- **實戰模式**：沒有提示，依熟度、火候控制、外觀色澤評 S／A／B／失敗，並列出明確的失敗原因（沒倒油黏鍋、外焦內生、油溫過低吸油軟爛、太早起鍋未熟、燒焦等）。
-- **碎念大廚**：右側常駐大廚，依操作切換 9 種表情並跳出大字氣泡，附情緒分組演出的老師傅配音（毒舌：尖酸不耐煩；溫柔：穩重長輩）。可切換「毒舌大廚／溫柔師父／靜音」。
-- **音效**：開火、倒油、打蛋、隨火力與鍋溫變化的煎炒／油炸滋滋聲、翻面、下奶油、翻炒、起鍋、評分音效，以及廚房環境底噪。「音量」控制總音量，「音樂」只控制配樂，「音效」只控制音效與配音，三者互相獨立；網頁版第一次點擊或觸控會自動解鎖音訊。
-  - 注意：不要在執行期新增 AudioServer 音軌，Godot 4.3 網頁版會因此整個靜音。改完音訊請跑 `python3 tests/qa_audio_rms.py <網址>`（量實際輸出 RMS 與峰值）。
+| 章節 | 料理 |
+|---|---|
+| 第 1 章 熱身（節奏放寬） | 完美荷包蛋、滑嫩炒蛋、蒜香炒青菜 |
+| 第 2 章 實戰 | 香煎厚切牛排、香煎脆皮鮭魚排、黃金冰花鍋貼、蒜蓉奶油大蝦 |
+| 第 3 章 巔峰（火候窗較窄） | 香脆炸雞腿、照燒雞腿排、台式三杯雞 |
+| ★ 隱藏 | 主廚秘製脆皮豬五花（累積 20★ 或主線 10 道全通關解鎖） |
+
+- **三種模式**：教學（步驟提示）、實戰（無提示）、限時挑戰（倒數、剩餘時間與連擊加分、記錄最快時間與最高分）。
+- **星級**：S=3★、A=2★、B=1★；舊版獎章自動換算星數，舊存檔不會遺失。
+- **鍋具**：經典鑄鐵鍋（0★）、台灣傳統黑鐵鍋（6★）、職人不鏽鋼鍋（12★）、法式手工紅銅鍋（18★）、傳說黃金神鍋（24★ 或主線全通）。
+- **養鍋**：黑鐵鍋依裝備時完成的道數進化：銀灰新鐵鍋 → 3 道 開鍋燒藍鐵鍋 → 8 道 十年老師傅油亮包漿鎮店神鍋。（炸雞腿用的是深油鍋，外觀不隨鍋具改變，但仍計入養鍋道數。）
+- **通關結局**：10 道主線全通後自動播放 4 幕動畫，可略過；主選單「通關回顧」可重看。
+- **雙語**：右上角 繁中／EN 一鍵切換並記住。
+- **碎念大廚**：毒舌大廚（預設）／溫柔師父／靜音；同一角色固定同一把聲線，情緒只靠語速、停頓與小幅音高變化。
+- **音效**：「音量」控制總音量，「音樂」只控制配樂，「音效」只控制音效與配音。網頁版第一次點擊會解鎖音訊。
+  - 注意：不要在執行期新增 AudioServer 音軌（Godot 4.3 網頁版會整個靜音）。
 
 ### 真實火候規則
 - 沒開火不會升溫；關火後鍋子會慢慢降回室溫。
@@ -56,7 +67,9 @@ godot --headless --path . --export-release Web docs/index.html
 - `scripts/lines.gd`：大廚台詞
 - `assets/img/`：背景、鍋具、大廚表情、各料理階段圖、成品擺盤圖
 - `assets/audio/`：料理音效與環境音（程式合成）
-- `assets/voice/`：大廚配音（edge-tts 免費產生；毒舌 zh-CN-YunjianNeural、溫柔 zh-TW-YunJheNeural，經 Praat／ffmpeg 調整）。重配：`pip install -r tools/requirements-voice.txt && python3 tools/make_voice.py`，檢查：`python3 tools/check_voice.py --acting`
+- `assets/voice/`：大廚配音（edge-tts 免費產生；毒舌 zh-CN-YunjianNeural、溫柔 zh-TW-YunJheNeural，不做後製移調）。重配：`pip install -r tools/requirements-voice.txt && python3 tools/make_voice.py`，檢查：`python3 tools/check_voice.py --acting`
+- `scripts/dishes_new.gd`、`progress.gd`、`menu.gd`、`finale.gd`：新料理引擎、星級與鍋具、選單、結局
+- `scripts/i18n.gd`：雙語表，由 `python3 tools/make_i18n.py` 產生（改介面文字後需重跑，再跑 `tools/subset_font.py`）
 - `assets/fonts/NotoSansTC-Bold.otf`：Noto Sans CJK TC Bold（SIL OFL），已子集化
 - `tools/`：音效與配音產生腳本
 - `tests/`：Playwright 測試腳本
@@ -65,7 +78,14 @@ godot --headless --path . --export-release Web docs/index.html
 不需要任何環境變數、API 金鑰或密碼。
 
 ## 存檔
-設定（大廚風格、音量、靜音、模式）與各料理最佳評分存在 `user://save.json`（瀏覽器為 IndexedDB）。存檔版本 1，讀取時會合併缺少欄位，不會降級或刪除較新的存檔。
+存在 `user://save.json`（瀏覽器為 IndexedDB）：大廚風格、音量、語言、模式、各料理各模式最佳評級、限時紀錄、裝備中的鍋具、養鍋道數、結局是否看過。讀取時合併缺少欄位，不降級、不刪除舊成績。
 
-## 測試介面
-網頁版提供 `window.__ch`（`state()`、`press(id)`、`step(sec)`、`buttons()`），供自動化測試使用。
+## 測試
+先匯出並起本機伺服器：`python3 -m http.server 8765 -d docs`
+- `tests/qa_tutorial.py <URL>/index.html`：11 道教學全 S
+- `tests/qa_routes.py <URL>/index.html <輸出>`：11 道各種結局路線
+- `tests/qa_v2.py <URL>/index.html <輸出> [logic|desk,fhd,fold,cover,se,iphone]`：解鎖、鍋具、養鍋、限時、結局與多尺寸截圖
+- `tests/qa_migrate.py <URL>/`：舊存檔遷移
+- `tests/qa_audio_rms.py <URL>/`：實際輸出音量與峰值
+
+網頁版提供 `window.__ch`（`state()`、`press(id)`、`step(sec)`、`buttons()`、`qa(obj)`、`finale(t)`、`ta(sec)`）供自動化測試使用。
