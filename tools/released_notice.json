@@ -1,5 +1,5 @@
 {
-  "released_version": "",
-  "released_commit": "421968f",
+  "released_version": "2026.12.28-1",
+  "released_commit": "0f1dbc1",
   "note": "上一次正式發佈時的公告版本。421968f 尚無公告欄，所以是空字串。每次發佈成功後，把 released_version 改成 assets/notices.json 的 version 並一起提交。"
 }
