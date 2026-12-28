@@ -15,6 +15,7 @@ IDB = """async (put) => {
   const key = (await req(store('readonly').getAllKeys())).find(k => k.endsWith('/save.json'));
   const rec = await req(store('readonly').get(key));
   if (put !== null) { rec.contents = new TextEncoder().encode(put); rec.timestamp = new Date(); await req(store('readwrite').put(rec, key)); }
+  if (put !== null) { try { localStorage.removeItem('chefs_heat_save'); } catch (e) {} }
   const out = new TextDecoder().decode(put !== null ? (await req(store('readonly').get(key))).contents : rec.contents);
   db.close(); return JSON.parse(out);
 }"""
@@ -38,6 +39,11 @@ async def run(b, name, kw):
     async def tap_xy(pg, x, y):
         await (pg.touchscreen.tap(x, y) if touch else pg.mouse.click(x, y))
 
+    async def close_notice(pg):
+        await pg.wait_for_timeout(1500)
+        if (await pg.evaluate('__ch.state()')).get('notice_open'):
+            await pg.evaluate("__ch.press('notice_close')"); await pg.wait_for_timeout(400)
+
     async def tap(pg, bid):
         bt = await pg.evaluate('__ch.buttons()'); k = W / (await pg.evaluate('__ch.state()'))['vw']
         d = [x for x in bt if x['id'] == bid and x['enabled']][0]
@@ -54,12 +60,12 @@ async def run(b, name, kw):
         r = await pg.evaluate(IDB, put); await pg.close(); return r
 
     # 1. 先讓引擎建立存檔結構，再換成舊版存檔
-    pg = await game(); await tap_xy(pg, W // 2, 3); await pg.evaluate("__ch.press('mode_battle')")
+    pg = await game(); await tap_xy(pg, W // 2, 3); await close_notice(pg); await pg.evaluate("__ch.press('mode_battle')")
     await pg.wait_for_timeout(3000); await pg.close()
     s = await stored(json.dumps(OLD)); check('audio_pref_v2' not in s and s['muted'], '舊存檔寫入失敗')
 
     # 2. 重新載入：第一下真實點擊就要出聲（點擊前不可 evaluate，會被當成手勢）
-    pg = await game(); await tap_xy(pg, W // 2, 3)
+    pg = await game(); await tap_xy(pg, W // 2, 3); await close_notice(pg)
     data['rms_after_migration'] = await rms(pg)
     st = await pg.evaluate('__ch.state()')
     data['migrated'] = {k: st[k] for k in ('music_off', 'muted', 'volume', 'audio_pref_v2', 'best', 'persona')}
@@ -79,10 +85,10 @@ async def run(b, name, kw):
     check(s.get('last_dish_id') == 'steak', '舊 last_dish 索引沒有對應到料理代號')
 
     # 3. 玩家手動關音樂 → 重整後維持關閉
-    pg = await game(); await tap_xy(pg, W // 2, 3); await pg.wait_for_timeout(500)
+    pg = await game(); await tap_xy(pg, W // 2, 3); await close_notice(pg); await pg.wait_for_timeout(500)
     await tap(pg, 'music'); await pg.wait_for_timeout(3000)
     check((await pg.evaluate('__ch.state()'))['music_off'] is True, '音樂鍵無效'); await pg.close()
-    pg = await game(); await tap_xy(pg, W // 2, 3); await pg.wait_for_timeout(1500)
+    pg = await game(); await tap_xy(pg, W // 2, 3); await close_notice(pg); await pg.wait_for_timeout(1500)
     data['rms_music_off_reload'] = await rms(pg)
     st = await pg.evaluate('__ch.state()')
     data['after_reload'] = {k: st[k] for k in ('music_off', 'muted', 'volume', 'audio_pref_v2', 'best')}

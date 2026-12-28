@@ -90,3 +90,45 @@ godot --headless --path . --export-release Web docs/index.html
 - `tests/qa_audio_rms.py <URL>/`：實際輸出音量與峰值
 
 網頁版提供 `window.__ch`（`state()`、`press(id)`、`step(sec)`、`buttons()`、`qa(obj)`、`finale(t)`、`ta(sec)`）供自動化測試使用。
+
+## 公告欄（notices.json）
+公告內容放在 `assets/notices.json`，格式：
+```json
+{
+  "version": "2026.12.28-1",
+  "notices": [
+    {
+      "id": "2026.12.28-1",
+      "date": "2026-12-28",
+      "category": "update",
+      "zh": {"title": "v2.1 更新", "lines": ["..."]},
+      "en": {"title": "v2.1 Update", "lines": ["..."]}
+    }
+  ]
+}
+```
+- `category` 為 `update`（顯示在「更新內容」分頁）或 `notice`（顯示在「公告」分頁）。
+- 每次更新：新增一則 `category: "update"` 的公告，`id` 不可重複；把最上面的 `version` 改成新的值（例如日期加序號）。玩家上次關閉時記錄的版本與 `version` 不同，公告欄就會自動跳出；關閉後同一版本不再自動跳出，可從選單「公告」再打開。
+- 中英文都要填，英文模式不可出現中文。
+
+## 發佈流程
+1. 更新 `assets/notices.json`（新版本號＋新公告）。
+2. `python3 tools/make_i18n.py`（若改了文字），重新匯出：
+   ```bash
+   godot --headless --path . --export-release Web docs/index.html
+   cp docs/index.pck /tmp/full.pck
+   python3 tools/split_pack.py /tmp/full.pck docs/index.pck docs/extra.pck
+   ```
+   `split_pack.py` 把其他料理、結局圖與英文配音拆到 `extra.pck`，選單與第一道菜先載入，其餘背景載入、失敗自動重試。
+3. `python3 tools/release_check.py`：確認公告版本比上次發佈（`tools/released_notice.json`）新、每則公告都有唯一 id、日期、分類與中英文標題和內容，且 `docs/extra.pck` 存在。
+4. 提交並推送 `main`，等 GitHub Pages 更新。
+5. 發佈成功後把 `tools/released_notice.json` 的 `released_version` 改成這次的公告版本並提交。
+
+## 加到手機主畫面（PWA）
+`docs/manifest.webmanifest`、`docs/sw.js`、`docs/icon-192.png`、`docs/icon-512.png`。Service worker 採「先向網路拿最新版，離線才用快取」，網址固定為 `index.html`，更新後重新開啟即取得新版，公告欄也會照常自動跳出。
+
+## 直式讀取畫面（2026-12-28）
+
+- 直式螢幕的讀取畫面把標題「火候大師／廚房實戰」移到上方原本空著的深色區域，廚師往下移並依畫面高度縮放，帽子、臉與身體完整顯示，不會被標題或進度條遮住。兩側以模糊背景補滿。
+- 英文模式的讀取畫面改用英文標誌 MASTER OF HEAT／KITCHEN BATTLE，進度文字（Heating up…／Prepping…／Almost ready…／Serving!）與載入失敗訊息也依上次選擇的語言顯示。英文標誌由 `tools/make_logo_en.py` 產生，原始圖在 `web/loading/`。
+- 橫式讀取畫面的版面不變。

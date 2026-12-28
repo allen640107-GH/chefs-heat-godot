@@ -302,7 +302,7 @@
 331|Doneness: %s / %d%%
 332|Heat control: %s
 333|Look: %s
-334|Retry
+334|Play Again
 335|Next Dish
 336|Time score %d · %d s
 337|New record!
@@ -433,3 +433,39 @@
 464|Master Patina Heirloom Wok
 465|Max stage · Master wok
 466|Stage %d · %d more dishes to evolve
+467|Notice Board
+468|What's New
+469|Notice
+470|Pause
+471|Paused
+472|Language
+473|Resume
+474|Quit Round
+475|Leave this round?
+476|Leave
+477|Save
+478|Save Transfer
+479|Export Save
+480|Import Save
+481|Export your save to back it up or move it to another device.
+482|Exported chefs-heat-save.json
+483|Export failed, please try again
+484|Import file not found
+485|This is not a Chef's Heat save. Nothing was imported.
+486|Importing will overwrite your current progress. Continue?
+487|Overwrite
+488|Cancel
+489|Import cancelled
+490|Import complete! Progress updated.
+491|No notices yet
+492|繁體中文
+493|English
+494|Previous
+495|Next
+496|Loading…
+497|Load Failed
+498|Retry
+499|The other dishes haven't loaded yet. Check your connection and tap Retry.
+500|Loading the other dishes, please wait.
+501| (cont.)
+502|%d sec left

@@ -138,6 +138,15 @@ async def logic(b):
 
 async def sizes(b, name):
     ctx, pg, errs = await boot(b, name)
+    # 新玩家會自動跳出公告欄；先關閉，才能檢查底下選單的按鍵配置（公告欄本身由 qa_v21 檢查）
+    # 公告欄在遊戲就緒後約 3～4 秒才自動跳出（低幀率時更晚），要等它出現再關閉，否則之後才跳出會蓋住選單
+    for _ in range(40):
+        if (await state(pg)).get('notice_open'): break
+        await pg.wait_for_timeout(250)
+    check((await state(pg)).get('notice_open'), f'{name} 新玩家公告欄自動跳出')
+    if (await state(pg)).get('notice_open'):
+        await press(pg, 'notice_close'); await pg.wait_for_timeout(500)
+    check(not (await state(pg)).get('notice_open'), f'{name} 公告欄可關閉')
     missing = set()
     async def shot(tag, wait=800, lay=True):
         await pg.wait_for_timeout(wait)

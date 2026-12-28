@@ -8,6 +8,7 @@ const DishesNew = preload("res://scripts/dishes_new.gd")
 const Menu = preload("res://scripts/menu.gd")
 const Finale = preload("res://scripts/finale.gd")
 const I18n = preload("res://scripts/i18n.gd")
+const Notice = preload("res://scripts/notice.gd")
 const TA_LIMIT := {"egg": 55, "scramble": 50, "greens": 55, "steak": 85, "salmon": 90, "gyoza": 95, "shrimp": 70, "chicken": 110, "teriyaki": 95, "sanbei": 100, "pork_belly": 115}
 const SETUP_ACTS := ["oil", "egg_in", "scramble_in", "chicken_in", "salmon_in", "gyoza_in"]
 const FONT_PATH := "res://assets/fonts/NotoSansTC-Bold.otf"
@@ -101,6 +102,24 @@ var golden_id := ""
 var chapter := 0
 var tab_t := 0.0
 var pan_panel := false
+var notice_open := false
+var notice_auto := false
+var notice_tab := "update"
+var notice_page := 0
+var notice_t := 0.0
+var notice_data: Dictionary = {}
+var qa_notice_version := ""
+var paused := false
+var confirm_quit := false
+var save_panel := false
+var save_msg := ""
+var import_pending: Dictionary = {}
+var _import_cb = null
+var extra_loaded := false
+var extra_tries := 0
+var extra_state := "idle"
+var extra_wait := {}
+var extra_retry_t := 0.0
 var panel_t := 0.0
 var lang := "zh"
 var finale_t := 0.0
@@ -144,53 +163,73 @@ const BGM_DB := -13.0
 var _js_cb = null
 var console_msgs := []
 
+var _ready_textures_only := false
+
 func _ready() -> void:
+	if _ready_textures_only:
+		_load_textures()
+		return
+	_load_textures()
+	_ready_rest()
+
+func _load_textures() -> void:
+	if OS.has_feature("web") and not extra_loaded:
+		_deferred = true
 	font = load(FONT_PATH)
 	for n in ["bg_kitchen_stove", "bg_serving_table", "bg_menu"]:
-		tex[n] = load(IMG + n + ".webp")
+		tex[n] = _lt(IMG + n + ".webp")
 	for n in ["pan_skillet", "pot_deep", "chef_normal", "chef_worried", "chef_thumbsup", "chef_laugh", "chef_fail", "chef_shocked", "chef_impatient", "chef_disgust", "chef_amazed", "chef_eating", "chef_facepalm"]:
-		tex[n] = load(IMG + n + ".png")
+		tex[n] = _lt(IMG + n + ".png")
 	for d in ["egg", "steak", "scramble", "greens", "chicken"]:
 		for k in range(4):
-			tex["%s_%d" % [d, k]] = load(IMG + "%s_%d.png" % [d, k])
-		tex["plated_" + d] = load(IMG + "plated_%s.webp" % d)
+			tex["%s_%d" % [d, k]] = _lt(IMG + "%s_%d.png" % [d, k])
+		tex["plated_" + d] = _lt(IMG + "plated_%s.webp" % d)
 	for n in ["egg_light", "scramble_light", "greens_light", "chicken_light", "steak_light", "steak_butter", "steak_light_butter", "fx_flame", "fx_flame_core", "fx_glow", "fx_smoke"]:
-		tex[n] = load(IMG + n + ".png")
+		tex[n] = _lt(IMG + n + ".png")
 	for n in ["icon_oil", "icon_egg", "icon_spatula", "icon_butter", "icon_garlic", "icon_greens", "icon_chicken", "icon_plate", "icon_flame", "icon_hat"]:
-		tex[n] = load(IMG + n + ".png")
+		tex[n] = _lt(IMG + n + ".png")
 	for d in ["egg", "steak", "scramble", "greens", "chicken"]:
-		tex["hero_" + d] = load(IMG + "hero_%s.webp" % d)
+		tex["hero_" + d] = _lt(IMG + "hero_%s.webp" % d)
 	# 第 6、7 道：鮭魚排與冰花鍋貼
 	for n in ["salmon_0", "salmon_1", "salmon_2", "salmon_butter", "salmon_soft", "salmon_light", "salmon_3",
 			"gyoza_0", "gyoza_1", "gyoza_water", "gyoza_lid", "gyoza_lid_top", "gyoza_2", "gyoza_wet", "gyoza_light", "gyoza_3",
 			"ic_salmon_in", "ic_salmon_flip", "ic_baste", "ic_gyoza_in", "ic_water_lid", "ic_uncover"]:
-		tex[n] = load(IMG + n + ".png")
+		tex[n] = _lt(IMG + n + ".png")
 	for n in ["hero_salmon", "hero_gyoza", "plated_salmon", "plated_salmon_dry", "plated_salmon_soggy", "plated_salmon_raw", "plated_salmon_burnt", "plated_salmon_outraw",
 			"plated_gyoza", "plated_gyoza_soft", "plated_gyoza_soggy", "plated_gyoza_raw", "plated_gyoza_dark", "plated_gyoza_burnt"]:
-		tex[n] = load(IMG + n + ".webp")
+		tex[n] = _lt(IMG + n + ".webp")
 	for n in ["chef_hero", "ic_flip", "ic_stir", "ic_serve", "ic_fryer", "logo_h", "logo_v", "panel_steel9", "flame_ico",
 			"btn_round_bezel", "btn_round_cap", "btn_round_gloss", "btn_rect_bezel", "btn_rect_cap", "btn_rect_gloss"]:
-		tex[n] = load(IMG + n + ".png")
-	tex["menu_bg"] = load(IMG + "menu_bg.webp")
+		tex[n] = _lt(IMG + n + ".png")
+	tex["menu_bg"] = _lt(IMG + "menu_bg.webp")
+	for n in ["notice_board_tall", "notice_board_wide"]:
+		tex[n] = _lt(IMG + n + ".png")
+	var nf := FileAccess.open("res://assets/notices.json", FileAccess.READ)
+	if nf:
+		var nd = JSON.parse_string(nf.get_as_text())
+		if typeof(nd) == TYPE_DICTIONARY:
+			notice_data = nd
 	_setup_skins()
 	for d2 in ["shrimp", "teriyaki", "sanbei", "pork_belly"]:
-		tex["hero_" + d2] = load(IMG + "hero_%s.webp" % ("pork" if d2 == "pork_belly" else d2))
+		tex["hero_" + d2] = _lt(IMG + "hero_%s.webp" % ("pork" if d2 == "pork_belly" else d2))
 	for n in ["sh_0", "sh_1", "sh_2", "sh_over", "sh_3", "tk_0", "tk_meat", "tk_2", "tk_sauce", "tk_3", "sb_ginger", "sb_0", "sb_1", "sb_sauce", "sb_2", "sb_basil", "sb_3", "pb_0", "pb_1", "pb_2", "pb_herb", "pb_3"]:
-		tex[n] = load(IMG + n + ".png")
+		tex[n] = _lt(IMG + n + ".png")
 	for n in ["shrimp", "shrimp_over", "shrimp_raw", "shrimp_burnt", "teriyaki", "teriyaki_burnt", "teriyaki_raw", "sanbei", "sanbei_burnt", "pork", "pork_burnt", "pork_soft"]:
-		tex["plated_" + n] = load(IMG + "plated_%s.webp" % n)
+		tex["plated_" + n] = _lt(IMG + "plated_%s.webp" % n)
 	for n in ["finale_1a", "finale_1b", "finale_1c", "finale_medal"]:
-		tex[n] = load(IMG + n + ".webp")
+		tex[n] = _lt(IMG + n + ".webp")
 	for n in ["ic_shrimp_in", "ic_garlic", "ic_butter_toss", "ic_thigh_in", "ic_teriyaki", "ic_ginger_sesame", "ic_chicken_pieces", "ic_three_cup", "ic_basil", "ic_pork_in", "ic_herbs", "ic_pans",
 			"pan_stainless", "pan_copper", "pan_gold", "pan_iron1", "pan_iron2", "pan_iron3", "th_cast", "th_stainless", "th_copper", "th_gold", "th_iron1", "th_iron2", "th_iron3"]:
-		if ResourceLoader.exists(IMG + n + ".png"):
-			tex[n] = load(IMG + n + ".png")
+		if ResourceLoader.exists(IMG + n + ".png") or _deferred:
+			tex[n] = _lt(IMG + n + ".png")
 	for k in tex.keys():
-		if ResourceLoader.exists(IMG + str(k) + "_f.png"):
-			tex[str(k) + "_f"] = load(IMG + str(k) + "_f.png")
+		if ResourceLoader.exists(IMG + str(k) + "_f.png") or _deferred:
+			tex[str(k) + "_f"] = _lt(IMG + str(k) + "_f.png")
 	for n in ["plated_chicken_burnt", "plated_chicken_raw", "plated_chicken_soggy", "plated_chicken_pale", "plated_chicken_outraw", "plated_chicken_soggyraw", "plated_egg_burnt", "plated_egg_raw", "plated_greens_burnt", "plated_greens_raw", "plated_scramble_burnt", "plated_scramble_raw", "plated_steak_burnt", "plated_steak_outraw", "plated_steak_rare"]:
-		tex[n] = load(IMG + n + ".webp")
+		tex[n] = _lt(IMG + n + ".webp")
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+func _ready_rest() -> void:
 	_load_save()   # 先讀存檔，音訊初始化時才能套用上次的音樂／音效開關
 	sel = 0
 	for i in range(DISHES.size()):
@@ -256,12 +295,22 @@ func _on_resize() -> void:
 # 存檔（版本化，永不刪除舊存檔；新版格式只做補欄位）
 # =====================================================================
 func _load_save() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
-		save["audio_pref_v2"] = true   # 新玩家直接用預設：音樂開、音效開、音量大
-		return
-	var txt := FileAccess.get_file_as_string(SAVE_PATH)
-	var d = JSON.parse_string(txt)
+	var txt := ""
+	if FileAccess.file_exists(SAVE_PATH):
+		txt = FileAccess.get_file_as_string(SAVE_PATH)
+	var d = JSON.parse_string(txt) if txt != "" else null
+	if OS.has_feature("web"):
+		# localStorage 鏡像：若比 IndexedDB 的存檔新（例如上次同步還沒完成就重新整理），以鏡像為準
+		var ls := str(JavaScriptBridge.eval("try{localStorage.getItem('chefs_heat_save')||''}catch(e){''}", true))
+		if ls != "":
+			var dl = JSON.parse_string(ls)
+			if typeof(dl) == TYPE_DICTIONARY:
+				var rev_f := int(d.get("save_rev", 0)) if typeof(d) == TYPE_DICTIONARY else -1
+				if int(dl.get("save_rev", 0)) >= rev_f:
+					d = dl
 	if typeof(d) != TYPE_DICTIONARY:
+		if txt == "":
+			save["audio_pref_v2"] = true   # 新玩家直接用預設：音樂開、音效開、音量大
 		return
 	for k in d.keys():
 		save[k] = d[k]
@@ -287,9 +336,12 @@ func _migrate_audio_pref(loaded: Dictionary) -> void:
 func _write_save() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
+		save["save_rev"] = int(save.get("save_rev", 0)) + 1
 		f.store_string(JSON.stringify(save, "\t"))
 		f.close()
 	if OS.has_feature("web"):
+		# localStorage 同步寫入：切換語言後立刻重新整理也不會遺失；IndexedDB 仍照常同步
+		JavaScriptBridge.eval("try{localStorage.setItem('chefs_heat_save', %s)}catch(e){}" % JSON.stringify(JSON.stringify(save, "\t")), true)
 		JavaScriptBridge.eval("try{FS.syncfs(false,function(){})}catch(e){}", true)
 
 # =====================================================================
@@ -397,9 +449,12 @@ func play_voice(key: String) -> void:
 	if persona == "mute":
 		voice.stop()
 		return
-	var path := "res://assets/voice/%s_%s.ogg" % [persona, key]
+	var pre := ("en_" if lang == "en" else "") + persona
+	var path := "res://assets/voice/%s_%s.ogg" % [pre, key]
 	if not ResourceLoader.exists(path):
-		path = "res://assets/voice/%s_%s.ogg" % [persona, key.split("_2")[0] if key.ends_with("_2") else (key.substr(0, key.length() - 2) if (key.ends_with("_3")) else key)]
+		path = "res://assets/voice/%s_%s.ogg" % [pre, key.split("_2")[0] if key.ends_with("_2") else (key.substr(0, key.length() - 2) if (key.ends_with("_3")) else key)]
+	if not ResourceLoader.exists(path):
+		path = "res://assets/voice/%s_%s.ogg" % [persona, key]
 	if not ResourceLoader.exists(path):
 		return
 	voice.stop()   # 新台詞打斷前一句，避免疊音
@@ -529,7 +584,21 @@ func _update_loops(dt: float) -> void:
 # =====================================================================
 # 開始料理／重置
 # =====================================================================
+func _needs_extra(dish_id: String) -> bool:
+	return OS.has_feature("web") and not extra_loaded and dish_id != "egg"
+
 func start_dish(idx: int) -> void:
+	if _needs_extra(DISHES[idx].id):
+		extra_wait = {"kind": "dish", "idx": idx}
+		if extra_state == "gaveup":
+			pass
+		elif extra_state != "loading":
+			extra_tries = 0
+			_load_extra()
+		return
+	extra_wait = {}
+	paused = false
+	confirm_quit = false
 	dish_idx = idx
 	var id: String = DISHES[idx].id
 	S = {
@@ -1898,7 +1967,16 @@ func _tutorial_hint() -> String:
 # 主迴圈
 # =====================================================================
 func _process(dt: float) -> void:
+	if OS.has_feature("web") and int(JavaScriptBridge.eval("var f=window.__chHiddenFlag||0;window.__chHiddenFlag=0;f", true)) == 1:
+		# 手機切到其他 App／瀏覽器分頁時自動暫停
+		if screen == "play" and not paused:
+			paused = true
+			_pause_audio(true)
+		_sync_fs()
 	t_anim += dt
+	if paused and screen == "play":
+		queue_redraw()
+		return
 	if screen == "play":
 		_physics(dt)
 	if screen == "play":
@@ -1914,6 +1992,13 @@ func _process(dt: float) -> void:
 		Finale.update(self, dt)
 	if screen == "result" and screen_t > 4.5 and Progress.main_cleared(save) >= 10 and not bool(save.get("finale_seen", false)):
 		start_finale()
+	if screen == "title" and not notice_open and not pan_panel and not save_panel and screen_t > 0.6 and Notice.unseen(self):
+		notice_open = true; notice_page = 0
+		notice_auto = true
+		notice_tab = "update"; notice_page = 0
+		notice_t = t_anim
+	if not extra_loaded and extra_state == "idle" and screen == "title":
+		_load_extra()
 	_update_particles(dt)
 	for k in anim.keys():
 		if anim[k] > 0.0:
@@ -1925,6 +2010,13 @@ func _process(dt: float) -> void:
 	_update_loops(dt)
 	_update_bgm(dt)
 	_update_fx(dt)
+	if extra_state == "retry":
+		extra_retry_t -= dt
+		if extra_retry_t <= 0.0:
+			JavaScriptBridge.eval("window.__chExtra=null", true)
+			extra_state = "idle"
+			_load_extra()
+	_poll_extra()
 	queue_redraw()
 	bg_layer.queue_redraw()
 	glow_layer.queue_redraw()
@@ -1972,6 +2064,12 @@ func _flat_names(a: Array, out: Array) -> void:
 			out.append(a[i])
 
 func start_finale() -> void:
+	if OS.has_feature("web") and not extra_loaded:
+		extra_wait = {"kind": "finale"}
+		if extra_state != "loading" and extra_state != "gaveup":
+			extra_tries = 0
+			_load_extra()
+		return
 	screen = "finale"
 	finale_t = 0.0
 	S = {}
@@ -2069,6 +2167,114 @@ func _button_at(pos: Vector2) -> String:
 			return b.id
 	return ""
 
+func _set_lang(l: String) -> void:
+	lang = "en" if l == "en" else "zh"
+	I18n.lang = lang
+	save["lang"] = lang
+	_write_save()
+
+func _pause_audio(on: bool) -> void:
+	voice.stream_paused = on
+	for p in [sizzle, fryp, simmer]:
+		if p:
+			p.stream_paused = on
+
+func _notification(what: int) -> void:
+	# 手機切到其他 App／瀏覽器分頁時自動暫停
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		if screen == "play" and not paused:
+			paused = true
+			_pause_audio(true)
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_sync_fs()
+
+func _sync_fs() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try{FS.syncfs(false,function(){})}catch(e){}", true)
+
+func _export_save() -> void:
+	_write_save()
+	var txt := JSON.stringify(save, "	")
+	if OS.has_feature("web"):
+		var js := "(function(t){try{var b=new Blob([t],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='chefs-heat-save.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);return true}catch(e){return false}})(%s)" % JSON.stringify(txt)
+		var ok = JavaScriptBridge.eval(js, true)
+		save_msg = "已匯出 chefs-heat-save.json" if ok else "匯出失敗，請再試一次"
+	else:
+		var f := FileAccess.open("user://chefs-heat-save.json", FileAccess.WRITE)
+		f.store_string(txt); f.close()
+		save_msg = "已匯出到：" + ProjectSettings.globalize_path("user://chefs-heat-save.json")
+
+func _pick_import() -> void:
+	if OS.has_feature("web"):
+		if _import_cb == null:
+			_import_cb = JavaScriptBridge.create_callback(_on_import_text)
+			JavaScriptBridge.get_interface("window").__chImport = _import_cb
+		JavaScriptBridge.eval("(function(){var i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=function(){var f=i.files[0];if(!f)return;var r=new FileReader();r.onload=function(){window.__chImport(String(r.result))};r.readAsText(f)};i.click()})()", true)
+	else:
+		if FileAccess.file_exists("user://chefs-heat-save.json"):
+			_on_import_text([FileAccess.get_file_as_string("user://chefs-heat-save.json")])
+		else:
+			save_msg = "找不到匯入檔案"
+
+func _on_import_text(args: Array) -> void:
+	var txt := str(args[0]) if args.size() > 0 else ""
+	var d = JSON.parse_string(txt)
+	if typeof(d) != TYPE_DICTIONARY or not (d.has("best") or d.has("version")) or (d.has("best") and typeof(d["best"]) != TYPE_DICTIONARY):
+		save_msg = "這個檔案不是《火候大師》的存檔，沒有匯入"
+		return
+	import_pending = d
+	save_msg = ""
+
+func _apply_import(d: Dictionary) -> void:
+	for k in d.keys():
+		save[k] = d[k]
+	if not save.has("best") or typeof(save["best"]) != TYPE_DICTIONARY:
+		save["best"] = {}
+	lang = "en" if str(save.get("lang", "zh")) == "en" else "zh"
+	I18n.lang = lang
+	mode = save.get("mode", "tutorial")
+	save["audio_pref_v2"] = true
+	_write_save()
+	save_msg = "匯入完成！進度已更新"
+
+func _load_extra() -> void:
+	if not OS.has_feature("web"):
+		extra_loaded = true
+		return
+	extra_state = "loading"
+	extra_tries += 1
+	JavaScriptBridge.eval("(function(){if(window.__chExtra)return;window.__chExtra='loading';fetch('extra.pck',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(function(b){window.__chExtraData=new Uint8Array(b);window.__chExtra='ready'}).catch(function(e){window.__chExtra='fail:'+e})}())", true)
+
+func _poll_extra() -> void:
+	if extra_loaded or extra_state != "loading" or not OS.has_feature("web"):
+		return
+	var st := str(JavaScriptBridge.eval("window.__chExtra||''", true))
+	if st == "ready":
+		var data = JavaScriptBridge.eval("window.__chExtraData", true)
+		var f := FileAccess.open("user://extra.pck", FileAccess.WRITE)
+		f.store_buffer(data); f.close()
+		if ProjectSettings.load_resource_pack("user://extra.pck", true):
+			extra_loaded = true
+			extra_state = "done"
+			_reload_deferred_textures()
+		else:
+			extra_state = "fail"
+	elif st.begins_with("fail"):
+		extra_state = "fail"
+	if extra_state == "fail":
+		if extra_tries < 6:
+			extra_state = "retry"
+			extra_retry_t = 0.8 * extra_tries   # 失敗後稍等再重試，最多 6 次
+		else:
+			extra_state = "gaveup"
+	if extra_loaded and not extra_wait.is_empty():
+		var w := extra_wait
+		extra_wait = {}
+		if w["kind"] == "dish":
+			start_dish(int(w["idx"]))
+		else:
+			start_finale()
+
 func _press(id: String) -> void:
 	if id != "mute" and id != "vol" and id != "music" and not id.begins_with("heat"):
 		play_sfx("arcade", 1.0, -6.0)
@@ -2101,10 +2307,64 @@ func _press(id: String) -> void:
 		"mode_timeattack":
 			mode = "timeattack"; save["mode"] = mode; _write_save()
 		"lang":
-			lang = "en" if lang == "zh" else "zh"
-			I18n.lang = lang
-			save["lang"] = lang
-			_write_save()
+			_set_lang("en" if lang == "zh" else "zh")
+		"lang_zh":
+			_set_lang("zh")
+		"lang_en":
+			_set_lang("en")
+		"notice_open":
+			notice_open = true; notice_auto = false; notice_tab = "update"; notice_t = t_anim
+		"notice_tab_update":
+			notice_tab = "update"; notice_page = 0
+		"notice_tab_notice":
+			notice_tab = "notice"; notice_page = 0
+		"extra_cancel":
+			extra_wait = {}
+		"extra_retry":
+			extra_tries = 0
+			extra_state = "idle"
+			JavaScriptBridge.eval("window.__chExtra=null", true)
+			_load_extra()
+		"notice_prev":
+			notice_page = maxi(notice_page - 1, 0)
+		"notice_next":
+			notice_page += 1
+		"notice_close", "notice_block":
+			if id == "notice_close":
+				notice_open = false
+				save["notice_seen"] = Notice.version(self)
+				_write_save()
+		"notice_block_unused":
+			pass
+		"pause":
+			if screen == "play":
+				paused = true
+				_pause_audio(true)
+		"pause_resume":
+			paused = false
+			_pause_audio(false)
+		"pause_quit":
+			confirm_quit = true
+		"quit_yes":
+			confirm_quit = false; paused = false; _pause_audio(false)
+			screen = "title"; S = {}; voice.stop(); hover_id = ""; tab_t = t_anim
+		"quit_no":
+			confirm_quit = false
+		"save_open":
+			save_panel = true; save_msg = ""
+		"save_close", "modal_block":
+			if id == "save_close":
+				save_panel = false
+		"save_export":
+			_export_save()
+		"save_import":
+			_pick_import()
+		"import_yes":
+			_apply_import(import_pending)
+			import_pending = {}
+		"import_no":
+			import_pending = {}
+			save_msg = "已取消匯入"
 		"pans":
 			pan_panel = true; panel_t = t_anim
 		"pan_close":
@@ -2116,7 +2376,12 @@ func _press(id: String) -> void:
 		"finale_done":
 			screen = "title"; voice.stop(); tab_t = t_anim
 		"back":
-			screen = "title"; S = {}; voice.stop(); hover_id = ""; tab_t = t_anim
+			if screen == "play":
+				confirm_quit = true
+				paused = true
+				_pause_audio(true)
+			else:
+				screen = "title"; S = {}; voice.stop(); hover_id = ""; tab_t = t_anim
 		"go":
 			_press("dish%d" % sel)
 		"retry":
@@ -2182,6 +2447,8 @@ func txt_center(s: String, rect: Rect2, size: int, col: Color, outline := 0) -> 
 	var y := rect.position.y + rect.size.y * 0.5 + (asc - desc) * 0.5
 	txt(s, Vector2(rect.position.x, y), size, col, rect.size.x, HORIZONTAL_ALIGNMENT_CENTER, outline)
 
+const KEEP_WORDS := ["的話", "黑炭", "火太", "太小", "快炒", "翻炒", "收汁", "起鍋", "下鍋", "爆香", "蒜頭", "青菜", "中火", "大火", "小火", "中小", "鍋溫", "預熱", "翻面", "奶油", "鮭魚", "牛排", "鍋貼", "雞腿", "豬五", "五花", "冰花", "荷包", "包蛋", "炒蛋", "油溫", "熟度", "火候", "時間", "記得", "不要", "可以", "已經", "還沒", "一下", "剛剛", "剛好", "漂亮", "完美", "美味", "香氣", "焦黑", "出水", "軟爛", "黏鍋", "蛋黃", "蛋白"]
+
 func wrap_lines(s: String, size: int, width: float) -> Array:
 	# 以「詞塊」換行：數字／英文／°C 不拆開，標點不落在行首
 	var out := []
@@ -2198,15 +2465,47 @@ func wrap_lines(s: String, size: int, width: float) -> Array:
 				tokens[-1] = last + ch
 			else:
 				tokens.append(ch)
+		# 常見詞不拆開：把相鄰字合成一個詞塊
+		var glued := []
+		for tk in tokens:
+			if not glued.is_empty():
+				var pv: String = glued[-1]
+				var pair := pv.substr(pv.length() - 1) + str(tk).substr(0, 1)
+				if KEEP_WORDS.has(pair):
+					glued[-1] = pv + str(tk)
+					continue
+			glued.append(tk)
+		tokens = glued
 		var cur := ""
 		for tk in tokens:
 			var test: String = cur + str(tk)
 			if font.get_string_size(test, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width and cur != "":
-				out.append(cur)
-				cur = str(tk).strip_edges(true, false)
+				# 盡量在標點後斷行，避免把詞句拆開
+				var cut := -1
+				for j in range(cur.length() - 1, 0, -1):
+					if "，。！？；：、".contains(cur[j]):
+						cut = j + 1
+						break
+				if cut > 0 and font.get_string_size(cur.substr(0, cut), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x >= width * 0.25:
+					out.append(cur.substr(0, cut))
+					cur = cur.substr(cut) + str(tk)
+				else:
+					out.append(cur)
+					cur = str(tk).strip_edges(true, false)
 			else:
 				cur = test
 		out.append(cur)
+	# 避免最後一行只剩一兩個字（例如「炭！」單獨一行）
+	if out.size() >= 2:
+		var last: String = out[-1]
+		var prev: String = out[-2]
+		if last.length() <= 2 and prev.length() >= 4 and not "，。！？；：、".contains(prev[prev.length() - 1]):
+			var mv := 3 - last.length()
+			var cand_prev := prev.substr(0, prev.length() - mv)
+			var cand_last := prev.substr(prev.length() - mv) + last
+			if font.get_string_size(cand_last, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
+				out[-2] = cand_prev
+				out[-1] = cand_last
 	return out
 
 func _is_latin(c: String) -> bool:
@@ -2250,6 +2549,21 @@ func _draw() -> void:
 		"play": _draw_play()
 		"result": _draw_result()
 		"finale": Finale.draw(self)
+	if screen == "play" and paused:
+		Notice.draw_pause(self)
+		if confirm_quit:
+			Notice.draw_confirm(self, "要離開這一局嗎？", "quit_yes", "離開", "quit_no", "繼續遊戲")
+	if screen == "play" and confirm_quit and not paused:
+		Notice.draw_confirm(self, "要離開這一局嗎？", "quit_yes", "離開", "quit_no", "繼續遊戲")
+	if screen == "title" and save_panel:
+		if import_pending.is_empty():
+			Notice.draw_save(self)
+		else:
+			Notice.draw_confirm(self, "匯入會覆蓋目前的進度，確定嗎？", "import_yes", "覆蓋匯入", "import_no", "取消")
+	if screen == "title" and notice_open:
+		Notice.draw_board(self)
+	if not extra_wait.is_empty():
+		Notice.draw_extra_wait(self)
 	if screen_t < 0.3 and screen != "play":
 		draw_rect(Rect2(Vector2.ZERO, VS), Color(0.02, 0.01, 0.0, 1.0 - screen_t / 0.3))
 	_draw_wipe()
@@ -2357,7 +2671,7 @@ func _btn(id: String, rect: Rect2, label: String, col: Color, fs: int, enabled :
 		draw_texture_rect(tex[icon_name], Rect2(gx, face.get_center().y - isz * 0.5, isz, isz), false)
 		txt_center(label, Rect2(gx + isz + 8.0, face.position.y, w + 4.0, face.size.y), f, tc, 8)
 	else:
-		var f2 := _fit(label, fs, face.size.x - 8.0)
+		var f2 := _fit(label, fs, face.size.x - 8.0, 26 if layout_kind == "port" else 18)
 		txt_center(label, face, f2, tc, 7)
 
 # 圓形 Sanwa 式街機鍵：圖示在按鈕帽上，名稱在下方銘牌
@@ -2367,7 +2681,7 @@ var cap_info: Array = []
 func _cap_lines(label: String, fs: int, maxw: float) -> Dictionary:
 	var t := I18n.t(label)
 	var room := maxw - 10.0
-	var one := _fit(t, fs, room, 20)
+	var one := _fit(t, fs, room, 26 if layout_kind == "port" else 20)
 	if _tw(t, one) <= room:
 		return {"lines": [t], "fs": one}
 	var best: Array = []
@@ -2383,9 +2697,13 @@ func _cap_lines(label: String, fs: int, maxw: float) -> Dictionary:
 		best = [t.substr(0, half), t.substr(half)]
 	if best.is_empty():
 		best = [t]
-	var f := mini(fs - 4, 21)   # 兩行時字級收一點，不壓到圓鍵圖示
+	var f := fs - 4
+	if layout_kind == "port":
+		f = maxi(f, 26)   # 手機兩行銘牌也維持大字（Fold 外螢幕 ≥ 16 CSS px）
+	else:
+		f = mini(f, 21)
 	for ln in best:
-		f = mini(f, _fit(ln, fs, room, 14))
+		f = mini(f, _fit(ln, fs, room, 26 if layout_kind == "port" else 14))
 	return {"lines": best, "fs": f}
 
 func _round_btn(id: String, c: Vector2, dia: float, hit: Rect2, label: String, fs: int, col: Color, enabled: bool) -> void:
@@ -2431,13 +2749,13 @@ func _round_btn(id: String, c: Vector2, dia: float, hit: Rect2, label: String, f
 	var ph := lh * lines.size() + f * 0.10
 	var plate := Rect2(c.x - pw * 0.5, hit.end.y - ph - 2.0, pw, ph)
 	ui["cap_" + id] = plate
-	cap_info.append({"id": id, "x": plate.position.x, "y": plate.position.y, "w": plate.size.x, "h": plate.size.y, "tw": tw, "fs": f, "lines": lines, "bx": c.x - dia * 0.5})
+	cap_info.append({"id": id, "x": plate.position.x, "y": plate.position.y, "w": plate.size.x, "h": plate.size.y, "tw": tw, "fs": f, "lines": lines, "bx": c.x - dia * 0.5, "by": c.y - dia * 0.5})
 	rr(plate, Color(0.05, 0.03, 0.02, 0.92), 8, col if enabled else Color(0.35, 0.33, 0.3), 2)
 	for i in range(lines.size()):
-		txt_center(lines[i], Rect2(plate.position.x, plate.position.y + f * 0.05 + lh * i, plate.size.x, lh), f, Color.WHITE if enabled else Color(0.66, 0.64, 0.6), 4)
+		txt_center(lines[i], Rect2(plate.position.x, plate.position.y + f * 0.05 + lh * i, plate.size.x, lh), f, Color.WHITE if enabled else Color(0.93, 0.91, 0.86), 4)
 
 # ---------- 爐台操作台 ----------
-func _console_metrics() -> Dictionary:
+func _console_metrics(n_acts := 0) -> Dictionary:
 	var H := VS.y
 	if layout_kind == "land":
 		var h := clampf(H * 0.205, 134.0, 168.0)
@@ -2448,6 +2766,13 @@ func _console_metrics() -> Dictionary:
 	if layout_kind == "square":
 		act_h = 152.0
 		heat_h = 124.0
+	elif layout_kind == "port":
+		act_h = maxf(act_h, 176.0)   # 手機銘牌大字（含兩行）
+		heat_h = maxf(heat_h, 150.0)
+		if n_acts >= 4:
+			# 手機動作鍵 4 個以上：排成兩列，每顆變寬，銘牌可用大字不必縮小
+			act_h = 300.0
+			return {"two": true, "h": act_h + heat_h, "act_h": act_h, "heat_h": heat_h, "rows": 2}
 	return {"two": true, "h": act_h + heat_h, "act_h": act_h, "heat_h": heat_h}
 
 func _draw_console(acts: Array, cm: Dictionary) -> void:
@@ -2468,8 +2793,28 @@ func _draw_console(acts: Array, cm: Dictionary) -> void:
 		heat_r = Rect2(W - heat_w, top + 7, heat_w, cm.h - 7)
 	ui["console"] = Rect2(0, top, W, cm.h)
 	var n := acts.size()
+	cap_info.clear()
+	if int(cm.get("rows", 1)) == 2 and n >= 4:
+		var lfs2 := 36
+		var top_n := int(ceil(n / 2.0))
+		var rows := [acts.slice(0, top_n), acts.slice(top_n)]
+		var rh := act_r.size.y / 2.0
+		for ri in range(2):
+			var row: Array = rows[ri]
+			var m := row.size()
+			var slot2 := (act_r.size.x - 8.0) / m
+			var dia2 := clampf(minf(slot2 - 30.0, rh - 50.0), 48.0, 92.0)
+			var x2 := act_r.position.x + (act_r.size.x - slot2 * m) * 0.5
+			var ry := act_r.position.y + ri * rh
+			for a in row:
+				var hit2 := Rect2(x2 + 1.0, ry + 1.0, slot2 - 2.0, rh - 2.0)
+				var cy2 := hit2.position.y + 4.0 + dia2 * 0.5
+				_round_btn(a[0], Vector2(x2 + slot2 * 0.5, cy2), dia2, hit2, a[1], lfs2, CAP_COLORS.get(a[0], a[2]), a[3])
+				x2 += slot2
+		_heat_panel(heat_r)
+		return
 	var slot := (act_r.size.x - 8.0) / n
-	var lfs := 26 if VS.y >= 700.0 else 24
+	var lfs := (36 if layout_kind == "port" else 26) if VS.y >= 700.0 else 24
 	var dia := clampf(minf(slot - 6.0, act_r.size.y - lfs * 1.28 - 8.0), 56.0, 112.0)
 	var two := false
 	for a in acts:
@@ -2478,7 +2823,6 @@ func _draw_console(acts: Array, cm: Dictionary) -> void:
 	if two:   # 有兩行銘牌時圓鍵略縮，圖示不被蓋住
 		dia = clampf(minf(dia, act_r.size.y - 61.0), 56.0, 112.0)
 	slot = minf(slot, dia + 80.0)
-	cap_info.clear()
 	var x := act_r.position.x + (act_r.size.x - slot * n) * 0.5
 	for a in acts:
 		var hit := Rect2(x + 1.0, act_r.position.y + 1.0, slot - 2.0, act_r.size.y - 3.0)
@@ -2563,6 +2907,32 @@ func _plate(r: Rect2, col: Color, sk := 16.0) -> void:
 	draw_colored_polygon(PackedVector2Array([p[0], p[1], p[1].lerp(p[2], 0.42), p[0].lerp(p[3], 0.42)]), Color(1, 1, 1, 0.14))
 	draw_polyline(_closed(p), Color("ffd66e"), 3.0, true)
 
+# 直向手機標題：放不下時改成「菜名・模式」上下兩行，字級不低於 26（Fold 外螢幕 ≥ 16 CSS px），不截斷
+func _title_capsule_port(s_: String, rect: Rect2, fs: int) -> void:
+	var avail := rect.size.x - 24.0
+	if _tw(s_, fs) <= avail:
+		_title_capsule(s_, rect, fs)
+		return
+	var parts := s_.split("・")
+	var lines: Array = [parts[0], "・".join(parts.slice(1))] if parts.size() > 1 else [s_]
+	if lines.size() == 1 or _tw(lines[0], 26) > avail:
+		lines = wrap_lines(s_, 26, avail)
+	var f := 28
+	for ln in lines:
+		f = mini(f, _fit(ln, 28, avail, 26))
+	var lh := f * 1.08
+	var w := 0.0
+	for ln in lines:
+		w = maxf(w, _tw(ln, f))
+	w = minf(w + 28.0, rect.size.x)
+	var cap := Rect2(rect.get_center().x - w * 0.5, rect.position.y + 2, w, rect.size.y - 4)
+	_plate(cap, Color("a5160f"), 14.0)
+	var yy := cap.position.y + (cap.size.y - lh * lines.size()) * 0.5
+	for ln in lines:
+		txt_center(ln, Rect2(cap.position.x, yy, cap.size.x, lh), f, Color("fff1c9"), 6)
+		yy += lh
+	ui["title_cap"] = cap
+
 func _title_capsule(s_: String, rect: Rect2, fs: int) -> void:
 	fs = _fit(s_, fs, rect.size.x - 44.0, 20)
 	var w := minf(_tw(s_, fs) + 60.0, rect.size.x)
@@ -2616,7 +2986,7 @@ func _poly_tex(t: Texture2D, pts: PackedVector2Array, mod := Color.WHITE, focus 
 func _grad_poly(pts: PackedVector2Array, cols: Array) -> void:
 	draw_polygon(pts, PackedColorArray(cols))
 
-func _medal(c: Vector2, d: float, grade: String, tag: String) -> void:
+func _medal(c: Vector2, d: float, grade: String, tag: String, label_left := false) -> void:
 	var rim: Color = {"S": Color("ffc21a"), "A": Color("dfe4ee"), "B": Color("d18a45"), "失敗": Color("8a8a8a")}.get(grade, Color(0.55, 0.5, 0.45))
 	var has := grade != ""
 	if grade == "S":
@@ -2629,15 +2999,27 @@ func _medal(c: Vector2, d: float, grade: String, tag: String) -> void:
 	if grade == "失敗":
 		g = "×"
 	txt_center(g, Rect2(c.x - d * 0.5, c.y - d * 0.55, d, d), int(d * 0.54), rim.lightened(0.2) if has else Color(0.6, 0.57, 0.53), 3)
-	var tfs := int(clampf(d * 0.36, 17.0, 22.0))
-	var tr := Rect2(c.x - tfs * 0.8, c.y + d * 0.26, tfs * 1.6, tfs * 1.18)
-	rr(tr, Color("a5160f") if tag == "戰" else Color("1d7a32"), 6, Color(1, 1, 1, 0.8), 1)
-	txt_center(tag, tr, tfs, Color.WHITE, 3)
+	var full: String = tr_("實戰" if tag == "戰" else "教學")
+	var tfs := int(clampf(d * 0.34, 16.0, 21.0))
+	var tw := _tw(full, tfs) + tfs * 0.7
+	var tr := Rect2(c.x - tw * 0.5, c.y + d * 0.22, tw, tfs * 1.25)
+	if label_left:
+		tr = Rect2(c.x - d * 0.5 - 6.0 - tw, c.y - tfs * 0.625, tw, tfs * 1.25)
+	rr(tr, Color("a5160f") if tag == "戰" else Color("1d7a32"), 6, Color(1, 1, 1, 0.85), 1)
+	txt_center(full, tr, tfs, Color.WHITE, 3)
 
-func _medals(id: String, right: float, cy: float, d: float) -> void:
+func _medals(id: String, right: float, cy: float, d: float, card_h := 0.0) -> void:
 	var b: Dictionary = save.best
-	_medal(Vector2(right - d * 1.62, cy), d, str(b.get(id + "_tutorial", "")), "教")
-	_medal(Vector2(right - d * 0.5, cy), d, str(b.get(id + "_battle", "")), "戰")
+	if lang == "en" and card_h > 0.0:
+		# 英文標籤較長：上下排列，標籤放在獎牌左側，避免互相重疊
+		var dd := minf(d, card_h * 0.24)
+		var cx := right - dd * 0.5
+		var y1 := cy - d * 0.2
+		_medal(Vector2(cx, y1), dd, str(b.get(id + "_tutorial", "")), "教", true)
+		_medal(Vector2(cx, y1 + dd * 1.25), dd, str(b.get(id + "_battle", "")), "戰", true)
+		return
+	_medal(Vector2(right - d * 3.05, cy), d, str(b.get(id + "_tutorial", "")), "教")
+	_medal(Vector2(right - d * 0.85, cy), d, str(b.get(id + "_battle", "")), "戰")
 
 func _diff_stars(x: float, cy: float, r: float, n: int) -> void:
 	for i in range(3):
@@ -2693,12 +3075,11 @@ func _control_specs() -> Array:
 	var muted := bool(save.get("muted", false))
 	return [["persona", PERSONA_NAMES[persona], pc], ["vol", vol, Color("2f5d8a")],
 		["music", "音樂關" if moff else "音樂開", Color("8b1e1e") if moff else Color("6a4a8a")],
-		["mute", "音效關" if muted else "音效開", Color("8b1e1e") if muted else Color("2f5d8a")],
-		["lang", "EN" if lang == "zh" else "繁中", Color("1d7f86")]]
+		["mute", "音效關" if muted else "音效開", Color("8b1e1e") if muted else Color("2f5d8a")]]
 
 func _controls_equal(x: float, y: float, w: float, h: float, fs: int) -> void:
 	var gap := 8.0
-	var bw := (w - gap * 4) / 5.0
+	var bw := (w - gap * 3) / 4.0
 	for spec in _control_specs():
 		_btn(spec[0], Rect2(x, y, bw, h), spec[1], spec[2], fs)
 		x += bw + gap
@@ -2707,7 +3088,7 @@ func _top_controls_width(h: float, fs: int) -> float:
 	var w := 0.0
 	for spec in _control_specs():
 		w += _tw(spec[1], fs) + h * 0.6
-	return w + 8.0 * 4
+	return w + 8.0 * 3
 
 func _top_controls(x_right: float, y: float, h: float, fs: int) -> void:
 	var x := x_right - _top_controls_width(h, fs)
@@ -2752,22 +3133,24 @@ func _draw_play() -> void:
 	var port := layout_kind == "port"
 	var base: float = minf(W, H)
 	var acts := _action_buttons()
-	var cm := _console_metrics()
+	var cm := _console_metrics(acts.size())
 	var bottom_h: float = cm.h
 	var top_h := 60.0 if port else clampf(base * 0.085, 54, 68)
-	var top_fs := 26 if port else int(clampf(top_h * 0.44, 24, 30))
+	var top_fs := 31 if port else int(clampf(top_h * 0.44, 24, 30))
 	var y_top := 8.0
 	var back_w := top_h * 1.5
 	_btn("back", Rect2(8, y_top, back_w, top_h), "返回", Color("4a3a30"), top_fs)
+	var pause_w := top_h * 1.7
+	_btn("pause", Rect2(W - 8 - pause_w, y_top, pause_w, top_h), "暫停", Color("2f5d8a"), top_fs)
 	var mode_name: String = {"tutorial": "教學", "battle": "實戰", "timeattack": "限時"}[mode]
 	var title: String = tr_(DISHES[dish_idx].name) + "・" + tr_(mode_name)
 	var content_top := y_top + top_h + 8
 	if port:
-		_title_capsule(title, Rect2(back_w + 16, y_top, W - back_w - 24, top_h), 30)
-		_controls_equal(8, content_top, W - 16, 58, 24)
+		_title_capsule_port(title, Rect2(back_w + 16, y_top, W - back_w - pause_w - 32, top_h), 30)
+		_controls_equal(8, content_top, W - 16, 62, 31)
 		content_top += 58 + 10
 	else:
-		_top_controls(W - 8, y_top, top_h, top_fs)
+		_top_controls(W - 16 - pause_w, y_top, top_h, top_fs)
 		var nl: float = 8 + back_w + 8
 		_title_capsule(title, Rect2(nl, y_top, ui["top_controls_left"] - 8 - nl, top_h), int(clampf(top_h * 0.48, 26, 34)))
 	if mode == "tutorial":
@@ -2837,8 +3220,9 @@ func _draw_play() -> void:
 func _draw_ta_hud(stage: Rect2) -> void:
 	var warn := ta_left < 10.0
 	var fs := 34
-	var s := "%d" % int(ceil(ta_left))
-	var w := clampf(stage.size.x * 0.34, 130.0, 200.0)
+	var s := tr_("剩餘 %d 秒" % int(ceil(ta_left)))   # 先代入秒數再翻譯，英文才會對到「N sec left」
+	fs = 30
+	var w := clampf(_tw(s, fs) + 44.0, 170.0, stage.size.x - 20.0)
 	var r := Rect2(stage.get_center().x - w * 0.5, stage.position.y + 2, w, 56)
 	var pulse := 0.5 + 0.5 * sin(t_anim * 10.0)
 	if warn:
@@ -2846,7 +3230,8 @@ func _draw_ta_hud(stage: Rect2) -> void:
 	rr(r, Color(0.12, 0.02, 0.18, 0.9) if not warn else Color(0.35, 0.02, 0.02, 0.92), 14, Color("ffd23a"), 3)
 	var frac := clampf(ta_left / float(TA_LIMIT.get(S.dish, 90)), 0.0, 1.0)
 	rr(Rect2(r.position.x + 8, r.end.y - 11, (r.size.x - 16) * frac, 6), Color("ff5a3a") if warn else Color("5affb0"), 3)
-	txt_center(s, Rect2(r.position.x, r.position.y - 2, r.size.x, 48), int(fs * (1.0 + (0.12 * pulse if warn else 0.0))), Color.WHITE, 8)
+	var tfs := _fit(s, int(fs * (1.0 + (0.12 * pulse if warn else 0.0))), w - 20.0, 22)
+	txt_center(s, Rect2(r.position.x, r.position.y - 2, r.size.x, 48), tfs, Color.WHITE, 8)
 	ui["ta"] = r
 	if combo > 0:
 		txt_center("COMBO ×%d" % combo, Rect2(r.position.x - 40, r.end.y + 2, r.size.x + 80, 34), 26, Color("ffe14a"), 8)
@@ -2953,8 +3338,9 @@ func _skin_pan() -> String:
 	return "" if id == "cast_iron" else Progress.pan_tex(save, id)
 
 func _food_tex(n: String) -> Texture2D:
-	if _skin_pan() != "" and tex.has(n + "_f"):
+	if _skin_pan() != "" and tex.has(n + "_f") and tex[n + "_f"] != null:
 		return tex[n + "_f"]
+	# 沒有鍋具外觀版本的圖（例如鍋貼的鍋蓋）或尚未載入時，改用原本的圖，避免畫出空貼圖
 	return tex[n]
 
 func _draw_food_layers(imgs: Array, r: Rect2, mod: Color, rot_center := false) -> void:
@@ -3631,15 +4017,15 @@ func _draw_result() -> void:
 	var base: float = minf(W, H)
 	var port := layout_kind == "port"
 	var top_h := 60.0 if port else clampf(base * 0.085, 54, 68)
-	var top_fs := 23 if port else int(clampf(top_h * 0.44, 24, 30))
+	var top_fs := 30 if port else int(clampf(top_h * 0.44, 24, 30))
 	_btn("back", Rect2(8, 8, 84 if port else top_h * 1.5, top_h), "返回", Color("4a3a30"), top_fs + (3 if port else 0))
 	if port:
-		_controls_equal(100, 8, W - 108, top_h, top_fs)
+		_controls_equal(8, 8 + top_h + 8, W - 16, 60, 31)   # 第二列：按鈕夠寬，大字不截斷
 	else:
 		_top_controls(W - 8, 8, top_h, top_fs)
 	var bh := 92.0 if port else clampf(base * 0.12, 80, 100)
 	var btn_y := H - bh - 12
-	var top := top_h + 18
+	var top := top_h + 18 + (68.0 if port else 0.0)
 	var avail := btn_y - top - 10
 	var img_r := Rect2()
 	var card := Rect2()
@@ -3703,7 +4089,7 @@ func _draw_result() -> void:
 	_draw_chef(chef_r, bub_r)
 	var bw := clampf(W * 0.34, 236, 360)
 	var bfs := 32
-	_btn("retry", Rect2(W * 0.5 - bw - 8, btn_y, bw, bh), "再煎一次", Color("e08a1e"), bfs)
+	_btn("retry", Rect2(W * 0.5 - bw - 8, btn_y, bw, bh), "再做一次", Color("e08a1e"), bfs)
 	_btn("next", Rect2(W * 0.5 + 8, btn_y, bw, bh), "下一道料理", Color("2e8b3a"), bfs)
 	_draw_result_extras(img_r)
 
@@ -3851,6 +4237,8 @@ func _state_dict() -> Dictionary:
 		for k in S.keys():
 			if k != "flags" and k != "said":
 				out["s_" + k] = S[k]
+	out["notice_open"] = notice_open; out["notice_version"] = Notice.version(self); out["notice_seen"] = str(save.get("notice_seen", "")); out["notice_tab"] = notice_tab
+	out["paused"] = paused; out["confirm_quit"] = confirm_quit; out["save_panel"] = save_panel; out["save_msg"] = save_msg; out["import_pending"] = not import_pending.is_empty(); out["extra"] = extra_state
 	out["lang"] = lang; out["chapter"] = chapter; out["golden"] = golden_id; out["combo"] = combo; out["ta_left"] = ta_left
 	out["pan"] = Progress.equipped(save); out["pan_tex"] = _skin_pan(); out["wok_clears"] = int(save.get("wok_clears", 0))
 	out["stars"] = Progress.total_stars(save); out["hidden"] = Progress.hidden_unlocked(save); out["ta"] = save.get("ta", {})
@@ -3872,3 +4260,20 @@ func _state_dict() -> Dictionary:
 		rects[k] = [r.position.x, r.position.y, r.size.x, r.size.y]
 	out["ui"] = rects
 	return out
+
+var _deferred := false   # 網頁版：其他菜色的圖在 extra.pck，啟動時先不載入
+
+func _lt(path: String) -> Texture2D:
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path)
+
+func _reload_deferred_textures() -> void:
+	_deferred = false
+	_ready_textures_only = true
+	var keep := tex.duplicate()
+	_ready()
+	_ready_textures_only = false
+	for k in keep.keys():
+		if keep[k] != null and tex.get(k) == null:
+			tex[k] = keep[k]

@@ -2,6 +2,7 @@ extends RefCounted
 ## 主選單（章節分頁＋滿版料理卡）與鍋具面板。由 main.gd 在 _draw() 中呼叫。
 
 const Progress = preload("res://scripts/progress.gd")
+const Notice = preload("res://scripts/notice.gd")
 
 static func cover(m, t: Texture2D, r: Rect2, mod := Color.WHITE, focus_y := 0.5, zoom := 1.0) -> void:
 	var ts := t.get_size()
@@ -44,7 +45,7 @@ static func draw(m) -> void:
 		m._title_capsule("火候大師", Rect2(pad, y, W * 0.58, th), 34)
 		star_count(m, W - 14, y + th * 0.5, 30, total, 33)
 		y += th + 6
-		m._controls_equal(pad, y, W - pad * 2, 56.0, 22)
+		m._controls_equal(pad, y, W - pad * 2, 60.0, 31)
 		y += 56.0 + 8
 	else:
 		m._top_controls(W - pad, y, th, int(clampf(th * 0.4, 22, 28)))
@@ -53,6 +54,10 @@ static func draw(m) -> void:
 		m._title_capsule("火候大師", Rect2(pad, y, cw, th), int(clampf(th * 0.52, 28, 40)))
 		star_count(m, left - 12, y + th * 0.5, 28, total, 33)
 		y += th + 10
+	# 明顯的語言雙選
+	var lh := 60.0 if port else 54.0
+	Notice.lang_switch(m, Rect2(pad + (0 if port else W * 0.2), y, (W - pad * 2) * (1.0 if port else 0.6), lh), 30 if port else 30)
+	y += lh + 8
 	ui_chapter_tabs(m, Rect2(pad, y, W - pad * 2, 76.0 if port else clampf(H * 0.11, 64.0, 82.0)))
 	y += (76.0 if port else clampf(H * 0.11, 64.0, 82.0)) + 8
 	# 模式＋鍋具
@@ -65,21 +70,32 @@ static func draw(m) -> void:
 			m._btn(md[0], Rect2(pad + i * (bw + 8), y, bw, mh), md[1], md[3] if m.mode == md[2] else Color("5a4a40"), 28, true, m.mode == md[2])
 		y += mh + 8
 		var replay: bool = bool(save.get("finale_seen", false)) or Progress.main_cleared(save) >= 10
-		var pw := (W - pad * 2 - (8 if replay else 0)) * (0.5 if replay else 1.0)
-		m._btn("pans", Rect2(pad, y, pw, 54), "鍋具", Color("b5761d"), 27)
+		var util := [["pans", "鍋具", Color("b5761d")], ["notice_open", "公告", Color("8a3a1a")], ["save_open", "存檔", Color("2f5d8a")]]
 		if replay:
-			m._btn("finale_replay", Rect2(pad + pw + 8, y, pw, 54), "通關回顧", Color("8a6d1a"), 26)
-		y += 54 + 8
+			util.append(["finale_replay", "通關回顧", Color("8a6d1a")])
+		var pw := (W - pad * 2 - 8 * (util.size() - 1)) / util.size()
+		for i in range(util.size()):
+			m._btn(util[i][0], Rect2(pad + i * (pw + 8), y, pw, 58), util[i][1], util[i][2], 27)
+		if Notice.unseen(m):
+			var nb: Rect2 = m.ui["btn_notice_open"]
+			m.draw_circle(Vector2(nb.end.x - 12, nb.position.y + 10), 11, Color("ff2a1a"))
+			m.draw_circle(Vector2(nb.end.x - 12, nb.position.y + 10), 11, Color("ffd23a"), false, 3)
+		y += 58 + 8
 	else:
 		var replay2: bool = bool(save.get("finale_seen", false)) or Progress.main_cleared(save) >= 10
-		var nb := 5 if replay2 else 4
-		var bw2 := (W - pad * 2 - 10 * (nb - 1)) / float(nb)
+		var util2 := [["pans", "鍋具", Color("b5761d")], ["notice_open", "公告", Color("8a3a1a")], ["save_open", "存檔", Color("2f5d8a")]]
+		if replay2:
+			util2.append(["finale_replay", "通關回顧", Color("8a6d1a")])
+		var nb2 := 3 + util2.size()
+		var bw2 := (W - pad * 2 - 10 * (nb2 - 1)) / float(nb2)
 		for i in range(3):
 			var md2: Array = modes[i]
 			m._btn(md2[0], Rect2(pad + i * (bw2 + 10), y, bw2, mh), md2[1], md2[3] if m.mode == md2[2] else Color("5a4a40"), 30, true, m.mode == md2[2])
-		m._btn("pans", Rect2(pad + 3 * (bw2 + 10), y, bw2, mh), "鍋具", Color("b5761d"), 30)
-		if replay2:
-			m._btn("finale_replay", Rect2(pad + 4 * (bw2 + 10), y, bw2, mh), "通關回顧", Color("8a6d1a"), 28)
+		for i in range(util2.size()):
+			m._btn(util2[i][0], Rect2(pad + (3 + i) * (bw2 + 10), y, bw2, mh), util2[i][1], util2[i][2], 28)
+		if Notice.unseen(m):
+			var nbb: Rect2 = m.ui["btn_notice_open"]
+			m.draw_circle(Vector2(nbb.end.x - 14, nbb.position.y + 12), 12, Color("ff2a1a"))
 		y += mh + 10
 	cards(m, Rect2(pad, y, W - pad * 2, H - y - pad))
 	if m.pan_panel:
@@ -141,7 +157,7 @@ static func cards(m, area: Rect2) -> void:
 	var y0 := area.position.y
 	if n == 1:
 		cw = area.size.x if port else minf(area.size.x, area.size.y * 1.9)
-		ch_h = minf(area.size.y, cw * 1.25) if port else area.size.y
+		ch_h = minf(area.size.y - 8.0, cw * 1.75) if port else area.size.y
 		x0 = area.position.x + (area.size.x - cw) * 0.5
 		y0 = area.position.y + (area.size.y - ch_h) * 0.5
 	elif port:
@@ -214,7 +230,7 @@ static func card(m, id: String, r: Rect2, hit: Rect2, a: float) -> void:
 	var sy := br.end.y - sr - 8
 	for k in range(3):
 		gold_star(m, Vector2(br.get_center().x + (k - 1) * sr * 2.4, sy), sr, k < stars)
-	m._medals(id, inner.end.x - 6, inner.position.y + clampf(inner.size.y * 0.13, 18.0, 30.0), clampf(inner.size.y * 0.2, 30.0, 48.0))
+	m._medals(id, inner.end.x - 6, inner.position.y + clampf(inner.size.y * 0.13, 18.0, 30.0), clampf(inner.size.y * 0.2, 30.0, 48.0), inner.size.y)
 	if m.mode == "timeattack":
 		var rec: Dictionary = m.save.get("ta", {}).get(id, {})
 		if not rec.is_empty():
