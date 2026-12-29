@@ -48,6 +48,23 @@ if not has_ver_update:
     errs.append("version %s 沒有對應的 update 公告（id 應等於 version）" % ver)
 if os.path.exists(os.path.join(ROOT, "docs/index.pck")) and not os.path.exists(os.path.join(ROOT, "docs/extra.pck")):
     errs.append("docs/extra.pck 不存在：請在匯出後執行 tools/split_pack.py")
+# 5. 缺字檢查：遊戲字型必須包含程式、公告、台詞與網頁讀取畫面用到的所有字
+try:
+    import glob
+    from fontTools.ttLib import TTFont
+    cmap = TTFont(os.path.join(ROOT, "assets/fonts/NotoSansTC-Bold.otf")).getBestCmap()
+    srcs = glob.glob(os.path.join(ROOT, "scripts", "*.gd")) + [os.path.join(ROOT, x) for x in ("tools/voice_lines.json", "assets/notices.json", "docs/index.html")] + glob.glob(os.path.join(ROOT, "web", "*.html"))
+    miss = {}
+    for f in srcs:
+        if not os.path.exists(f):
+            continue
+        for c in open(f, encoding="utf-8").read():
+            if ord(c) > 0x2E80 and ord(c) not in cmap:
+                miss.setdefault(c, set()).add(os.path.relpath(f, ROOT))
+    if miss:
+        errs.append("字型缺少 %d 個字：%s（%s）" % (len(miss), "".join(sorted(miss)), "; ".join(sorted({x for v in miss.values() for x in v}))))
+except ImportError:
+    errs.append("缺字檢查需要 fontTools")
 if errs:
     print("RELEASE CHECK FAILED")
     for e in errs:

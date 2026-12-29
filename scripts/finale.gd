@@ -1,5 +1,5 @@
 extends RefCounted
-## 通關大結局：4 幕過場（大廚反差 → 十道菜蒙太奇 → 金牌舞台煙火 → 隱藏料理揭曉）。
+## 通關大結局：4 幕過場（大廚反差 → 十四道菜蒙太奇 → 金牌舞台煙火 → 隱藏料理揭曉）。
 
 const Progress = preload("res://scripts/progress.gd")
 const Menu = preload("res://scripts/menu.gd")
@@ -108,7 +108,7 @@ static func confetti(m, t: float) -> void:
 		var u := Vector2(cos(ang), sin(ang)) * 6.0
 		var v := Vector2(-sin(ang), cos(ang)) * 2.6 * maxf(0.18, absf(cos(t * 3.0 + i)))
 		var col: Color = Color.from_hsv(0.08 + 0.12 * h2, 0.75, 1.0) if i % 4 != 0 else Color.from_hsv(h, 0.6, 1.0)
-		m.draw_polygon(PackedVector2Array([Vector2(x, y) + u + v, Vector2(x, y) - u + v, Vector2(x, y) - u - v, Vector2(x, y) + u - v]), PackedColorArray([col, col, col, col]))
+		m.draw_poly(PackedVector2Array([Vector2(x, y) + u + v, Vector2(x, y) - u + v, Vector2(x, y) - u - v, Vector2(x, y) + u - v]), PackedColorArray([col, col, col, col]))
 
 static func draw(m) -> void:
 	var W: float = m.VS.x
@@ -158,21 +158,23 @@ static func _act(m, act: int, lt: float, a: float) -> void:
 		sparks(m, lt, 40, 3, Color("ffb02e"))
 		var line := ""
 		if lt < 4.4:
-			line = "恭喜你走完這十道菜，每一步都看得出你的用心。" if gentle else "哼，別以為過完這十道菜就了不起了……"
+			line = "恭喜你走完這十四道菜，每一步都看得出你的用心。" if gentle else "哼，別以為過完這十四道菜就了不起了……"
 		else:
 			line = "你的火候已經溫柔又精準，師父真的以你為榮！" if gentle else "……算我服了你！這手火候，連我都挑不出半點毛病！"
 		caption(m, line, cap_y, cfs, Color("fff3d0"), a)
 	elif act == 1:
-		var k := int(clampf((lt - 0.2) / 0.82, 0.0, 9.0))
-		var u := (lt - 0.2) - k * 0.82
+		var nk := Progress.MAIN.size()
+		var per := 8.6 / float(nk)
+		var k := int(clampf((lt - 0.2) / per, 0.0, float(nk - 1)))
+		var u := (lt - 0.2) - k * per
 		var id: String = Progress.MAIN[k]
 		if k > 0:
 			Menu.cover(m, m.tex["hero_" + Progress.MAIN[k - 1]], full, Color(1, 1, 1, a), 0.55, 1.12)
-		var e := 1.0 - pow(1.0 - clampf(u / 0.32, 0.0, 1.0), 3.0)
+		var e := 1.0 - pow(1.0 - clampf(u / (per * 0.4), 0.0, 1.0), 3.0)
 		var sk := W * 0.18
 		var x := W * (1.0 - e) * (1.0 if k % 2 == 0 else -1.0)
 		var r := Rect2(x, 0, W, H)
-		Menu.cover(m, m.tex["hero_" + id], r, Color(1, 1, 1, a), 0.55, 1.02 + 0.10 * clampf(u / 0.82, 0.0, 1.0))
+		Menu.cover(m, m.tex["hero_" + id], r, Color(1, 1, 1, a), 0.55, 1.02 + 0.10 * clampf(u / per, 0.0, 1.0))
 		if e < 0.999:
 			var edge := x if k % 2 == 0 else x + W
 			m.draw_line(Vector2(edge + sk * 0.2, 0), Vector2(edge - sk * 0.2, H), Color(1, 0.85, 0.4, a), 10.0)
@@ -181,13 +183,13 @@ static func _act(m, act: int, lt: float, a: float) -> void:
 		m.rr(Rect2(12, 16, W - 24, 66), Color(0, 0, 0, 0.6 * a), 14, Color(1, 0.8, 0.3, a), 3)
 		var nm: String = m.tr_(m.DISHES[idx].name)
 		m.txt_center(nm, Rect2(20, 16, W - 40, 66), m._fit(nm, 38, W - 56, 24), Color(1, 0.95, 0.8, a), 8)
-		m.txt_center("%d / 10" % (k + 1), Rect2(0, H - 140, W, 50), 34, Color(1, 0.85, 0.35, a), 8)
+		m.txt_center("%d / %d" % [k + 1, nk], Rect2(0, H - 140, W, 50), 34, Color(1, 0.85, 0.35, a), 8)
 	elif act == 2:
 		m.draw_rect(full, Color(0.10, 0.03, 0.02, a))
 		for i in range(2):
 			var bx := W * (0.18 if i == 0 else 0.82)
 			var sw := sin(lt * 0.9 + i * PI) * W * 0.14
-			m.draw_polygon(PackedVector2Array([Vector2(bx, -20), Vector2(W * 0.5 + sw - W * 0.20, H), Vector2(W * 0.5 + sw + W * 0.20, H)]),
+			m.draw_poly(PackedVector2Array([Vector2(bx, -20), Vector2(W * 0.5 + sw - W * 0.20, H), Vector2(W * 0.5 + sw + W * 0.20, H)]),
 				PackedColorArray([Color(1, 0.9, 0.5, 0.34 * a), Color(1, 0.9, 0.5, 0.0), Color(1, 0.9, 0.5, 0.0)]))
 		var pop := clampf(lt / 0.9, 0.0, 1.0)
 		var back: float = 1.0 + 2.7 * pow(pop - 1.0, 3.0) + 1.7 * pow(pop - 1.0, 2.0)
@@ -206,7 +208,7 @@ static func _act(m, act: int, lt: float, a: float) -> void:
 		var e_fs: int = m._fit("MASTER OF HEAT", int(tfs * 0.5), W - 40, 20)
 		if m.lang != "en":
 			m.txt_center("MASTER OF HEAT", Rect2(0, ty + tfs * 1.12, W, e_fs * 1.3), e_fs, Color(1, 0.96, 0.8, a), 8)
-		var info: String = m.tr_("金星 %d / 33　主線 %d / 10 全通關") % [Progress.total_stars(m.save), Progress.main_cleared(m.save)]
+		var info: String = m.tr_("金星 %d / %d　主線 %d / %d 全通關") % [Progress.total_stars(m.save), Progress.max_stars(), Progress.main_cleared(m.save), Progress.MAIN.size()]
 		caption(m, info, minf(mr.end.y + 18, H - 170), cfs, Color("ffe27a"), a)
 	else:
 		m.draw_rect(full, Color(0.02, 0.01, 0.02, a))
@@ -214,7 +216,7 @@ static func _act(m, act: int, lt: float, a: float) -> void:
 		var s := minf(W - 30, (H - 280) * 1.33)
 		var r := Rect2(W * 0.5 - s * 0.5, H * 0.45 - s * 0.375, s, s * 0.75)
 		var reveal := clampf((lt - 2.6) / 1.4, 0.0, 1.0)
-		m.draw_polygon(PackedVector2Array([Vector2(W * 0.5, -40), Vector2(r.position.x - 20, r.end.y + 30), Vector2(r.end.x + 20, r.end.y + 30)]),
+		m.draw_poly(PackedVector2Array([Vector2(W * 0.5, -40), Vector2(r.position.x - 20, r.end.y + 30), Vector2(r.end.x + 20, r.end.y + 30)]),
 			PackedColorArray([Color(1, 0.92, 0.6, 0.42 * dim * a), Color(1, 0.9, 0.5, 0.02), Color(1, 0.9, 0.5, 0.02)]))
 		if reveal > 0.0:
 			m._glow(r.grow(s * 0.3), Color("ffd23a"), reveal * a * 0.8)

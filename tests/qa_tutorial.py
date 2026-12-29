@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""照著教學提示玩全部 11 道：讀提示、按提示叫你按的鍵，必須全部拿 S。用法：qa_tutorial.py URL [dish_ids]"""
+"""照著教學提示玩全部 15 道：讀提示、按提示叫你按的鍵，必須全部拿 S。用法：qa_tutorial.py URL [dish_ids]"""
 import asyncio, sys, time, re, json
 from playwright.async_api import async_playwright
 URL = sys.argv[1]
-ORDER = ['egg','scramble','greens','steak','salmon','gyoza','shrimp','chicken','teriyaki','sanbei','pork_belly']
+ORDER = ['egg','greens','scramble','tofu','shrimp','scallion','salmon','gyoza','teriyaki','steak','chicken','ribs','sanbei','brulee','pork_belly']  # v2.2 依難度排序，共 15 道
 HEATS = {'關火':0,'小火':1,'中小火':2,'中火':3,'大火':4}
 ACT = {'爆香蒜末':'garlic','下大蝦':'shrimp_in','奶油翻炒':'butter_toss','下雞腿排':'thigh_in','翻面':'flip','倒照燒醬':'teriyaki','麻油爆薑':'ginger','下雞塊':'chicken_pieces','下三杯醬':'three_cup','九層塔嗆香':'basil','皮朝下入鍋':'pork_in','翻煎四面':'flip','蒜香大火爆脆':'herbs','起鍋':'serve','倒油':'oil'}
 def decide(d, st):
@@ -60,6 +60,40 @@ def decide(d, st):
         if has('步驟 7'): return 'uncover'
         if has('步驟 8'): return H(3)
         if has('步驟 9'): return 'serve'
+    if d == 'tofu':
+        if has('擦乾豆腐」'): return 'pat'
+        if has('按「倒油」'): return 'oil'
+        if has('開「中火」預熱'): return H(3)
+        if has('按「下豆腐」'): return 'tofu_in'
+        if has('按「翻面」'): return 'flip'
+        if has('按「起鍋」'): return 'serve'
+        if has('轉「中小火」'): return H(2)
+    if d == 'scallion':
+        if has('按「倒油」'): return 'oil'
+        if has('開「中火」預熱'): return H(3)
+        if has('按「下麵餅」'): return 'dough_in'
+        if has('按「壓平」'): return 'press'
+        if has('按「翻面」'): return 'flip'
+        if has('按「起鍋」'): return 'serve'
+        if has('轉「中小火」'): return H(2)
+    if d == 'ribs':
+        if has('開「中火」預熱'): return H(3)
+        if has('按「下排骨」'): return 'ribs_in'
+        if has('按「翻動排骨」'): return 'turn'
+        if has('按「倒糖醋醬」'): return 'sauce'
+        if has('轉「中小火」'): return H(2)
+        if has('按「翻炒裹醬」'): return 'coat'
+        if has('按「起鍋」'): return 'serve'
+    if d == 'brulee':
+        if has('按「倒蛋奶液」'): return 'custard'
+        if has('開「小火」'): return H(1)
+        if has('按「隔水烘烤」'): return 'bake'
+        if has('轉「小火」或「關火」'): return H(1)
+        if has('按「冷藏定型」'): return H(0) if heat != 0 else 'chill'
+        if has('按「關火」'): return H(0)
+        if has('按「撒糖」'): return 'sugar'
+        if has('按「炙燒」'): return 'torch'
+        if has('按「上桌」'): return 'serve'
     if d in ('shrimp','teriyaki','sanbei','pork_belly'):
         # 提示裡第一個「X」：動作鍵就按；若是火力就切火力
         step = st.get('s_step', 0)

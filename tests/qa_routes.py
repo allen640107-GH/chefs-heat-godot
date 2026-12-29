@@ -9,7 +9,8 @@ def ok_steak(extra_butter=True):
     s = [["heat4",12],["flip",0],["",2.5],["heat2",0]]
     s += [["butter",3.5]] if extra_butter else [["",3.5]]
     return s + [["serve",0]]
-EGG = [["heat2",8],["oil",4],["egg_in",0],["",12],["serve",0]]
+# 12 秒剛好接近蛋白凝固門檻 0.85；多煎 1 秒，仍在完美熟度範圍內
+EGG = [["heat2",8],["oil",4],["egg_in",0],["",13],["serve",0]]
 SCR = [["heat2",8],["oil",3],["scramble_in",0],ST,["stir",0],ST,["stir",0],ST,["stir",0],["",2],["serve",0]]
 GRN = [["heat4",7],["oil",1],["garlic",0],["",3],["greens_in",0],ST,["stir",0],["",2],["stir",0],["",1.5],["serve",0]]
 CHK = [["heat2",18],["chicken_in",0],["",9],["turn",0],["",9],["turn",0],["heat4",4],["",0.5],["serve",0]]
@@ -56,6 +57,7 @@ ROUTES = [
 DISH = ["egg","steak","scramble","greens","chicken"]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qa_tutorial import decide, ORDER
+IDS = ORDER
 # 鮭魚之後的 6 道：以提示駕駛（教學），實戰重播同一套操作時序；另測各種失敗／瑕疵結局
 AUTO_DISHES = ["salmon","gyoza","shrimp","teriyaki","sanbei","pork_belly"]
 AUTO = [("ok_tutorial","S"),("ok_battle","S"),("empty","失敗"),("incomplete","失敗"),("early_serve","A B 失敗"),("overwait","A B 失敗"),("burnt","失敗")]
@@ -64,7 +66,7 @@ async def auto_route(pg, d, kind, cache):
     st = await pg.evaluate("__ch.state()")
     if st["screen"] != "title": await pg.evaluate("__ch.press('back')")
     mode = "battle" if kind == "ok_battle" else "tutorial"
-    await pg.evaluate(f"__ch.press('mode_{mode}')"); await pg.evaluate(f"__ch.press('dish{ORDER.index(d)}')")
+    await pg.evaluate(f"__ch.press('mode_{mode}')"); await pg.evaluate(f"__ch.press('dish{IDS.index(d)}')")
     await pg.wait_for_timeout(150)
     if kind == "empty":
         await pg.evaluate("__ch.press('heat2')"); await pg.evaluate("__ch.step(6)"); await pg.evaluate("__ch.press('serve')")
@@ -120,7 +122,7 @@ async def main():
             st = await pg.evaluate("__ch.state()")
             if st["screen"] != "title": await pg.evaluate("__ch.press('back')")
             await pg.evaluate(f"__ch.press('mode_{mode}')")
-            await pg.evaluate(f"__ch.press('dish{ORDER.index(DISH[dish])}')")
+            await pg.evaluate(f"__ch.press('dish{IDS.index(DISH[dish])}')")
             await pg.wait_for_timeout(150)
             pre = {}
             for act, sec in steps:
@@ -175,4 +177,5 @@ async def main():
         print("ROUTES", len(results), "FAILED", bad)
         await b.close()
     json.dump(results, open(f"{OUT}/routes.json", "w"), ensure_ascii=False, indent=1)
-asyncio.run(main())
+    return bool(bad or errs or not results)
+sys.exit(1 if asyncio.run(main()) else 0)

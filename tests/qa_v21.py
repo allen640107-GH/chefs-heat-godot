@@ -135,4 +135,5 @@ async def main():
             await ctx.close()
         await b.close()
     print('TOTAL', sum(1 for _, ok in R if ok), '/', len(R))
-asyncio.run(main())
+    return bool(R) and all(ok for _, ok in R)
+sys.exit(0 if asyncio.run(main()) else 1)

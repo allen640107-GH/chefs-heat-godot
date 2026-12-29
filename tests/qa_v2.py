@@ -8,6 +8,7 @@ from qa_tutorial import play, ORDER
 URL = sys.argv[1]; OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True)
 SIZES = {'desk': (1280, 800, 1, False), 'fhd': (1920, 1080, 1, False), 'fold': (884, 1104, 1, True), 'cover': (344, 882, 2, True), 'se': (375, 667, 2, True), 'iphone': (390, 844, 2, True)}
 MAIN = ORDER[:-1]
+OLD_MAIN = ['egg','scramble','greens','steak','salmon','gyoza','shrimp','chicken','teriyaki','sanbei']
 FAILS = []
 def check(c, m):
     if not c: FAILS.append(m); print('FAIL', m)
@@ -59,10 +60,10 @@ async def logic(b):
             if s2['pan'] == p: got.append(p)
         s2 = await state(pg)
         check(s2['stars'] == stars and got == unlocked and s2['hidden'] == hid, f'{stars}★ 解鎖 {got} hidden={s2["hidden"]}')
-    # 10 道全通關（各 B，共 10★）→ 黃金鍋與隱藏料理解鎖
+    # 10 道全通關（各 B，共 14★）→ 黃金鍋與隱藏料理解鎖
     await qa(pg, {'best': {k + '_tutorial': 'B' for k in MAIN}, 'pan': 'gold', 'finale_seen': True})
     st = await state(pg)
-    check(st['stars'] == 10 and st['pan'] == 'gold' and st['hidden'], f'全通關解鎖 {st["stars"]} {st["pan"]} {st["hidden"]}')
+    check(st['stars'] == 14 and st['pan'] == 'gold' and st['hidden'], f'全通關解鎖 {st["stars"]} {st["pan"]} {st["hidden"]}')
     # 重整保留：鍋具、語言、紀錄
     await qa(pg, {'best': best(24), 'pan': 'copper', 'lang': 'en', 'wok_clears': 5})
     await pg.wait_for_timeout(2500); await load(pg); st = await state(pg)
@@ -90,18 +91,19 @@ async def logic(b):
     await play(pg, 'scramble'); st = await state(pg)
     check(st['result']['celebrate'] == ['iron_wok'], f'6★ 解鎖提示 {st["result"]["celebrate"]}')
     await pg.wait_for_timeout(2200); await pg.screenshot(path=f'{OUT}/desk_unlock_toast.png')
-    await qa(pg, {'best': best(18)}); await play(pg, 'shrimp'); st = await state(pg)
+    await qa(pg, {'best': best(18)}); await play(pg, 'salmon'); st = await state(pg)
     check(set(st['result']['celebrate']) == {'hidden'}, f'隱藏料理解鎖提示 {st["result"]["celebrate"]}')
     await pg.wait_for_timeout(2200); await pg.screenshot(path=f'{OUT}/desk_hidden_toast.png')
     # 實戰鍋具渲染
     await qa(pg, {'best': best(27), 'finale_seen': True})
-    for pan, dish in [('copper', 6), ('gold', 10), ('stainless', 4), ('iron_wok', 9)]:
+    for pan, dn in [('copper', 'shrimp'), ('gold', 'pork_belly'), ('stainless', 'salmon'), ('iron_wok', 'sanbei')]:
+        dish = ORDER.index(dn)
         await qa(pg, {'pan': pan, 'wok_clears': 8}); await press(pg, 'back'); await press(pg, 'mode_tutorial'); await press(pg, f'dish{dish}')
         for i in range(60):
             st = await state(pg)
             from qa_tutorial import decide
             a = decide(ORDER[dish], st)
-            if a == 'serve' or (st.get('s_step', 0) >= 3 and dish != 4) or (dish == 4 and st.get('s_flips', 0) >= 1): break
+            if a == 'serve' or (st.get('s_step', 0) >= 3 and ORDER[dish] != 'salmon') or (ORDER[dish] == 'salmon' and st.get('s_flips', 0) >= 1): break
             if a: await press(pg, a)
             await E(pg, '__ch.step(0.7)')
         await E(pg, '__ch.step(2.5)'); await pg.wait_for_timeout(1000)
@@ -125,7 +127,15 @@ async def logic(b):
     await pg.wait_for_timeout(1500); await pg.screenshot(path=f'{OUT}/desk_ta_timeup.png')
     await pg.wait_for_timeout(1500); await load(pg); st = await state(pg)
     check(st['ta'].get('egg', {}).get('score', 0) > 1000, '限時紀錄重整保留')
-    # 通關過場：第 10 道完成後自動播放、可略過、不重播、回顧鍵
+    # 舊存檔：舊 10 道已全通關、新菜未玩 → 結局資格保留
+    await qa(pg, {'best': {k + '_battle': 'B' for k in OLD_MAIN}, 'finale_seen': True, 'pan': 'gold', 'order_v22': True})
+    st = await state(pg)
+    check(st['hidden'] and st['pan'] == 'gold', f'舊版全通關解鎖保留 hidden={st["hidden"]} pan={st["pan"]}')
+    await press(pg, 'back'); await press(pg, 'finale_replay'); st = await state(pg)
+    check(st['screen'] == 'finale', '舊版全通關仍可看通關回顧')
+    await press(pg, 'finale_skip'); await press(pg, 'finale_done')
+    # 新玩家：只完成舊 10 道但未全通關舊版？ 改為：完成 13 道主線，最後一道完成後自動播放結局
+    # 通關過場：主線 14 道完成後自動播放、可略過、不重播、回顧鍵
     await qa(pg, {'best': {k + '_battle': 'A' for k in MAIN if k != 'egg'}, 'finale_seen': False, 'mode': 'tutorial'})
     await play(pg, 'egg'); await pg.wait_for_timeout(6500); st = await state(pg)
     check(st['screen'] == 'finale' and st['finale_seen'], f'通關自動播放 {st["screen"]}')

@@ -1,4 +1,3 @@
-
 0|Off
 1|Low
 2|Med-Low
@@ -469,3 +468,134 @@
 500|Loading the other dishes, please wait.
 501| (cont.)
 502|%d sec left
+503|Golden Pan-Fried Tofu
+504|Crispy Taiwanese Scallion Pancake
+505|Taiwanese Sweet and Sour Ribs
+506|French Creme Brulee
+507|Pat dry, fry over medium\nFlip once, after a crust forms
+508|Press both sides for layers\nFry until golden and crisp
+509|Brown the ribs, reduce the sauce\nToss to coat without burning
+510|Water-bath bake, chill to set\nSugar, then torch the crust
+511|Pat Dry
+512|Add Tofu
+513|Dough
+514|Press Flat
+515|Ribs
+516|Turn
+517|Sauce
+518|Coat
+519|Custard
+520|Bake
+521|Chill
+522|Sugar
+523|Torch
+524|Serve
+525|Level
+526|Get 20★ (now %d/20)\nor clear all %d main dishes
+527|Stars %d / %d    Main dishes %d / %d cleared
+528|Dry and hard
+529|Both sides are golden and crisp! Tap Serve.
+530|Both sides are golden! Tap Serve.
+531|Chilling. Wait until the creme brulee is fully set.
+532|Keep the heat Off while chilling, or it sets slowly.
+533|The other side is cooking. Wait until it is golden.
+534|The other side is cooking. Wait until it is golden and crisp.
+535|Too many presses. The pancake tore and turned hard.
+536|Pressed. Wait a moment, then press a second time.
+537|Not pressed enough, so the pancake lacks crisp layers.
+538|Crisp outside, chewy inside
+539|Crisp outside, tender inside
+540|Served too early. The scallion pancake is still raw!
+541|Served too early. The tofu has not browned.
+542|Never flipped. The other side is still pale.
+543|Set! Tap Add Sugar and sprinkle an even layer.
+544|Not finished
+545|The bottom is forming a crust. Do not flip yet.
+546|Flipped before a crust formed, and the tofu broke!
+547|The bottom is golden! Tap Flip (only once).
+548|Tap Press Flat to build layers (press this side twice).
+549|Tap Torch to caramelize the sugar.
+550|Tap Turn Ribs so every side browns.
+551|Tap Toss Sauce so the sauce coats the ribs.
+552|Tap Water Bath to bake the custard gently.
+553|Ribs undercooked
+554|The ribs are browning. Wait until they are golden.
+555|The ribs were served before they cooked through!
+556|Sauce was added before the ribs were golden.
+557|The ribs were never turned, so one side stayed pale.
+558|The ribs are golden! Tap Add Sauce, then switch to medium-low.
+559|Reduced too far
+560|Step 1: Tap Oil, then preheat on medium.
+561|Step 1: Tap Add Custard to pour the vanilla custard into the ramekins.
+562|Step 1: Tap Pat Dry. Dry tofu browns golden.
+563|Step 1: Preheat the oil on medium.
+564|Step 2: Tap Oil, then preheat on medium.
+565|Step 2: Preheat the pan on medium.
+566|Step 2: Turn on low heat for the water bath.
+567|Step 3: Preheat the pan on medium.
+568|Served before finishing: %s!
+569|No oil, so the tofu stuck to the pan!
+570|No oil, so the pancake stuck to the pan!
+571|Never flipped. The other side is still raw dough.
+572|Chilled without turning the heat off, so it set poorly.
+573|The oil is ready! Tap Add Ribs.
+574|The oil is not hot enough. Wait for the golden zone.
+575|The oil was not hot, so the ribs absorbed oil.
+576|Temperature is low. Turn on low heat for the water bath.
+577|Too hot, the custard will curdle! Switch to low or off.
+578|Silky custard, crisp caramel
+579|Too hot! Switch to medium so it does not burn.
+580|Not torched enough. The sugar has not melted.
+581|A little under-torched. The caramel is pale.
+582|A little over-torched. The caramel is slightly bitter.
+583|Over-torched. The caramel is black and bitter!
+584|The bake was a bit hot, so the surface has small holes.
+585|The ramekins are empty. No custard yet!
+586|The caramel is burnt. Tap Serve.
+587|The caramel crust is done! Tap Serve.
+588|Cooked too long. The pancake is dry and hard.
+589|Cooked too long. The tofu surface is too hard.
+590|Amber caramel, crackly crust
+591|Glossy sweet and sour
+592|The sauce burns easily! Switch to medium-low.
+593|Keep tapping Torch until the sugar turns amber.
+594|The scallion pancake is not golden and crisp yet.
+595|The custard is set! Turn the heat Off, then tap Chill.
+596|The custard is set! Tap Chill.
+597|Chilled before the custard set, so it stayed loose.
+598|Surface too firm
+599|Surface undercooked
+600|Not tossed enough, so the sauce did not coat the ribs.
+601|The tofu was not dried, so it did not brown.
+602|The tofu broke! Brown the other side, then tap Serve.
+603|The tofu is not golden yet.
+604|This side is pressed. Wait until it is golden, then flip.
+605|Overdone
+606|still chilling
+607|Served before adding the sweet and sour sauce!
+608|sugar not added
+609|caramel not torched
+610|baking not finished
+611|water bath not started
+612|Sweet, sour, and well seasoned
+613|Reduced too far. The sugar is turning bitter.
+614|The sauce is reducing. Remember to toss and coat.
+615|The sauce is glossy and thick! Tap Serve.
+616|The sauce is not thick enough yet.
+617|Served before the sauce thickened.
+618|Golden! Tap Flip.
+619|Golden, crisp, and layered
+620|Golden pan-fried, crisp outside
+621|The pan is empty. No ribs yet!
+622|The pan is empty. No tofu yet!
+623|The pan is empty. No dough yet!
+624|The pan was not hot, so the tofu may stick.
+625|The pan was not hot, so the dough absorbed oil.
+626|The pan is ready! Tap Add Tofu.
+627|The pan is ready! Tap Add Dough.
+628|Baking in the water bath. Keep the heat low.
+629|The water bath was too hot, and the custard curdled!
+630|Dough undercooked
+631|The dough is setting. Wait a moment before pressing.
+632|Pressed before the dough set, so it stuck.
+633|No updates in the last 7 days.

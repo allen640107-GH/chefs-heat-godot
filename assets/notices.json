@@ -1,6 +1,27 @@
 {
-  "version": "2026.12.28-1",
+  "version": "2026.12.28-2",
   "notices": [
+    {
+      "id": "2026.12.28-2",
+      "date": "2026-12-28",
+      "category": "update",
+      "zh": {
+        "title": "v2.2 新增菜色",
+        "lines": [
+          "新增 4 道菜：香煎豆腐、蔥油餅、糖醋排骨、焦糖烤布蕾。",
+          "全部菜色依難度重排並標示難度，舊存檔自動保留。",
+          "修正公告缺字，改善直式讀取畫面。"
+        ]
+      },
+      "en": {
+        "title": "v2.2 New Dishes",
+        "lines": [
+          "4 new dishes: tofu, scallion pancake, ribs, brulee.",
+          "Reordered by difficulty; old saves kept.",
+          "Fixed notice font and portrait loading."
+        ]
+      }
+    },
     {
       "id": "2026.12.28-1",
       "date": "2026-12-28",
@@ -8,33 +29,15 @@
       "zh": {
         "title": "v2.1 更新",
         "lines": [
-          "主選單新增明顯的「繁體中文 / English」語言切換，遊戲暫停時也能切換。",
-          "新增公告欄：每次更新都會自動顯示，看完可按「關閉」。",
-          "新增暫停：按「暫停」或切換到其他 App 會自動暫停；離開這一局前會先確認。",
-          "手機上的按鈕文字放大，結算頁上方按鈕不再被截斷。",
-          "加快載入：先載入選單與第一道菜，其他內容在背景載入，失敗會自動重試。",
-          "新增存檔匯出／匯入，方便在手機與電腦之間轉移進度；修正切換語言後立刻重新整理可能沒記住的問題。",
-          "補齊溫柔師父配音，並新增英文配音。",
-          "重玩按鈕改為「再做一次」；限時挑戰倒數改為「剩餘 ○○ 秒」。",
-          "手機上還沒輪到的步驟文字調亮，菜卡上的「教」「戰」改為「教學」「實戰」。",
-          "改善直向教學提示的斷行，隱藏菜解鎖後的菜卡放大。",
-          "可以加到手機主畫面，並確保每次都能取得最新版本。"
+          "新增中英文切換、公告欄、暫停確認與存檔匯出／匯入。",
+          "補齊溫柔師父與英文配音，加快載入並放大手機按鈕字體。"
         ]
       },
       "en": {
         "title": "v2.1 Update",
         "lines": [
-          "A clear Traditional Chinese / English switch on the menu, also available while paused.",
-          "New notice board: it pops up after every update and can be closed anytime.",
-          "New pause: tap Pause, or switch to another app, to pause. Leaving a round now asks first.",
-          "Bigger button text on phones; the top buttons on the results screen are no longer cut off.",
-          "Faster loading: the menu and first dish load first, the rest loads in the background and retries if it fails.",
-          "Save export / import to move progress between phone and computer; fixed a case where a language change could be lost after an immediate reload.",
-          "Gentle Master voice completed, plus new English voices.",
-          "The replay button now says Play Again; the Time Attack countdown now shows the seconds left.",
-          "Upcoming steps on phones are brighter, and the dish card badges now say Tutorial and Battle.",
-          "Better line breaks in portrait tutorial hints, and a bigger card for the unlocked hidden dish.",
-          "You can add the game to your phone's home screen, and it always loads the latest version."
+          "Added language switch, notices, and saves.",
+          "Added voices, faster loading, bigger buttons."
         ]
       }
     },
@@ -43,23 +46,15 @@
       "date": "2026-12-24",
       "category": "update",
       "zh": {
-        "title": "v2.0 街機完整版",
+        "title": "v2.0 街機版",
         "lines": [
-          "11 道料理：3 個章節共 10 道主線，加上隱藏菜「主廚秘製脆皮豬五花」。",
-          "新增「限時挑戰」模式，記錄最快時間與最高分。",
-          "星級評分：S＝3★、A＝2★、B＝1★。",
-          "5 款鍋具依星數解鎖；台灣傳統黑鐵鍋會隨使用次數三段養鍋進化。",
-          "主線全通關後播放 4 幕結局動畫，可從選單「通關回顧」重看。"
+          "新增限時挑戰、星級解鎖 5 款鍋具、黑鐵鍋養鍋與結局動畫。"
         ]
       },
       "en": {
-        "title": "v2.0 Full Arcade Edition",
+        "title": "v2.0 Arcade",
         "lines": [
-          "11 dishes: 10 main dishes in 3 chapters, plus the hidden Chef's Crispy Pork Belly.",
-          "New Time Attack mode records your fastest time and best score.",
-          "Star ratings: S = 3 stars, A = 2 stars, B = 1 star.",
-          "5 pans unlock with stars; the Taiwanese iron wok seasons through three stages.",
-          "Clear all main dishes to watch the 4-act finale, replayable from the menu."
+          "Added Time Attack, pans, wok, and ending."
         ]
       }
     },
@@ -68,19 +63,17 @@
       "date": "2026-12-28",
       "category": "notice",
       "zh": {
-        "title": "給玩家的小提醒",
+        "title": "玩家小提醒",
         "lines": [
-          "關閉公告後，這次更新不會再自動跳出；想再看時，按選單上的「公告」即可。",
-          "下次更新後，公告欄會再次自動顯示。",
-          "換手機或電腦前，可在「存檔」裡匯出進度，再到新裝置匯入。"
+          "關閉公告後不再自動跳出；想再看時可點選單「公告」。",
+          "換裝置前，可在「存檔」匯出進度，再到新裝置匯入。"
         ]
       },
       "en": {
-        "title": "Notes for Players",
+        "title": "Player Notes",
         "lines": [
-          "After you close this board, it will not pop up again for this update. Tap Notice on the menu to read it again.",
-          "After the next update, the notice board will pop up again.",
-          "Before changing phones or computers, export your progress from Save, then import it on the new device."
+          "Won't auto pop up again. Tap Notice to reopen.",
+          "Export saves before switching devices."
         ]
       }
     }

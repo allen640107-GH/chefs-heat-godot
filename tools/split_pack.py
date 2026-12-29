@@ -6,7 +6,7 @@ extra.pck：其他 9 道菜與隱藏菜的食材／擺盤圖、通關動畫圖�
 Godot 4.3 的 pck 格式版本 2（未加密）。"""
 import struct, sys, re, os
 
-DEFER_IMG = re.compile(r"^(scramble|greens|chicken|steak|salmon|gyoza|sh|tk|sb|pb)_|^plated_(?!egg)|^(scramble|greens|chicken|steak)_light|^steak_(butter|light_butter)|^finale_")
+DEFER_IMG = re.compile(r"^(scramble|greens|chicken|steak|salmon|gyoza|sh|tk|sb|pb|tf|cb|rb|bl)_|^plated_(?!egg)|^(scramble|greens|chicken|steak)_light|^steak_(butter|light_butter)|^finale_")
 
 def read(fn):
     d = open(fn, "rb").read()

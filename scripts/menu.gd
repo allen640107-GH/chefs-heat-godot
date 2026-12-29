@@ -43,7 +43,7 @@ static func draw(m) -> void:
 	var title_r := Rect2(pad, y, W - pad * 2, th)
 	if port:
 		m._title_capsule("火候大師", Rect2(pad, y, W * 0.58, th), 34)
-		star_count(m, W - 14, y + th * 0.5, 30, total, 33)
+		star_count(m, W - 14, y + th * 0.5, 30, total, Progress.max_stars())
 		y += th + 6
 		m._controls_equal(pad, y, W - pad * 2, 60.0, 31)
 		y += 56.0 + 8
@@ -52,7 +52,7 @@ static func draw(m) -> void:
 		var left: float = m.ui.get("top_controls_left", W * 0.5)
 		var cw: float = left - pad * 2 - 120.0
 		m._title_capsule("火候大師", Rect2(pad, y, cw, th), int(clampf(th * 0.52, 28, 40)))
-		star_count(m, left - 12, y + th * 0.5, 28, total, 33)
+		star_count(m, left - 12, y + th * 0.5, 28, total, Progress.max_stars())
 		y += th + 10
 	# 明顯的語言雙選
 	var lh := 60.0 if port else 54.0
@@ -69,7 +69,7 @@ static func draw(m) -> void:
 			var md: Array = modes[i]
 			m._btn(md[0], Rect2(pad + i * (bw + 8), y, bw, mh), md[1], md[3] if m.mode == md[2] else Color("5a4a40"), 28, true, m.mode == md[2])
 		y += mh + 8
-		var replay: bool = bool(save.get("finale_seen", false)) or Progress.main_cleared(save) >= 10
+		var replay: bool = bool(save.get("finale_seen", false)) or Progress.finale_ready(save)
 		var util := [["pans", "鍋具", Color("b5761d")], ["notice_open", "公告", Color("8a3a1a")], ["save_open", "存檔", Color("2f5d8a")]]
 		if replay:
 			util.append(["finale_replay", "通關回顧", Color("8a6d1a")])
@@ -82,7 +82,7 @@ static func draw(m) -> void:
 			m.draw_circle(Vector2(nb.end.x - 12, nb.position.y + 10), 11, Color("ffd23a"), false, 3)
 		y += 58 + 8
 	else:
-		var replay2: bool = bool(save.get("finale_seen", false)) or Progress.main_cleared(save) >= 10
+		var replay2: bool = bool(save.get("finale_seen", false)) or Progress.finale_ready(save)
 		var util2 := [["pans", "鍋具", Color("b5761d")], ["notice_open", "公告", Color("8a3a1a")], ["save_open", "存檔", Color("2f5d8a")]]
 		if replay2:
 			util2.append(["finale_replay", "通關回顧", Color("8a6d1a")])
@@ -146,7 +146,9 @@ static func cards(m, area: Rect2) -> void:
 	var gap := 10.0
 	var cols := 1
 	var rows := n
-	if not port:
+	if port and n >= 5:
+		cols = 2; rows = int(ceil(n / 2.0))
+	elif not port:
 		if m.layout_kind == "square" and n > 2:
 			cols = 2; rows = int(ceil(n / 2.0))
 		else:
@@ -160,11 +162,12 @@ static func cards(m, area: Rect2) -> void:
 		ch_h = minf(area.size.y - 8.0, cw * 1.75) if port else area.size.y
 		x0 = area.position.x + (area.size.x - cw) * 0.5
 		y0 = area.position.y + (area.size.y - ch_h) * 0.5
-	elif port:
+	elif port and cols == 1:
 		ch_h = minf(ch_h, cw * 0.62)
 	for i in range(n):
-		var cx: int = i % cols if not port else 0
-		var cy: int = i / cols if not port else i
+		var grid: bool = cols > 1
+		var cx: int = i % cols if grid else 0
+		var cy: int = i / cols if grid else i
 		var r := Rect2(x0 + cx * (cw + gap), y0 + cy * (ch_h + gap), cw, ch_h)
 		var since: float = clampf((m.t_anim - m.tab_t - i * 0.05) / 0.35, 0.0, 1.0)
 		var e: float = 1.0 - pow(1.0 - since, 3.0)
@@ -204,7 +207,7 @@ static func card(m, id: String, r: Rect2, hit: Rect2, a: float) -> void:
 		lines = m.wrap_lines(name, fs, inner.size.x - 20)
 	var stars := Progress.dish_stars(m.save, id)
 	if locked:
-		var info: String = m.tr_("需累積 20★（目前 %d/20）\n或主線 10 道全通關" % Progress.total_stars(m.save))
+		var info: String = m.tr_("需累積 20★（目前 %d/20）\n或主線 %d 道全通關" % [Progress.total_stars(m.save), Progress.MAIN.size()])
 		var ifs := int(clampf(fs * 0.82, 20, 28))
 		var il: Array = m.wrap_lines(info, ifs, inner.size.x - 20)
 		while il.size() * ifs * 1.25 > inner.size.y * 0.55 and ifs > 17:
@@ -221,16 +224,61 @@ static func card(m, id: String, r: Rect2, hit: Rect2, a: float) -> void:
 	var sr := clampf(fs * 0.45, 9.0, 16.0)
 	var band := lines.size() * fs * 1.18 + sr * 2 + 20
 	var br := Rect2(inner.position.x, inner.end.y - band, inner.size.x, band)
-	m.draw_polygon(PackedVector2Array([Vector2(br.position.x, br.position.y - 30), Vector2(br.end.x, br.position.y - 30), br.end, Vector2(br.position.x, br.end.y)]),
+	m.draw_poly(PackedVector2Array([Vector2(br.position.x, br.position.y - 30), Vector2(br.end.x, br.position.y - 30), br.end, Vector2(br.position.x, br.end.y)]),
 		PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.88 * a), Color(0, 0, 0, 0.88 * a)]))
 	var ty := br.position.y + fs
 	for ln in lines:
 		m.txt(ln, Vector2(br.position.x, ty), fs, Color(1, 0.97, 0.9, a), br.size.x, HORIZONTAL_ALIGNMENT_CENTER, 7)
 		ty += fs * 1.18
 	var sy := br.end.y - sr - 8
+	var dl: String = m.tr_("難度") + " " + "★".repeat(int(d.stars))
+	var dfs := int(clampf(fs * 0.72, 20, 26))
+	var dw: float = m._tw(dl, dfs)
+	var medal_right := inner.end.x - 6.0
+	var medal_cy := inner.position.y + clampf(inner.size.y * 0.13, 18.0, 30.0)
+	var medal_d := clampf(inner.size.y * 0.2, 30.0, 48.0)
+	var medal_left := medal_right
+	var medal_bottom := medal_cy
+	var tag_fs := 16
+	if m.lang == "en":
+		var dd := minf(medal_d, inner.size.y * 0.24)
+		var mcx := medal_right - dd * 0.5
+		tag_fs = int(clampf(dd * 0.34, 16.0, 21.0))
+		var tw: float = m._tw(m.tr_("教學"), tag_fs) + tag_fs * 0.7
+		medal_left = mcx - dd * 0.5 - 6.0 - tw
+		medal_bottom = medal_cy - medal_d * 0.2 + dd * 1.25 + dd * 0.55
+	else:
+		var mcx := medal_right - medal_d * 3.05
+		tag_fs = int(clampf(medal_d * 0.34, 16.0, 21.0))
+		var tw: float = m._tw(m.tr_("教學"), tag_fs) + tag_fs * 0.7
+		medal_left = minf(mcx - medal_d * 0.5, mcx - tw * 0.5)
+		medal_bottom = medal_cy + medal_d * 0.22 + tag_fs * 1.25
+	var drr := Rect2(inner.position.x + 6, inner.position.y + 6, dw + 18, dfs + 12)
+	var star_cx := br.get_center().x
+	var bottom_badge := false
+	var narrow_port := port and inner.size.x < 250.0
+	if narrow_port or drr.end.x + 8.0 > medal_left:
+		var dropped_y := medal_bottom + 6.0
+		# 卡片夠高時，難度放到獎牌下方；較短的卡片（手機雙欄）若再往下會蓋住菜名，改放左下角
+		var star_top := sy - sr
+		if not narrow_port and dropped_y + drr.size.y + 6.0 <= br.position.y and dropped_y + drr.size.y + 4.0 <= star_top:
+			drr.position.y = dropped_y
+		else:
+			bottom_badge = true
+			dfs = mini(dfs, 18)
+			dw = m._tw(dl, dfs)
+			drr.size = Vector2(dw + 14.0, dfs + 10.0)
+			drr.position = Vector2(inner.position.x + 4.0, inner.end.y - drr.size.y - 5.0)
+			star_cx = inner.end.x - 8.0 - sr - sr * 2.4
+			if star_cx - sr * 2.4 - sr < drr.end.x + 4.0:
+				star_cx = drr.end.x + 4.0 + sr * 2.4 + sr
+	if drr.position.y < sy + sr and drr.end.y > sy - sr and drr.end.x + 4.0 > star_cx - sr * 2.4 - sr:
+		star_cx = inner.end.x - 8.0 - sr - sr * 2.4
 	for k in range(3):
-		gold_star(m, Vector2(br.get_center().x + (k - 1) * sr * 2.4, sy), sr, k < stars)
-	m._medals(id, inner.end.x - 6, inner.position.y + clampf(inner.size.y * 0.13, 18.0, 30.0), clampf(inner.size.y * 0.2, 30.0, 48.0), inner.size.y)
+		gold_star(m, Vector2(star_cx + (k - 1) * sr * 2.4, sy), sr, k < stars)
+	m.rr(drr, Color(0.05, 0.02, 0.0, 0.82 * a), 10, Color(1, 0.82, 0.3, 0.9 * a), 2)
+	m.txt_center(dl, drr, dfs, Color("ffe27a"), 4)
+	m._medals(id, medal_right, medal_cy, medal_d, inner.size.y)
 	if m.mode == "timeattack":
 		var rec: Dictionary = m.save.get("ta", {}).get(id, {})
 		if not rec.is_empty():

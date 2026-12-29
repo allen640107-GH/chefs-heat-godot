@@ -62,6 +62,28 @@ async def run(b, name, kw):
     # 1. 先讓引擎建立存檔結構，再換成舊版存檔
     pg = await game(); await tap_xy(pg, W // 2, 3); await close_notice(pg); await pg.evaluate("__ch.press('mode_battle')")
     await pg.wait_for_timeout(3000); await pg.close()
+    # IndexedDB 非同步寫入；只在建立測試資料前等待初始存檔。逾期仍判定失敗。
+    probe = await cx.new_page()
+    await probe.goto(URL + 'index.icon.png?nc=%d' % time.time(), timeout=300000)
+    ready_js = """async () => {
+      const db = await new Promise((ok, no) => { const r = indexedDB.open('/userfs'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+      try {
+        if (!db.objectStoreNames.contains('FILE_DATA')) return false;
+        const keys = await new Promise((ok, no) => { const r = db.transaction('FILE_DATA', 'readonly').objectStore('FILE_DATA').getAllKeys(); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+        return keys.some(k => typeof k === 'string' && k.endsWith('/save.json'));
+      } finally { db.close(); }
+    }"""
+    ready = False
+    for attempt in range(60):
+        if await probe.evaluate(ready_js):
+            ready = True
+            break
+        await probe.wait_for_timeout(500)
+    await probe.close()
+    if not ready:
+        raise RuntimeError('初始存檔 30 秒內未寫入 IndexedDB')
+    if attempt:
+        print('等待 IndexedDB 初始存檔', name, attempt * 0.5, '秒', flush=True)
     s = await stored(json.dumps(OLD)); check('audio_pref_v2' not in s and s['muted'], '舊存檔寫入失敗')
 
     # 2. 重新載入：第一下真實點擊就要出聲（點擊前不可 evaluate，會被當成手勢）

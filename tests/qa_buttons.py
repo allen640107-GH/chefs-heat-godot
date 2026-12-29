@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """底部動作鍵銘牌檢查：python3 tests/qa_buttons.py <URL/index.html> <輸出資料夾>
-11 道料理 × 中英 × 3 尺寸：相鄰銘牌間距、文字不超出銘牌、不超出畫面、console 0 error，並截圖。"""
+15 道料理 × 中英 × 3 尺寸：相鄰銘牌間距、文字不超出銘牌、不超出畫面、console 0 error，並截圖。"""
 import asyncio, sys, os, time, json
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -23,7 +23,7 @@ async def main():
             await pg.wait_for_function("window.__ch !== undefined", timeout=180000)
             await pg.wait_for_timeout(1500)
             # 先解鎖隱藏菜：主線 10 道都給 S
-            await pg.evaluate("o => __ch.qa(o)", {"best": {f"{d}_battle": "S" for d in ORDER[:10]}, "finale_seen": True})
+            await pg.evaluate("o => __ch.qa(o)", {"best": {f"{d}_battle": "S" for d in [d for d in ORDER if d != 'pork_belly']}, "finale_seen": True})
             for lang in ("en", "zh"):
                 if (await pg.evaluate("__ch.state()"))["screen"] != "title": await pg.evaluate("__ch.press('back')")
                 if (await pg.evaluate("__ch.state()"))["lang"] != lang: await pg.evaluate("__ch.press('lang')")
@@ -35,12 +35,12 @@ async def main():
                     st = await pg.evaluate("__ch.state()")
                     tag = f"{name}_{lang}_{i:02d}_{d}"
                     await pg.screenshot(path=f"{OUT}/{tag}.png")
-                    caps = sorted(st.get("caps", []), key=lambda c: (round(c["y"] / 20.0), c["x"]))
+                    caps = sorted(st.get("caps", []), key=lambda c: (round(c.get("by", c["y"]) / 40.0), c["x"]))
                     bad = []
                     bad_v = []
                     if st["screen"] != "play" or st["lang"] != lang or not caps: bad.append("no play/caps")
-                    # 只比較同一列相鄰銘牌（手機 4 個以上動作鍵排成兩列）
-                    gaps = [round(caps[k+1]["x"] - (caps[k]["x"] + caps[k]["w"]), 1) for k in range(len(caps)-1) if abs(caps[k+1]["y"] - caps[k]["y"]) < 20.0]
+                    # 只比較同一列相鄰銘牌（以圓鍵頂端 by 分列，避免同列單行與雙行銘牌排序錯位）
+                    gaps = [round(caps[k+1]["x"] - (caps[k]["x"] + caps[k]["w"]), 1) for k in range(len(caps)-1) if abs(caps[k+1].get("by", caps[k+1]["y"]) - caps[k].get("by", caps[k]["y"])) < 30.0]
                     # 上下兩列：上一列銘牌底部不可壓到下一列
                     for a in caps:
                         for b2 in caps:
@@ -54,6 +54,24 @@ async def main():
                         if c["fs"] * css < MIN_CSS.get(name, 0): bad.append(f"font {c['fs']*css:.1f}css < {MIN_CSS[name]}")
                         if c["x"] < 4 or c["x"] + c["w"] > st["vw"] - 4: bad.append(f"edge {c['lines']}")
                         if "".join(c["lines"]) == "": bad.append("empty")
+                    tq = st.get("title_qa", {})
+                    if name in ("cover", "se"):
+                        ui = st.get("ui", {})
+                        tc = ui.get("title_cap")
+                        if not tq or not tc:
+                            bad.append("missing title bounds")
+                        else:
+                            tx, ty, tw_, th = tc
+                            if tq["width"] > tw_ - 14 or tq["height"] > th + 0.5:
+                                bad.append(f"title overflow {tq} {tc}")
+                            if tx < 4 or ty < 0 or tx + tw_ > st["vw"] - 4 or ty + th > st["vh"]:
+                                bad.append(f"title edge {tc}")
+                            for key in ("btn_back", "btn_pause", "hint"):
+                                other = ui.get(key)
+                                if other and min(tx + tw_, other[0] + other[2]) - max(tx, other[0]) > 0.5 and min(ty + th, other[1] + other[3]) - max(ty, other[1]) > 0.5:
+                                    bad.append(f"title overlaps {key}")
+                            if tq["fs"] * css < MIN_CSS.get(name, 0):
+                                bad.append(f"title font {tq['fs'] * css:.1f}css")
                     if bad_v: bad.append(f"row overlap {bad_v}")
                     rows.append(dict(tag=tag, min_gap_css=round(min(gaps) * css, 1) if gaps else None, min_font_css=round(min(c["fs"] for c in caps) * css, 1) if caps else None, labels=[" / ".join(c["lines"]) for c in caps], bad=bad))
                     if bad: fails.append((tag, bad))

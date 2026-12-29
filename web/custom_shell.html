@@ -194,6 +194,9 @@ const engine = new Engine(GODOT_CONFIG);
     var bot=cab.getBoundingClientRect().top - H*0.012;
     var avail=bot-top;
     var s=Math.min(W/IW, avail/(BODY-HAT));
+    // 長直式螢幕：寬度受限時放大插畫（最多 1.3 倍，兩側由遮罩淡出），讓廚師填滿標題與進度條之間
+    var sTall=avail/(BODY-HAT);
+    if (sTall>s) s=Math.min(sTall, s*1.3);
     var w=IW*s;
     art.style.width=w+'px';
     art.style.left=(W/2)+'px';

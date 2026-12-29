@@ -7,7 +7,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 DST = os.path.join(ROOT, 'assets', 'fonts', 'NotoSansTC-Bold.otf')
 SRC = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
 text = set(string.printable)
-for f in glob.glob(os.path.join(ROOT, 'scripts', '*.gd')) + [os.path.join(ROOT, 'tools', 'voice_lines.json')]:
+for f in glob.glob(os.path.join(ROOT, 'scripts', '*.gd')) + [os.path.join(ROOT, 'tools', 'voice_lines.json'), os.path.join(ROOT, 'assets', 'notices.json')] + glob.glob(os.path.join(ROOT, 'web', '*.html')):
     text |= set(open(f, encoding='utf-8').read())
 text |= set(map(chr, TTFont(DST).getBestCmap().keys()))
 font = next(f for f in TTCollection(SRC).fonts if f['name'].getDebugName(4) == 'Noto Sans CJK TC Bold')
