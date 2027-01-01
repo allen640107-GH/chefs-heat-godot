@@ -211,7 +211,7 @@ static func draw_board(m) -> void:
 		draw_page(m, pages[pg], body, port, qa_texts)
 	else:
 		var empty_msg := "近 7 天沒有新的更新內容" if m.notice_tab == "update" else "目前沒有公告"
-		var elines: Array = m.wrap_lines(m.tr_(empty_msg), 30, w - (22.0 if port else 12.0))
+		var elines: Array = m.wrap_lines(m.tr_(empty_msg), 30, w - (22.0 if port else 12.0), m.lang != "en")
 		var ey := body.position.y + (body.size.y - float(elines.size()) * 40.0) * 0.5
 		for el in elines:
 			var er := Rect2(body.position.x, ey, body.size.x, 40.0)
@@ -283,7 +283,7 @@ static func paginate(m, list: Array, w: float, port: bool) -> Array:
 		var L := loc(m, n)
 		var lines := []
 		for ln in L.get("lines", []):
-			var wl: Array = m.wrap_lines("• " + str(ln), bfs, w - (22.0 if port else 8.0))
+			var wl: Array = m.wrap_lines("• " + str(ln), bfs, w - (22.0 if port else 8.0), m.lang != "en")
 			for i in range(wl.size()):
 				lines.append([wl[i], i == 0])
 		var head := str(L.get("title", ""))
@@ -293,7 +293,7 @@ static func paginate(m, list: Array, w: float, port: bool) -> Array:
 			head_w = w - 18.0
 		elif date != "":
 			head_w = w - m._tw(date, bfs - 5) - 28.0
-		var heads: Array = m.wrap_lines(head, tfs, head_w)
+		var heads: Array = m.wrap_lines(head, tfs, head_w, m.lang != "en")
 		if heads.is_empty():
 			heads = [head]
 		built.append({"head": head, "heads": heads, "date": date, "lines": lines})

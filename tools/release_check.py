@@ -65,6 +65,11 @@ try:
         errs.append("字型缺少 %d 個字：%s（%s）" % (len(miss), "".join(sorted(miss)), "; ".join(sorted({x for v in miss.values() for x in v}))))
 except ImportError:
     errs.append("缺字檢查需要 fontTools")
+# 6. English translation check: Chinese strings shown by the game must have an English translation
+import subprocess
+r = subprocess.run([sys.executable, os.path.join(ROOT, "tools/check_i18n.py")], capture_output=True, text=True)
+if r.returncode != 0:
+    errs.append("英文翻譯檢查失敗：" + (r.stdout + r.stderr).strip().replace(chr(10), "；"))
 if errs:
     print("RELEASE CHECK FAILED")
     for e in errs:

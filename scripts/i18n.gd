@@ -392,6 +392,7 @@ const EN := {
 	"沒倒油就下鍋，食材整個黏在鍋底！": "No oil: everything stuck to the pan!",
 	"鍋子還沒熱就下料，口感差了一截。": "The pan wasn't hot yet, texture suffers.",
 	"火太大，整鍋燒焦發苦了！": "Way too hot, the whole pan burnt!",
+	"火太大，整個燒焦發苦了！": "Way too hot, everything burnt and bitter!",
 	"有地方煎焦了，下次注意火力。": "Some spots scorched. Watch the heat.",
 	"彈牙多汁剛剛好": "Juicy and springy",
 	"蝦肉半生": "Half-raw prawns",

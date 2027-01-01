@@ -191,7 +191,23 @@ async def run_state_route(pg, name, dish_id, out_dir):
         return pre
     return {}
 
+async def run_greens_near_miss(pg):
+    # 只依遊戲狀態決定下一步，不用固定秒數：青菜炒到接近熟、但還沒到 S 的熟度就起鍋
+    await pg.evaluate("__ch.press('heat4')")
+    await wait_for(pg, lambda s: s.get("s_pan", 0) >= 170)
+    await pg.evaluate("__ch.press('oil')")
+    await pg.evaluate("__ch.press('garlic')")
+    await wait_for(pg, lambda s: s.get("s_garlic_brown", 0) >= 0.45)
+    await pg.evaluate("__ch.press('greens_in')")
+    pre = await wait_for(pg, lambda s: s.get("s_green", 0) >= 0.78, step=0.05)
+    if pre.get("s_since_stir", 0) >= 2.5:
+        await pg.evaluate("__ch.press('stir')")
+        pre = await pg.evaluate("__ch.state()")
+    await pg.evaluate("__ch.press('serve')")
+    return pre
+
 async def main():
+
     results = []; bad = []
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", headless=True, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
@@ -214,6 +230,8 @@ async def main():
             pre = {}
             if name.endswith(("_ok_tutorial", "_ok_battle")) and DISH[dish] in ("egg", "steak", "scramble", "greens", "chicken"):
                 pre = await run_state_route(pg, name, DISH[dish], OUT)
+            elif name == "greens_near_miss":
+                pre = await run_greens_near_miss(pg)
             else:
                 for act, sec in steps:
                     if act == "serve": pre = await pg.evaluate("__ch.state()")

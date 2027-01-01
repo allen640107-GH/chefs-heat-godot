@@ -369,6 +369,8 @@ static func pointer_down(m, pos: Vector2) -> void:
 		return
 	v.gest_down = true
 	v.gest_pts = [p]
+	v.gest_ts = [_now()]
+	v.gest_t0 = _now()
 	v.gest_t = 0.0
 	v.gest_hold_done = false
 
@@ -380,8 +382,13 @@ static func pointer_move(m, pos: Vector2) -> void:
 	var pts: Array = v.gest_pts
 	if pts.is_empty() or (p - (pts[-1] as Vector2)).length() > 4.0:
 		pts.append(p)
+		var ts: Array = v.get("gest_ts", [])
+		ts.append(_now())
 		if pts.size() > 160:
 			pts.pop_front()
+			if ts.size() > 1:
+				ts.pop_front()
+		v.gest_ts = ts
 
 static func pointer_up(m, pos: Vector2) -> void:
 	var v: Dictionary = m.v23
@@ -390,17 +397,21 @@ static func pointer_up(m, pos: Vector2) -> void:
 	v.gest_down = false
 	pointer_move(m, pos)
 	var pts: Array = v.gest_pts
-	if pts.size() < 2 or v.gest_hold_done:
+	# 即使先前已判定為長按，放手時仍依整段路徑判斷滑動／畫圈：
+	# A swipe up after a pause still flips (a hold action already triggered is not undone)
+	if pts.size() < 2:
 		return
 	var a: Vector2 = pts[0]
 	var b: Vector2 = pts[-1]
 	var stage: Rect2 = m.ui.get("stage", Rect2())
 	var unit: float = maxf(minf(stage.size.x, stage.size.y), 100.0)
 	var d := b - a
-	if float(v.gest_t) < 2.5 and d.y < -unit * 0.16 and absf(d.y) > absf(d.x) * 1.3:
+	# Use event timestamps for the time since movement began, so the pause is not counted and low FPS does not matter
+	var move_t := _move_duration(v, pts, unit)
+	if move_t < 2.5 and d.y < -unit * 0.16 and absf(d.y) > absf(d.x) * 1.3:
 		trigger(m, "flip")
 		return
-	if absf(d.x) > unit * 0.22 and absf(d.x) > absf(d.y) * 1.6 and float(v.gest_t) < 3.0:
+	if absf(d.x) > unit * 0.22 and absf(d.x) > absf(d.y) * 1.6 and move_t < 3.0:
 		trigger(m, "tilt")
 		return
 	if _is_circle(pts, unit):
@@ -428,12 +439,33 @@ static func _is_circle(pts: Array, unit: float) -> bool:
 	var close: float = ((pts[-1] as Vector2) - (pts[0] as Vector2)).length()
 	return absf(total) > TAU * 0.7 and close < radius * 1.6
 
+static func _now() -> float:
+	return float(Time.get_ticks_msec()) / 1000.0
+
+static func _move_duration(v: Dictionary, pts: Array, unit: float) -> float:
+	var ts: Array = v.get("gest_ts", [])
+	if ts.size() != pts.size() or ts.is_empty():
+		return 0.0
+	var start := 0
+	for i in range(pts.size()):
+		if ((pts[i] as Vector2) - (pts[0] as Vector2)).length() > unit * 0.03:
+			start = maxi(i - 1, 0)
+			break
+	return maxf(float(ts[-1]) - float(ts[start]), 0.0)
+
 static func _hold_check(m) -> void:
 	var v: Dictionary = m.v23
 	if not v.gest_down or v.gest_hold_done:
 		return
-	v.gest_t = float(v.gest_t) + m.get_process_delta_time()
-	if float(v.gest_t) < 0.55:
+	# 這道菜沒有長按動作：不把觸控判定為長按，之後的滑動一律有效
+	var mp: Dictionary = GESTURES.get(m.S.get("dish", ""), {}) if not m.S.is_empty() else {}
+	if not mp.has("hold"):
+		return
+	# 用按下事件的時間戳計算按住時間，不用每幀累加
+	var held: float = _now() - float(v.get("gest_t0", _now()))
+	if float(v.gest_t) > 0.0:
+		held = maxf(held, float(v.gest_t))   # 測試指令指定的按住秒數
+	if held < 0.55:
 		return
 	var pts: Array = v.gest_pts
 	var moved := 0.0

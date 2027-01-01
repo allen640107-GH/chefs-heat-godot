@@ -2534,13 +2534,55 @@ func txt_center(s: String, rect: Rect2, size: int, col: Color, outline := 0) -> 
 
 const KEEP_WORDS := ["焦脆", "上色", "油泡", "蒸氣", "黑煙", "淋油", "壓煎", "的話", "黑炭", "火太", "太小", "快炒", "翻炒", "收汁", "起鍋", "下鍋", "爆香", "蒜頭", "青菜", "中火", "大火", "小火", "中小", "鍋溫", "預熱", "翻面", "奶油", "鮭魚", "牛排", "鍋貼", "雞腿", "豬五", "五花", "冰花", "荷包", "包蛋", "炒蛋", "油溫", "熟度", "火候", "時間", "記得", "不要", "可以", "已經", "還沒", "一下", "剛剛", "剛好", "漂亮", "完美", "美味", "香氣", "焦黑", "出水", "軟爛", "黏鍋", "蛋黃", "蛋白"]
 
-func wrap_lines(s: String, size: int, width: float) -> Array:
+# Notice word list: keep each word on one line (longest match first)
+const NOTICE_WORDS := ["公告欄", "更新內容", "中英文", "匯出／匯入", "公告", "進度", "按鈕", "配音", "匯出", "匯入", "存檔", "選單", "裝置", "更新", "內容",
+	"手機", "字體", "載入", "切換", "暫停", "確認", "溫柔", "師父", "英文", "自動", "跳出", "關閉", "玩家", "提醒", "新增", "菜色", "難度",
+	"重排", "標示", "保留", "修正", "缺字", "改善", "直式", "讀取", "畫面", "食物", "加熱", "上色", "焦脆", "油泡", "蒸氣", "黑煙",
+	"翻面", "淋油", "翻炒", "壓煎", "手勢", "滋滋聲", "火候", "警示聲", "燒焦", "換成", "可見", "備份", "轉移",
+	"新裝置", "不再", "點選", "豆腐", "蔥油餅", "排骨", "烤布蕾", "糖醋", "焦糖", "全部", "舊存檔", "星級",
+	"解鎖", "鍋具", "養鍋", "結局", "動畫", "限時", "放大", "加快", "補齊"]
+
+func _notice_tokens(para: String) -> Array:
+	var words := NOTICE_WORDS.duplicate()
+	words.sort_custom(func(a, b): return str(a).length() > str(b).length())
+	var out := []
+	var i := 0
+	while i < para.length():
+		var hit := ""
+		for w in words:
+			var ws := str(w)
+			if ws.length() > hit.length() and para.substr(i, ws.length()) == ws:
+				hit = ws
+		if hit == "":
+			hit = para.substr(i, 1)
+		# Keep runs of English letters and digits together
+		if hit.length() == 1 and _is_latin(hit):
+			var j := i + 1
+			while j < para.length() and _is_latin(para.substr(j, 1)):
+				j += 1
+			hit = para.substr(i, j - i)
+		i += hit.length()
+		# 標點不落在行首：併入前一個詞；開引號併入後一個詞
+		if not out.is_empty() and hit.length() == 1 and "，。！？；：、）」』…％".contains(hit):
+			out[-1] = str(out[-1]) + hit
+			continue
+		if not out.is_empty() and "（「『".contains(str(out[-1]).substr(str(out[-1]).length() - 1)):
+			out[-1] = str(out[-1]) + hit
+			continue
+		out.append(hit)
+	return out
+
+func wrap_lines(s: String, size: int, width: float, words := false) -> Array:
 	# 以「詞塊」換行：數字／英文／°C 不拆開，標點不落在行首
 	var out := []
 	s = I18n.t(s)
 	for para in s.split("\n"):
 		var tokens := []
+		if words:
+			tokens = _notice_tokens(para)
 		for ch in para:
+			if words:
+				break
 			if tokens.is_empty():
 				tokens.append(ch)
 				continue
@@ -2580,8 +2622,8 @@ func wrap_lines(s: String, size: int, width: float) -> Array:
 			else:
 				cur = test
 		out.append(cur)
-	# 避免最後一行只剩一兩個字（例如「炭！」單獨一行）
-	if out.size() >= 2:
+	# 避免最後一行只剩一兩個字（例如「炭！」單獨一行）; notice wraps by word, so no single characters are moved
+	if out.size() >= 2 and not words:
 		var last: String = out[-1]
 		var prev: String = out[-2]
 		if last.length() <= 2 and prev.length() >= 4 and not "，。！？；：、".contains(prev[prev.length() - 1]):
@@ -3051,6 +3093,9 @@ func _plate(r: Rect2, col: Color, sk := 16.0) -> void:
 
 # 直向手機標題：完整顯示菜名與模式，字級不低於 26；行數增加時加大標題區。
 var title_qa := {}
+var stage_full_w := 0.0
+var pan_qa := {}
+var gauge_qa := {}
 
 func _title_widest(lines: Array, fs: int) -> float:
 	var w := 0.0
@@ -3425,6 +3470,11 @@ func _draw_play() -> void:
 		var gw := 104.0
 		gauge_r = Rect2(6, content_top + band_h + 4, gw, ch_h - band_h - 10)
 		stage = Rect2(gw + 4, content_top + band_h, W - gw - 4, ch_h - band_h - 6)
+	if layout_kind == "port":
+		# Portrait: size the pan from the full screen width and center it; the gauge sits on the left, and the pan moves right only if it is too big
+		stage_full_w = W
+	else:
+		stage_full_w = 0.0
 	ui["stage"] = stage
 	ui["chef"] = chef_r
 	ui["gauge"] = gauge_r
@@ -3600,9 +3650,21 @@ func _draw_stage(stage: Rect2) -> void:
 		shake.y += sin(float(fx.land) * PI * 3.0) * 7.0 * float(fx.land)
 	var avail := stage.grow(-4)
 	var ts := ref.get_size()
-	var sc: float = minf(avail.size.x * 0.95 / ts.x, avail.size.y * 0.86 / ts.y)
+	var pan_cx := stage.get_center().x
+	var fit_w := avail.size.x
+	if layout_kind == "port" and stage_full_w > 0.0:
+		fit_w = stage_full_w - 8.0
+		pan_cx = stage_full_w * 0.5
+	var sc: float = minf(fit_w * 0.95 / ts.x, avail.size.y * 0.86 / ts.y)
 	var psz := ts * sc
-	var pan_rect := Rect2(Vector2(stage.get_center().x - psz.x * 0.5, stage.get_center().y - psz.y * 0.5 - stage.size.y * 0.02) + shake, psz)
+	if layout_kind == "port" and stage_full_w > 0.0:
+		var gauge_r: Rect2 = ui.get("gauge", Rect2())
+		var left_limit := gauge_r.end.x + 4.0
+		if pan_cx - psz.x * 0.5 < left_limit:
+			pan_cx = left_limit + psz.x * 0.5
+		pan_cx = minf(pan_cx, stage_full_w - 4.0 - psz.x * 0.5)
+	var pan_rect := Rect2(Vector2(pan_cx - psz.x * 0.5, stage.get_center().y - psz.y * 0.5 - stage.size.y * 0.02) + shake, psz)
+	pan_qa = {"cx": pan_rect.get_center().x, "w": psz.x, "h": psz.y, "screen_cx": VS.x * 0.5}
 	var empty_pot := not has_food and d == "chicken"
 	var body_cx := pan_rect.position.x + psz.x * (0.40 if empty_pot else 0.5)
 	flame_p = {"c": Vector2(body_cx, pan_rect.end.y), "w": psz.x * (0.82 if empty_pot else 1.0), "h": psz.y}
@@ -3971,14 +4033,37 @@ func _draw_gauge(r: Rect2) -> void:
 	_steel(r, 0.6)
 	var title := "油溫" if S.dish == "chicken" else "鍋溫"
 	var tfs := int(clampf(r.size.x * 0.32, 26, 34))
-	txt_center(title, Rect2(r.position.x, r.position.y + 4, r.size.x, tfs * 1.3), tfs, Color.WHITE, 4)
+	# 標題（含描邊）必須留在面板內：英文「Pan Temp」「Oil Temp」較長，放不下就縮小字級
+	var label_w := r.size.x - 14.0
+	tfs = _fit(tr_(title), tfs, label_w, 14)
 	var vfs := int(clampf(r.size.x * 0.28, 26, 32))
-	txt_center("%d°C" % int(round(S.pan)), Rect2(r.position.x, r.position.y + tfs * 1.4, r.size.x, vfs * 1.3), vfs, Color("ffe08a"), 5)
+	var sfs := int(clampf(r.size.x * 0.28, 27, 32))
+	# Short panel (many action buttons): use a compact layout so the bar and status stay visible
+	var compact := r.size.y < tfs * 1.4 + vfs * 1.5 + vfs * 2.6 + 64.0
+	var title_h := tfs * 1.3
+	var val_h := vfs * 1.3
+	var title_y := r.position.y + 4.0
+	var val_y := r.position.y + tfs * 1.4
 	var top := r.position.y + tfs * 1.4 + vfs * 1.5
 	var bot := r.end.y - vfs * 2.6
+	if compact:
+		tfs = mini(tfs, 24)
+		tfs = _fit(tr_(title), tfs, label_w, 14)
+		vfs = mini(vfs, 24)
+		sfs = 22
+		title_h = tfs * 1.15
+		val_h = vfs * 1.15
+		title_y = r.position.y + 2.0
+		val_y = title_y + title_h
+		top = val_y + val_h + 6.0
+		bot = r.end.y - (sfs * 1.2 + 6.0)
+	txt_center(title, Rect2(r.position.x, title_y, r.size.x, title_h), tfs, Color.WHITE, 4)
+	txt_center("%d°C" % int(round(S.pan)), Rect2(r.position.x, val_y, r.size.x, val_h), vfs, Color("ffe08a"), 5)
 	var bw := clampf(r.size.x * 0.26, 18, 40)
 	var bx := r.position.x + r.size.x * (0.30 if not port else 0.5) - bw * 0.5
 	var bh := bot - top
+	gauge_qa = {"rect": [r.position.x, r.position.y, r.size.x, r.size.y], "label": tr_(title),
+		"label_w": _tw(tr_(title), tfs) + 8.0, "label_fs": tfs, "bar_h": bh, "bar": bh >= 30.0, "compact": compact, "status": ""}
 	if bh < 30:
 		return
 	# 漸層：下藍→綠→黃→橘→紅
@@ -4026,9 +4111,13 @@ func _draw_gauge(r: Rect2) -> void:
 	if mode != "tutorial" and status != "危險":
 		status = HEAT_NAMES[S.heat]
 		scol = Color.WHITE
-	var sfs := int(clampf(r.size.x * 0.28, 27, 32))
-	txt_center(status, Rect2(r.position.x, r.end.y - sfs * 2.3, r.size.x, sfs * 1.3), sfs, scol, 5)
-	txt_center(HEAT_NAMES[S.heat] if mode == "tutorial" else "", Rect2(r.position.x, r.end.y - sfs * 1.15, r.size.x, sfs * 1.1), maxi(int(sfs * 0.85), 24), Color("ffe9b0"), 4)
+	gauge_qa["status"] = status
+	if compact:
+		var cfs := _fit(tr_(status), sfs, label_w, 14)
+		txt_center(status, Rect2(r.position.x, r.end.y - sfs * 1.2 - 4.0, r.size.x, sfs * 1.2), cfs, scol, 4)
+	else:
+		txt_center(status, Rect2(r.position.x, r.end.y - sfs * 2.3, r.size.x, sfs * 1.3), sfs, scol, 5)
+		txt_center(HEAT_NAMES[S.heat] if mode == "tutorial" else "", Rect2(r.position.x, r.end.y - sfs * 1.15, r.size.x, sfs * 1.1), maxi(int(sfs * 0.85), 24), Color("ffe9b0"), 4)
 
 func _temp_color(f: float) -> Color:
 	if f < 0.25: return Color("3a7bff").lerp(Color("35c46a"), f / 0.25)
@@ -4484,6 +4573,7 @@ func _state_dict() -> Dictionary:
 		for k in S.keys():
 			if k != "flags" and k != "said":
 				out["s_" + k] = S[k]
+	out["gauge_qa"] = gauge_qa; out["pan_qa"] = pan_qa
 	out["notice_qa"] = notice_qa; out["notice_page"] = notice_page; out["notice_open"] = notice_open; out["notice_version"] = Notice.version(self); out["notice_seen"] = str(save.get("notice_seen", "")); out["notice_tab"] = notice_tab
 	out["paused"] = paused; out["confirm_quit"] = confirm_quit; out["save_panel"] = save_panel; out["save_msg"] = save_msg; out["import_pending"] = not import_pending.is_empty(); out["extra"] = extra_state
 	out["lang"] = lang; out["chapter"] = chapter; out["golden"] = golden_id; out["combo"] = combo; out["ta_left"] = ta_left
