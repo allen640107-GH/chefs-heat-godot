@@ -72,6 +72,16 @@ async def main():
                                     bad.append(f"title overlaps {key}")
                             if tq["fs"] * css < MIN_CSS.get(name, 0):
                                 bad.append(f"title font {tq['fs'] * css:.1f}css")
+                    if name in ("cover", "se"):
+                        bq = st.get("bubble_qa") or {}
+                        bu = st.get("ui", {}).get("bubble")
+                        if bq and bu:
+                            if not bq.get("fits") or len(bq["lines"]) * bq["fs"] * 1.22 > bu[3] - 10:
+                                bad.append(f"speech bubble overflow {bq}")
+                            for key in ("gauge", "hint", "chef"):
+                                other = st["ui"].get(key)
+                                if other and min(bu[0] + bu[2], other[0] + other[2]) - max(bu[0], other[0]) > 0.5 and min(bu[1] + bu[3], other[1] + other[3]) - max(bu[1], other[1]) > 0.5:
+                                    bad.append(f"speech bubble overlaps {key}")
                     if bad_v: bad.append(f"row overlap {bad_v}")
                     rows.append(dict(tag=tag, min_gap_css=round(min(gaps) * css, 1) if gaps else None, min_font_css=round(min(c["fs"] for c in caps) * css, 1) if caps else None, labels=[" / ".join(c["lines"]) for c in caps], bad=bad))
                     if bad: fails.append((tag, bad))

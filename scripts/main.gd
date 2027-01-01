@@ -2933,6 +2933,16 @@ func _round_btn(id: String, c: Vector2, dia: float, hit: Rect2, label: String, f
 	var cl := _cap_lines(label, fs, caption_w)
 	var lines: Array = cl.lines
 	var f: int = cl.fs
+	if side:
+		var css_k := _css_size().x / maxf(VS.x, 1.0)
+		var min_side := mini(f, maxi(16, int(ceil(16.5 / maxf(css_k, 0.01)))))
+		while f > min_side:
+			var widest := 0.0
+			for ln in lines:
+				widest = maxf(widest, _tw(str(ln), f))
+			if widest <= caption_w - 10.0:
+				break
+			f -= 1
 	var tw := 0.0
 	for ln in lines:
 		tw = maxf(tw, _tw(ln, f))
@@ -3004,8 +3014,40 @@ func _draw_console(acts: Array, cm: Dictionary) -> void:
 			var dia2 := clampf(minf(slot2 - 30.0, rh - 50.0), 48.0, 92.0)
 			var x2 := act_r.position.x + (act_r.size.x - slot2 * m) * 0.5
 			var ry := act_r.position.y + ri * rh
+			# Give longer labels more room on short portrait screens
+			var row_slots: Array = []
+			for _a in row:
+				row_slots.append(slot2)
+			if VS.y < 1050.0:
+				var icon_w := minf(54.0, rh - 16.0)
+				var equal_cap := slot2 - 2.0 - icon_w - 16.0
+				var needs: Array = []
+				var sum_need := 0.0
+				var redistribute := false
+				for aa in row:
+					var at := I18n.t(str(aa[1]))
+					var need_text := _tw(at, 30)
+					if need_text > equal_cap - 16.0:
+						redistribute = true
+						var parts := _cap_lines(str(aa[1]), 32, equal_cap)
+						need_text = 0.0
+						for part in parts.lines:
+							need_text = maxf(need_text, _tw(str(part), 30))
+					var need := need_text + 16.0 + icon_w + 18.0
+					needs.append(need)
+					sum_need += need
+				if redistribute:
+					var total_w := slot2 * m
+					for j in range(m):
+						if sum_need <= total_w:
+							row_slots[j] = float(needs[j]) + (total_w - sum_need) / m
+						else:
+							row_slots[j] = total_w * float(needs[j]) / sum_need
+			var ai := 0
 			for a in row:
-				var hit2 := Rect2(x2 + 1.0, ry + 1.0, slot2 - 2.0, rh - 2.0)
+				var cur_slot: float = row_slots[ai]
+				ai += 1
+				var hit2 := Rect2(x2 + 1.0, ry + 1.0, cur_slot - 2.0, rh - 2.0)
 				var cy2 := hit2.position.y + 4.0 + dia2 * 0.5
 				if VS.y < 1050.0:
 					var sd := minf(54.0, rh - 16.0)
@@ -3019,7 +3061,7 @@ func _draw_console(acts: Array, cm: Dictionary) -> void:
 					_round_btn(a[0], Vector2(sx + sd * 0.5, hit2.get_center().y), sd, hit2, a[1], 32, CAP_COLORS.get(a[0], a[2]), a[3], true, avail_label)
 				else:
 					_round_btn(a[0], Vector2(x2 + slot2 * 0.5, cy2), dia2, hit2, a[1], lfs2, CAP_COLORS.get(a[0], a[2]), a[3])
-				x2 += slot2
+				x2 += cur_slot
 		_heat_panel(heat_r)
 		return
 	var slot := (act_r.size.x - 8.0) / n
@@ -3121,6 +3163,7 @@ var title_qa := {}
 var stage_full_w := 0.0
 var pan_qa := {}
 var gauge_qa := {}
+var bubble_qa := {}
 
 func _title_widest(lines: Array, fs: int) -> float:
 	var w := 0.0
@@ -3490,6 +3533,43 @@ func _draw_play() -> void:
 		var nl_: int = wrap_lines(bubble_text if bubble_text != "" else "好了沒？", 28, bw_ - 28).size()
 		var bh_ := clampf(nl_ * 34.0 + 34.0, minf(110.0, band_h - 8), band_h - 8)
 		bub_r = Rect2(6, content_top + (band_h - 8 - bh_) * 0.5, bw_, bh_)
+		# Long chef lines: use the empty space beside the chef without shrinking the pan
+		if bubble_text != "" and str(save.get("persona", "toxic")) != "mute":
+			var bf := _bubble_lines(bubble_text, bub_r.size, true)
+			if not bf.fits or int(bf.fs) < 25:
+				var ratio := 0.0
+				for mood_ in [fx.chef_cur, fx.chef_prev if fx.chef_mix < 1.0 else fx.chef_cur]:
+					var ct_: Texture2D = chef_texture_for(str(mood_))
+					if ct_ != null:
+						ratio = maxf(ratio, float(ct_.get_width()) / float(ct_.get_height()))
+				if ratio <= 0.0:
+					ratio = 1.0
+				var narrow := minf(chw, ceilf((band_h - 8.0) * ratio + 8.0))
+				var wide_w := maxf(bw_, W - narrow - 12.0)
+				var wide_h := band_h - 8.0
+				var wf := _bubble_lines(bubble_text, Vector2(wide_w, wide_h), true)
+				if not wf.fits:
+					var required := 0.0
+					var low_lines := wrap_lines(bubble_text, 22, wide_w - 28)
+					required = ceilf(low_lines.size() * 22.0 * 1.22 + 18.0)
+					band_h = maxf(band_h, required + 8.0)
+					wide_h = band_h - 8.0
+					narrow = minf(chw, ceilf(wide_h * ratio + 8.0))
+					wide_w = maxf(W - narrow - 12.0, bw_)
+					# Recheck at the new width; keep the extra height if still needed
+					var again := _bubble_lines(bubble_text, Vector2(wide_w, wide_h), true)
+					if not again.fits:
+						var more := wrap_lines(bubble_text, 22, wide_w - 28)
+						band_h = ceilf(more.size() * 22.0 * 1.22 + 18.0) + 8.0
+						wide_h = band_h - 8.0
+				# Prefer a larger font: use full height only as needed
+				var compact_h := minf(wide_h, float(wf.fs) * 1.22 * (wf.lines as Array).size() + 20.0)
+				compact_h = maxf(compact_h, minf(bh_, wide_h))
+				var hf := _bubble_lines(bubble_text, Vector2(wide_w, compact_h), true)
+				if not hf.fits or int(hf.fs) < int(wf.fs):
+					compact_h = wide_h
+				chef_r = Rect2(W - narrow, content_top, narrow, band_h - 8.0)
+				bub_r = Rect2(6, content_top + (band_h - 8.0 - compact_h) * 0.5, wide_w, compact_h)
 		var gh := 66.0 if H < 1000.0 else 76.0
 		gauge_r = Rect2(6, content_top + band_h + 2, W - 12, gh)
 		var py := gauge_r.end.y + 4.0
@@ -4206,6 +4286,15 @@ func _temp_color(f: float) -> Color:
 	return Color("ff8a2a").lerp(Color("f02a1a"), (f - 0.75) / 0.25)
 
 # ---------- 大廚與氣泡 ----------
+func _bubble_lines(text: String, size: Vector2, padded := false) -> Dictionary:
+	var fs := int(clampf(minf(size.x, size.y) * 0.25, 28, 36))
+	var lines := wrap_lines(text, fs, size.x - 28)
+	var pad := 18.0 if padded else 10.0
+	while lines.size() * fs * 1.22 > size.y - pad and fs > 22:
+		fs -= 1
+		lines = wrap_lines(text, fs, size.x - 28)
+	return {"fs": fs, "lines": lines, "fits": lines.size() * fs * 1.22 <= size.y - pad}
+
 func _draw_chef(cr: Rect2, br: Rect2) -> void:
 	var breath := sin(t_anim * 1.8)
 	var sp: float = fx.speak
@@ -4243,12 +4332,18 @@ func _draw_chef(cr: Rect2, br: Rect2) -> void:
 	rr(Rect2(lb.position + Vector2(0, 5), lb.size), Color(0, 0, 0, 0.3 * al), 26)
 	rr(lb, Color(1, 1, 1, 0.96 * al), 26, Color(0.227, 0.165, 0.102, al), 4)
 	var tail_x := lb.end.x - lb.size.x * 0.18
-	draw_cpoly(PackedVector2Array([Vector2(tail_x, lb.end.y - 2), Vector2(tail_x + 26, lb.end.y - 2), Vector2(tail_x + 30, lb.end.y + 24)]), Color(1, 1, 1, 0.96 * al))
-	var fs := int(clampf(minf(br.size.x, br.size.y) * 0.25, 28, 36))
-	var lines := wrap_lines(bubble_text, fs, br.size.x - 28)
-	while lines.size() * fs * 1.22 > br.size.y - 10 and fs > 22:
-		fs -= 1
-		lines = wrap_lines(bubble_text, fs, br.size.x - 28)
+	# Keep the speech tail off the horizontal temperature strip; point it toward the chef instead
+	if screen == "play" and layout_kind != "land" and ui.has("gauge") and br.end.y + 24.0 > (ui["gauge"] as Rect2).position.y:
+		var mid := lb.get_center().y
+		var reach := clampf(cr.position.x - br.end.x + 2.0, 6.0, 16.0)
+		draw_cpoly(PackedVector2Array([Vector2(lb.end.x - 3, mid - 10), Vector2(lb.end.x - 3, mid + 10), Vector2(lb.end.x + reach, mid + 2)]), Color(1, 1, 1, 0.96 * al))
+	else:
+		draw_cpoly(PackedVector2Array([Vector2(tail_x, lb.end.y - 2), Vector2(tail_x + 26, lb.end.y - 2), Vector2(tail_x + 30, lb.end.y + 24)]), Color(1, 1, 1, 0.96 * al))
+	var padded := screen == "play" and layout_kind != "land"
+	var bl := _bubble_lines(bubble_text, br.size, padded)
+	var fs: int = bl.fs
+	var lines: Array = bl.lines
+	bubble_qa = {"fs": fs, "lines": lines, "fits": bl.fits, "width": br.size.x, "height": br.size.y}
 	var lh := fs * 1.22
 	var yy := lb.position.y + (lb.size.y - lh * lines.size()) * 0.5 + fs * 0.95
 	for ln in lines:
@@ -4675,6 +4770,7 @@ func _state_dict() -> Dictionary:
 		out["v23"]["gestures"] = V23.GESTURES.get(S.dish, {}).keys()
 	if screen == "play":
 		out["caps"] = cap_info
+		out["bubble_qa"] = bubble_qa if ui.has("bubble") else {}
 		out["title_qa"] = title_qa if layout_kind != "land" else title_qa
 		out["thint"] = _tutorial_hint()  # QA：實戰模式不顯示提示，僅供自動化驗證
 	if not result.is_empty():
