@@ -104,6 +104,93 @@ async def auto_route(pg, d, kind, cache):
     await pg.wait_for_timeout(1400)
     return await pg.evaluate("__ch.state()")
 
+
+async def wait_for(pg, cond, step=0.1, limit=120.0):
+    t = 0.0
+    st = await pg.evaluate("__ch.state()")
+    while t < limit:
+        if st.get("screen") != "play" or cond(st):
+            return st
+        await pg.evaluate(f"__ch.step({step})")
+        st = await pg.evaluate("__ch.state()")
+        t += step
+    return st
+
+async def run_state_route(pg, name, dish_id, out_dir):
+    if dish_id == "egg":
+        await pg.evaluate("__ch.press('heat2')")
+        await wait_for(pg, lambda s: s.get("s_pan", 0) >= 120)
+        await pg.evaluate("__ch.press('oil')")
+        await wait_for(pg, lambda s: s.get("s_pan", 0) >= 145)
+        await pg.evaluate("__ch.press('egg_in')")
+        pre = await wait_for(pg, lambda s: s.get("s_white", 0) >= 0.94)
+        await pg.evaluate("__ch.press('serve')")
+        return pre
+    if dish_id == "steak":
+        await pg.evaluate("__ch.press('heat4')")
+        await wait_for(pg, lambda s: s.get("s_side_a", 0) >= 0.72, step=0.05)
+        await pg.evaluate("__ch.press('flip')")
+        await pg.wait_for_timeout(400)
+        await pg.screenshot(path=f"{out_dir}/{name}_before_butter.png")
+        await wait_for(pg, lambda s: s.get("s_side_b", 0) >= 0.60, step=0.05)
+        await pg.evaluate("__ch.press('heat2')")
+        await pg.evaluate("__ch.press('butter')")
+        await wait_for(pg, lambda s: s.get("s_butter_melt", 0) >= 0.50, step=0.05)
+        await pg.screenshot(path=f"{out_dir}/{name}_after_butter.png")
+        pre = await wait_for(pg, lambda s: s.get("s_core", 0) >= 56.5, step=0.05)
+        await pg.evaluate("__ch.press('serve')")
+        return pre
+    if dish_id == "scramble":
+        await pg.evaluate("__ch.press('heat2')")
+        await wait_for(pg, lambda s: s.get("s_pan", 0) >= 120)
+        await pg.evaluate("__ch.press('oil')")
+        await wait_for(pg, lambda s: s.get("s_pan", 0) >= 140)
+        await pg.evaluate("__ch.press('scramble_in')")
+        t = 0.0
+        pre = await pg.evaluate("__ch.state()")
+        while t < 90.0 and pre.get("screen") == "play" and pre.get("s_set", 0) < 0.96:
+            if pre.get("s_since_stir", 0) >= 2.8:
+                await pg.evaluate("__ch.press('stir')")
+            await pg.evaluate("__ch.step(0.1)")
+            pre = await pg.evaluate("__ch.state()")
+            t += 0.1
+        await pg.evaluate("__ch.press('serve')")
+        return pre
+    if dish_id == "greens":
+        await pg.evaluate("__ch.press('heat4')")
+        await wait_for(pg, lambda s: s.get("s_pan", 0) >= 150)
+        await pg.evaluate("__ch.press('oil')")
+        await pg.evaluate("__ch.press('garlic')")
+        await wait_for(pg, lambda s: s.get("s_garlic_brown", 0) >= 0.45)
+        await pg.evaluate("__ch.press('greens_in')")
+        t = 0.0
+        pre = await pg.evaluate("__ch.state()")
+        while t < 90.0 and pre.get("screen") == "play" and not (pre.get("s_green", 0) >= 0.95 and pre.get("s_water", 1) <= 0.12):
+            if pre.get("s_since_stir", 0) >= 2.5:
+                await pg.evaluate("__ch.press('stir')")
+            await pg.evaluate("__ch.step(0.1)")
+            pre = await pg.evaluate("__ch.state()")
+            t += 0.1
+        await pg.evaluate("__ch.press('serve')")
+        return pre
+    if dish_id == "chicken":
+        await pg.evaluate("__ch.press('heat2')")
+        await wait_for(pg, lambda s: s.get("s_pan", 0) >= 158)
+        await pg.evaluate("__ch.press('chicken_in')")
+        t = 0.0
+        st = await pg.evaluate("__ch.state()")
+        while t < 90.0 and st.get("screen") == "play" and st.get("s_core", 0) < 72.0:
+            if st.get("s_since_turn", 0) >= 8.0:
+                await pg.evaluate("__ch.press('turn')")
+            await pg.evaluate("__ch.step(0.1)")
+            st = await pg.evaluate("__ch.state()")
+            t += 0.1
+        await pg.evaluate("__ch.press('heat4')")
+        pre = await wait_for(pg, lambda s: s.get("s_crisp", 0) >= 2.5 or s.get("s_surf", 0) >= 0.92)
+        await pg.evaluate("__ch.press('serve')")
+        return pre
+    return {}
+
 async def main():
     results = []; bad = []
     async with async_playwright() as p:
@@ -125,16 +212,14 @@ async def main():
             await pg.evaluate(f"__ch.press('dish{IDS.index(DISH[dish])}')")
             await pg.wait_for_timeout(150)
             pre = {}
-            for act, sec in steps:
-                if act == "serve": pre = await pg.evaluate("__ch.state()")
-                if act: await pg.evaluate(f"__ch.press('{act}')")
-                if act == "butter" and name.startswith("steak_ok"):
-                    await pg.evaluate("__ch.step(1.5)"); await pg.wait_for_timeout(900)
-                    await pg.screenshot(path=f"{OUT}/{name}_after_butter.png"); sec = max(sec - 1.5, 0)
-                if act == "flip" and name.startswith("steak_ok"):
-                    await pg.wait_for_timeout(900); await pg.screenshot(path=f"{OUT}/{name}_before_butter.png")
-                if DISH[dish] in ("egg","scramble","greens"): sec = round(sec / 0.85, 2)  # 第1章節奏放寬（時間流速 0.85）
-                if sec: await pg.evaluate(f"__ch.step({sec})")
+            if name.endswith(("_ok_tutorial", "_ok_battle")) and DISH[dish] in ("egg", "steak", "scramble", "greens", "chicken"):
+                pre = await run_state_route(pg, name, DISH[dish], OUT)
+            else:
+                for act, sec in steps:
+                    if act == "serve": pre = await pg.evaluate("__ch.state()")
+                    if act: await pg.evaluate(f"__ch.press('{act}')")
+                    if DISH[dish] in ("egg","scramble","greens"): sec = round(sec / 0.85, 2)  # 第1章節奏放寬（時間流速 0.85）
+                    if sec: await pg.evaluate(f"__ch.step({sec})")
             if name.startswith(("greens_ok", "chicken_ok", "scramble_ok", "egg_ok")):
                 pass
             await pg.wait_for_timeout(1400)

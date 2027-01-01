@@ -1,6 +1,27 @@
 {
-  "version": "2026.12.28-2",
+  "version": "2027.01.01-1",
   "notices": [
+    {
+      "id": "2027.01.01-1",
+      "date": "2027-01-01",
+      "category": "update",
+      "zh": {
+        "title": "v2.3 寫實火候",
+        "lines": [
+          "食物隨加熱上色焦脆，可見油泡、蒸氣與黑煙。",
+          "新增翻面、淋油、翻炒、壓煎手勢，按鈕仍可用。",
+          "滋滋聲隨火候變大，快燒焦換成警示聲。"
+        ]
+      },
+      "en": {
+        "title": "v2.3 Realistic Heat",
+        "lines": [
+          "Food browns and crisps; bubbles, steam and smoke.",
+          "New flip, baste, stir and press gestures; buttons stay.",
+          "Sizzle grows with heat; warning sound near burning."
+        ]
+      }
+    },
     {
       "id": "2026.12.28-2",
       "date": "2026-12-28",

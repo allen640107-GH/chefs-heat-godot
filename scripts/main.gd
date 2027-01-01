@@ -10,6 +10,8 @@ const Menu = preload("res://scripts/menu.gd")
 const Finale = preload("res://scripts/finale.gd")
 const I18n = preload("res://scripts/i18n.gd")
 const Notice = preload("res://scripts/notice.gd")
+const V23 = preload("res://scripts/v23.gd")
+var v23 := {}
 const TA_LIMIT := {"egg": 55, "scramble": 50, "greens": 55, "steak": 85, "salmon": 90, "gyoza": 95, "shrimp": 70, "chicken": 110, "teriyaki": 95, "sanbei": 100, "pork_belly": 115, "tofu": 70, "scallion": 85, "ribs": 100, "brulee": 110}
 const SETUP_ACTS := ["oil", "egg_in", "scramble_in", "chicken_in", "salmon_in", "gyoza_in"]
 const FONT_PATH := "res://assets/fonts/NotoSansTC-Bold.otf"
@@ -99,6 +101,7 @@ const KEY_MOOD := {
 var idle_t := 0.0
 var anim := {"pour": 0.0, "flip": 0.0, "shake": 0.0, "stir": 0.0, "drop": 0.0, "oil": 0.0, "lid": 0.0, "lidoff": 0.0}
 var simmer: AudioStreamPlayer
+var burnp: AudioStreamPlayer   # v2.3 快燒焦警示聲
 # 60 FPS 平滑動畫狀態（全部以 delta 連續插值）
 var fx := {
 	"flame": 0.0,          # 目前顯示的火焰強度（切換火力時平滑過渡）
@@ -255,10 +258,12 @@ func _load_textures() -> void:
 			tex[str(k) + "_f"] = _lt(IMG + str(k) + "_f.png")
 	for n in ["plated_chicken_burnt", "plated_chicken_raw", "plated_chicken_soggy", "plated_chicken_pale", "plated_chicken_outraw", "plated_chicken_soggyraw", "plated_egg_burnt", "plated_egg_raw", "plated_greens_burnt", "plated_greens_raw", "plated_scramble_burnt", "plated_scramble_raw", "plated_steak_burnt", "plated_steak_outraw", "plated_steak_rare"]:
 		tex[n] = _lt(IMG + n + ".webp")
+	V23.load_textures(self)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 func _ready_rest() -> void:
 	_load_save()   # 先讀存檔，音訊初始化時才能套用上次的音樂／音效開關
+	V23.init(self)
 	sel = 0
 	for i in range(DISHES.size()):
 		if DISHES[i].id == str(save.get("last_dish_id", "")):
@@ -340,6 +345,7 @@ func _load_save() -> void:
 		if txt == "":
 			save["audio_pref_v2"] = true   # 新玩家直接用預設：音樂開、音效開、音量大
 			save["order_v22"] = true
+			save["v23"] = true
 		return
 	for k in d.keys():
 		save[k] = d[k]
@@ -348,6 +354,8 @@ func _load_save() -> void:
 	save["version"] = max(int(save.get("version", 1)), SAVE_VERSION)
 	_migrate_audio_pref(d)
 	Progress.migrate_v22(save)
+	if not bool(save.get("v23", false)):
+		save["v23"] = true
 	if not save.has("last_dish_id") and d.has("last_dish"):
 		var old := ["egg", "steak", "scramble", "greens", "chicken", "salmon", "gyoza"]
 		save["last_dish_id"] = old[clampi(int(d["last_dish"]), 0, old.size() - 1)]
@@ -387,6 +395,7 @@ func _setup_audio() -> void:
 	fryp = _loop_player("fry")
 	ambient = _loop_player("ambient")
 	simmer = _loop_player("steam")
+	burnp = _loop_player("burn_warn")
 	voice = AudioStreamPlayer.new()
 	add_child(voice)
 	for i in range(2):
@@ -428,7 +437,7 @@ var _base_db := {}            # 每個播放器「未靜音時」應有的音量
 func _group_muted(p: AudioStreamPlayer) -> bool:
 	if float(save.get("volume", 0.8)) <= 0.0:
 		return true
-	return bool(save.get("music_off", false)) if p in _music_players else bool(save.get("muted", false))
+	return bool(save.get("music_off", false)) if (p in _music_players or p == ambient) else bool(save.get("muted", false))
 
 func _set_db(p: AudioStreamPlayer, db: float) -> void:
 	_base_db[p] = db
@@ -440,7 +449,7 @@ func _db(p: AudioStreamPlayer) -> float:
 func _apply_volume() -> void:
 	var v := float(save.get("volume", 0.8))
 	AudioServer.set_bus_volume_db(0, linear_to_db(clampf(v, 0.0001, 1.0)) + HEADROOM_DB)
-	# 「音效」開關只控制音效／環境音／配音；配樂由「音樂」開關獨立控制
+	# 「音效」開關只控制音效／配音；環境音與配樂由「音樂」開關獨立控制（v2.3：關音效不會讓背景環境音靜音）
 	for p in _base_db.keys():
 		_set_db(p, _base_db[p])
 
@@ -456,6 +465,8 @@ func unlock_audio() -> void:
 		fryp.play()
 	if not simmer.playing:
 		simmer.play()
+	if burnp and not burnp.playing:
+		burnp.play()
 	_set_db(ambient, -16.0)
 	_update_bgm(0.0)
 
@@ -593,11 +604,26 @@ func _update_loops(dt: float) -> void:
 			cook_amt = 0.15
 	var target_db := -60.0
 	if cook_amt > 0.01:
-		target_db = lerpf(-30.0, -5.0, cook_amt)
+		target_db = lerpf(-34.0, -2.0, pow(cook_amt, 0.8))   # v2.3：火越大，滋滋聲越響（範圍加大）
+	# 快燒焦：滋滋聲淡出，換成明顯不同的低鳴劈啪警示聲
+	var burn_amt := 0.0
+	if screen == "play" and not S.is_empty() and not S.get("done", false):
+		burn_amt = float(V23.levels(S)[2])
+	v23["burn_mix"] = move_toward(float(v23.get("burn_mix", 0.0)), burn_amt, dt * 1.5)
+	var bm: float = v23["burn_mix"]
 	var p := fryp if fry_mode else sizzle
 	var other := sizzle if fry_mode else fryp
-	_set_db(p, lerpf(_db(p), target_db, clampf(dt * 4.0, 0, 1)))
+	var sizzle_db := target_db
+	if bm > 0.01 and target_db > -60.0:
+		sizzle_db = target_db + linear_to_db(maxf(1.0 - bm * 0.85, 0.05))
+	elif bm > 0.01:
+		sizzle_db = -60.0
+	_set_db(p, lerpf(_db(p), sizzle_db, clampf(dt * 4.0, 0, 1)))
 	_set_db(other, lerpf(_db(other), -60.0, clampf(dt * 4.0, 0, 1)))
+	var burn_db := -60.0
+	if bm > 0.02 and screen == "play":
+		burn_db = lerpf(-26.0, -4.0, bm)
+	_set_db(burnp, lerpf(_db(burnp), burn_db, clampf(dt * 4.0, 0, 1)))
 	# 鍋溫越高，滋滋聲頻率（音高）越高
 	var pitch := clampf(0.78 + (temp - 90.0) / 200.0, 0.7, 1.45)
 	p.pitch_scale = lerpf(p.pitch_scale, pitch, clampf(dt * 3.0, 0, 1))
@@ -755,6 +781,7 @@ func set_heat(h: int) -> void:
 func act(id: String) -> void:
 	if screen != "play" or S.is_empty() or S.done:
 		return
+	V23.on_action(self, id)
 	idle_t = 0.0
 	var d: String = S.dish
 	if id.begins_with("heat"):
@@ -1847,6 +1874,7 @@ func finish() -> void:
 	elif grade == "失敗":
 		chef_mood = "facepalm"
 	fx.result_t = 0.0
+	v23["serve_zoom"] = 0.0
 	queue_redraw()
 
 func _near_miss(d: String) -> Array:
@@ -2056,6 +2084,7 @@ func _process(dt: float) -> void:
 			chef_mood = "normal"
 	_update_loops(dt)
 	_update_bgm(dt)
+	V23.update(self, dt)
 	_update_fx(dt)
 	if extra_state == "retry":
 		extra_retry_t -= dt
@@ -2180,6 +2209,8 @@ func _input(event: InputEvent) -> void:
 	# 只處理滑鼠事件：觸控會由引擎自動模擬成滑鼠點擊（emulate_mouse_from_touch），
 	# 若兩種都處理，手機上每點一下會觸發兩次（翻面翻回去、開關切兩次）
 	if event is InputEventMouseMotion:
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			V23.pointer_move(self, event.position)
 		if can_hover and event.button_mask == 0:
 			hover_id = _button_at(event.position)
 			if screen == "title" and hover_id.begins_with("dish"):
@@ -2192,8 +2223,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if not event.pressed:
 		held_id = ""
+		V23.pointer_up(self, event.position)
 		return
 	unlock_audio()
+	V23.pointer_down(self, event.position)
 	var id := _button_at(event.position)
 	if id == "":
 		return
@@ -2224,7 +2257,7 @@ func _set_lang(l: String) -> void:
 
 func _pause_audio(on: bool) -> void:
 	voice.stream_paused = on
-	for p in [sizzle, fryp, simmer]:
+	for p in [sizzle, fryp, simmer, burnp]:
 		if p:
 			p.stream_paused = on
 
@@ -2280,6 +2313,8 @@ func _apply_import(d: Dictionary) -> void:
 	if not save.has("best") or typeof(save["best"]) != TYPE_DICTIONARY:
 		save["best"] = {}
 	Progress.migrate_v22(save)
+	if not bool(save.get("v23", false)):
+		save["v23"] = true
 	lang = "en" if str(save.get("lang", "zh")) == "en" else "zh"
 	I18n.lang = lang
 	mode = save.get("mode", "tutorial")
@@ -2646,6 +2681,10 @@ func star(c: Vector2, r: float, col: Color) -> void:
 func _draw() -> void:
 	buttons.clear()
 	ui.clear()
+	var cam := V23.camera_offset(self) if screen == "play" else Vector2.ZERO
+	if screen != "play":
+		V23.hide_overlays(self)
+	draw_set_transform(cam, 0.0, Vector2.ONE)
 	match screen:
 		"title": _draw_title()
 		"play": _draw_play()
@@ -2669,6 +2708,7 @@ func _draw() -> void:
 	if screen_t < 0.3 and screen != "play":
 		draw_rect(Rect2(Vector2.ZERO, VS), Color(0.02, 0.01, 0.0, 1.0 - screen_t / 0.3))
 	_draw_wipe()
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 const BTN_ICONS := {
 	"garlic_new": "ic_garlic", "shrimp_in": "ic_shrimp_in", "butter_toss": "ic_butter_toss", "thigh_in": "ic_thigh_in", "teriyaki": "ic_teriyaki",
@@ -3584,6 +3624,8 @@ func _draw_stage(stage: Rect2) -> void:
 		if dp > 0.7:
 			var q := (dp - 0.7) / 0.3
 			drop_scale = 1.0 + sin(q * PI) * 0.08
+	if not has_food:
+		V23.hide_overlays(self)
 	var skin := _skin_pan()
 	var pan_tx: Texture2D = tex[skin] if skin != "" else ref
 	_draw_golden_ring(center, psz)
@@ -3625,6 +3667,7 @@ func _draw_stage(stage: Rect2) -> void:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			_draw_food_layers(imgs, r, fm)
+		V23.draw_food_overlay(self, imgs, r, rot)
 		if d == "teriyaki" and float(anim.pour) > 0.0:
 			_draw_pour(center, psz, Color(0.36, 0.16, 0.05))
 		elif d == "sanbei" and float(anim.pour) > 0.0:
@@ -3647,6 +3690,7 @@ func _draw_stage(stage: Rect2) -> void:
 			_draw_spatula_sweep(center, psz, sw, flip > 0.0)
 	_draw_heat_surface(center, psz)
 	_draw_particles(center - Vector2(0, lift * 0.3), psz, stage.position.y)
+	V23.draw_fx(self, center - Vector2(0, lift * 0.3), psz, stage.position.y)
 	var kr := clampf(minf(stage.size.x, stage.size.y) * 0.065, 22, 40)
 	_draw_knob(Vector2(stage.end.x - kr - 8, stage.end.y - kr - 8), kr)
 
@@ -4175,7 +4219,7 @@ func _result_card(card: Rect2, cfs: int, paint: bool) -> float:
 func _draw_result_photo(img_r: Rect2) -> void:
 	var it := _result_image()
 	var rt: float = clampf(float(fx.result_t) / 0.55, 0.0, 1.0)
-	var rsc := 0.7 + 0.3 * _ease_out_back(rt)
+	var rsc := (0.7 + 0.3 * _ease_out_back(rt)) * V23.result_zoom(self)   # v2.3 擺盤特寫
 	draw_set_transform(img_r.get_center(), 0.0, Vector2(rsc, rsc))
 	var shown := draw_tex_fit(it, Rect2(-img_r.size * 0.5, img_r.size))
 	shown = Rect2(img_r.get_center() + shown.position * rsc, shown.size * rsc)
@@ -4358,7 +4402,8 @@ func _setup_js() -> void:
 	  qa: function(o){ window.__chCall('qa:' + JSON.stringify(o)); },
 	  finale: function(t){ window.__chCall('fin:' + t); },
 	  ta: function(t){ window.__chCall('ta:' + t); },
-	  buttons: function(){ window.__chCall('buttons'); return JSON.parse(window.__chButtons || '[]'); }
+	  buttons: function(){ window.__chCall('buttons'); return JSON.parse(window.__chButtons || '[]'); },
+	  gesture: function(kind, pts, hold){ window.__chCall('gest:' + kind + ':' + JSON.stringify(pts || []) + ':' + (hold || 0)); }
 	};
 	""", true)
 
@@ -4387,6 +4432,21 @@ func _js_call(args: Array) -> void:
 		finale_t = float(cmd.substr(4))
 	elif cmd.begins_with("ta:"):
 		ta_left = float(cmd.substr(3))
+	elif cmd.begins_with("gest:"):
+		# 測試用：直接送入手勢路徑（畫布座標），與真實觸控走同一套辨識
+		var parts := cmd.split(":", true, 3)
+		var gp = JSON.parse_string(parts[2]) if parts.size() > 2 else []
+		if typeof(gp) == TYPE_ARRAY and gp.size() > 0:
+			var to_screen := func(q) -> Vector2:
+				return get_viewport().get_canvas_transform() * Vector2(float(q[0]), float(q[1]))
+			V23.pointer_down(self, to_screen.call(gp[0]))
+			for i in range(1, gp.size()):
+				V23.pointer_move(self, to_screen.call(gp[i]))
+			var hold := float(parts[3]) if parts.size() > 3 else 0.0
+			if hold > 0.0:
+				v23["gest_t"] = hold
+				V23._hold_check(self)
+			V23.pointer_up(self, to_screen.call(gp[-1]))
 	elif cmd.begins_with("step:"):
 		var sec := float(cmd.substr(5))
 		var n := int(ceil(sec / 0.05))
@@ -4428,6 +4488,17 @@ func _state_dict() -> Dictionary:
 	out["stars"] = Progress.total_stars(save); out["hidden"] = Progress.hidden_unlocked(save); out["ta"] = save.get("ta", {})
 	out["finale_t"] = finale_t; out["finale_seen"] = bool(save.get("finale_seen", false)); out["fps"] = Engine.get_frames_per_second()
 	out["i18n_missing"] = I18n.missing.keys()
+	out["v23"] = {"brown": v23.get("brown", 0.0), "crisp": v23.get("crisp", 0.0), "burn": v23.get("burn", 0.0),
+		"steam": v23.get("steam", 0.0), "bubbles": v23.get("bubbles", 0.0), "smoke": v23.get("smoke", 0.0),
+		"gest_last": v23.get("gest_last", ""), "gest_pts": (v23.get("gest_pts", []) as Array).size(), "gest_down": v23.get("gest_down", false), "gest_count": v23.get("gest_count", 0),
+		"vib_supported": v23.get("vib_supported", false), "vib_calls": v23.get("vib_calls", 0), "vib_last": v23.get("vib_last", ""),
+		"burn_mix": v23.get("burn_mix", 0.0), "burn_db": (_db(burnp) if burnp else -99.0),
+		"ambient_db": _db(ambient), "ambient_muted": _group_muted(ambient), "cam": v23.get("cam", 0.0), "serve_zoom": v23.get("serve_zoom", 0.0),
+		"save_v23": bool(save.get("v23", false))}
+	if screen == "play" and not S.is_empty():
+		var lv := V23.levels(S)
+		out["v23"]["lv"] = lv
+		out["v23"]["gestures"] = V23.GESTURES.get(S.dish, {}).keys()
 	if screen == "play":
 		out["caps"] = cap_info
 		out["title_qa"] = title_qa if layout_kind == "port" else {}
