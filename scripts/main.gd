@@ -2532,7 +2532,7 @@ func txt_center(s: String, rect: Rect2, size: int, col: Color, outline := 0) -> 
 	var y := rect.position.y + rect.size.y * 0.5 + (asc - desc) * 0.5
 	txt(s, Vector2(rect.position.x, y), size, col, rect.size.x, HORIZONTAL_ALIGNMENT_CENTER, outline)
 
-const KEEP_WORDS := ["的話", "黑炭", "火太", "太小", "快炒", "翻炒", "收汁", "起鍋", "下鍋", "爆香", "蒜頭", "青菜", "中火", "大火", "小火", "中小", "鍋溫", "預熱", "翻面", "奶油", "鮭魚", "牛排", "鍋貼", "雞腿", "豬五", "五花", "冰花", "荷包", "包蛋", "炒蛋", "油溫", "熟度", "火候", "時間", "記得", "不要", "可以", "已經", "還沒", "一下", "剛剛", "剛好", "漂亮", "完美", "美味", "香氣", "焦黑", "出水", "軟爛", "黏鍋", "蛋黃", "蛋白"]
+const KEEP_WORDS := ["焦脆", "上色", "油泡", "蒸氣", "黑煙", "淋油", "壓煎", "的話", "黑炭", "火太", "太小", "快炒", "翻炒", "收汁", "起鍋", "下鍋", "爆香", "蒜頭", "青菜", "中火", "大火", "小火", "中小", "鍋溫", "預熱", "翻面", "奶油", "鮭魚", "牛排", "鍋貼", "雞腿", "豬五", "五花", "冰花", "荷包", "包蛋", "炒蛋", "油溫", "熟度", "火候", "時間", "記得", "不要", "可以", "已經", "還沒", "一下", "剛剛", "剛好", "漂亮", "完美", "美味", "香氣", "焦黑", "出水", "軟爛", "黏鍋", "蛋黃", "蛋白"]
 
 func wrap_lines(s: String, size: int, width: float) -> Array:
 	# 以「詞塊」換行：數字／英文／°C 不拆開，標點不落在行首
@@ -3150,6 +3150,7 @@ func _title_capsule(s_: String, rect: Rect2, fs: int) -> void:
 	_plate(cap, Color("a5160f"), 14.0)
 	txt_center(s_, cap, fs, Color("fff1c9"), 7)
 	ui["title_cap"] = cap
+	title_qa = {"lines": [s_], "fs": fs, "width": _tw(s_, fs), "height": float(fs)}
 
 func _ticker_frame(hr: Rect2) -> void:
 	rr(Rect2(hr.position + Vector2(0, 5), hr.size), Color(0, 0, 0, 0.4), 14)
@@ -3340,19 +3341,21 @@ func _draw_play() -> void:
 	var W := VS.x
 	var H := VS.y
 	var port := layout_kind == "port"
+	# square layout: audio buttons on row 2, title between back and pause
+	var stacked := layout_kind != "land"
 	var base: float = minf(W, H)
 	var acts := _action_buttons()
 	var cm := _console_metrics(acts.size())
 	var bottom_h: float = cm.h
-	var top_h := 60.0 if port else clampf(base * 0.085, 54, 68)
-	var top_fs := 31 if port else int(clampf(top_h * 0.44, 24, 30))
+	var top_h := 60.0 if stacked else clampf(base * 0.085, 54, 68)
+	var top_fs := 31 if stacked else int(clampf(top_h * 0.44, 24, 30))
 	var y_top := 8.0
 	var back_w := top_h * 1.5
 	var pause_w := top_h * 1.7
 	var mode_name: String = {"tutorial": "教學", "battle": "實戰", "timeattack": "限時"}[mode]
 	var title: String = tr_(DISHES[dish_idx].name) + "・" + tr_(mode_name)
 	var nav_h := top_h
-	if port:
+	if stacked:
 		back_w = minf(back_w, maxf(76.0, _tw(tr_("返回"), top_fs) + 20.0))
 		pause_w = minf(pause_w, maxf(76.0, _tw(tr_("暫停"), top_fs) + 20.0))
 		top_h = _port_title_height(_port_title_layout(title, W - back_w - pause_w - 32))
@@ -3360,7 +3363,7 @@ func _draw_play() -> void:
 	_btn("back", Rect2(8, nav_y, back_w, nav_h), "返回", Color("4a3a30"), top_fs)
 	_btn("pause", Rect2(W - 8 - pause_w, nav_y, pause_w, nav_h), "暫停", Color("2f5d8a"), top_fs)
 	var content_top := y_top + top_h + 8
-	if port:
+	if stacked:
 		_title_capsule_port(title, Rect2(back_w + 16, y_top, W - back_w - pause_w - 32, top_h), 30)
 		_controls_equal(8, content_top, W - 16, 62, 31)
 		content_top += 58 + 10
@@ -4501,7 +4504,7 @@ func _state_dict() -> Dictionary:
 		out["v23"]["gestures"] = V23.GESTURES.get(S.dish, {}).keys()
 	if screen == "play":
 		out["caps"] = cap_info
-		out["title_qa"] = title_qa if layout_kind == "port" else {}
+		out["title_qa"] = title_qa if layout_kind != "land" else title_qa
 		out["thint"] = _tutorial_hint()  # QA：實戰模式不顯示提示，僅供自動化驗證
 	if not result.is_empty():
 		out["result"] = result

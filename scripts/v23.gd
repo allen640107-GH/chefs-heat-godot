@@ -275,7 +275,7 @@ static func draw_food_overlay(m, imgs: Array, r: Rect2, rot: float) -> void:
 	ch.visible = burn > 0.03
 	_place(ch, m.tex["fx23_char"], r, rot, pivot, cam)
 	matc.set_shader_parameter("mask_tex", mask)
-	matc.set_shader_parameter("amount", clampf(pow(burn, 1.15) * 0.68, 0.0, 0.68))
+	matc.set_shader_parameter("amount", clampf(pow(burn, 1.15) * 0.54, 0.0, 0.54))
 	matc.set_shader_parameter("darken", 0.0)
 
 static func draw_fx(m, center: Vector2, psz: Vector2, ceil_y: float) -> void:
@@ -337,7 +337,7 @@ static func _draw_fx_on(m, ci: CanvasItem) -> void:
 			var w := h * sk.get_width() / sk.get_height()
 			var p := center + Vector2(psz.x * (-0.12 + 0.12 * i) + sin(t * 0.9 + i) * psz.x * 0.05, -psz.y * (0.15 + 0.5 * ph))
 			var head := clampf((p.y - h * 0.5 - ceil_y) / (psz.y * 0.2), 0.0, 1.0)
-			var a := smoke * 0.82 * sin(ph * PI) * head
+			var a := smoke * 0.74 * sin(ph * PI) * head
 			if a <= 0.01:
 				continue
 			ci.draw_texture_rect(sk, Rect2(p.x - w * 0.5, p.y - h * 0.5, w, h), false, Color(1, 1, 1, a))

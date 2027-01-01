@@ -35,7 +35,23 @@ save_rgba('fx23_steam.png', np.clip(s * 1.15, 0, 255), st(0.04, 0.9, s.max(2) / 
 b = np.array(Image.open(os.path.join(SRC, 'blacksmoke_src.jpg')).convert('RGB')).astype(float) / 255
 a = st(0.06, 0.75, 1 - b.min(2))
 col = np.clip((b - (1 - a[..., None])) / np.maximum(a[..., None], 1e-3), 0, 1) * 255
-save_rgba('fx23_smoke_black.png', col, a, 256)
+save_rgba('fx23_smoke_black.png', col, a, 220)
+# 原稿頂端被裁切，補透明邊並以橢圓衰減讓四周與頂端柔和收邊
+_sm = Image.open(os.path.join(IMG, 'fx23_smoke_black.png')).convert('RGBA')
+_pad = 48
+_cv = Image.new('RGBA', (_sm.width + _pad * 2, _sm.height + _pad * 2), (0, 0, 0, 0))
+_cv.paste(_sm, (_pad, _pad))
+_arr = np.array(_cv).astype(float)
+_h, _w = _arr.shape[:2]
+_yy, _xx = np.mgrid[0:_h, 0:_w]
+_nx = (_xx - (_w - 1) / 2) / (_w * 0.5)
+_ny = (_yy - (_h - 1) / 2) / (_h * 0.5)
+_r = np.sqrt(_nx * _nx + _ny * _ny)
+_fall = np.clip((1.02 - _r) / 0.34, 0, 1)
+_fall = _fall * _fall * (3 - 2 * _fall)
+_arr[:, :, 3] *= _fall
+Image.fromarray(_arr.clip(0, 255).astype(np.uint8), 'RGBA').save(os.path.join(IMG, 'fx23_smoke_black.png'))
+print('fx23_smoke_black.png softened', (_w, _h))
 
 o = np.array(Image.open(os.path.join(SRC, 'bubbles_src.jpg')).convert('RGB')).astype(float)
 save_rgba('fx23_bubbles.png', o, st(0.05, 0.6, o.max(2) / 255), 256)
