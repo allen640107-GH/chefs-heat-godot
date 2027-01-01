@@ -226,7 +226,10 @@ async def main():
             if st["screen"] != "title": await pg.evaluate("__ch.press('back')")
             await pg.evaluate(f"__ch.press('mode_{mode}')")
             await pg.evaluate(f"__ch.press('dish{IDS.index(DISH[dish])}')")
-            await pg.wait_for_timeout(150)
+            if name == "greens_near_miss":
+                await pg.wait_for_function("__ch.state().screen === 'play' && __ch.state().dish_id === 'greens'", timeout=30000)
+            else:
+                await pg.wait_for_timeout(150)
             pre = {}
             if name.endswith(("_ok_tutorial", "_ok_battle")) and DISH[dish] in ("egg", "steak", "scramble", "greens", "chicken"):
                 pre = await run_state_route(pg, name, DISH[dish], OUT)
@@ -240,7 +243,11 @@ async def main():
                     if sec: await pg.evaluate(f"__ch.step({sec})")
             if name.startswith(("greens_ok", "chicken_ok", "scramble_ok", "egg_ok")):
                 pass
-            await pg.wait_for_timeout(1400)
+            if name == "greens_near_miss":
+                await pg.wait_for_function("__ch.state().screen === 'result'", timeout=30000)
+                await pg.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
+            else:
+                await pg.wait_for_timeout(1400)
             st = await pg.evaluate("__ch.state()")
             await pg.screenshot(path=f"{OUT}/{name}_result.png")
             r = st.get("result", {})

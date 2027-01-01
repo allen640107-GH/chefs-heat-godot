@@ -2226,7 +2226,10 @@ func _input(event: InputEvent) -> void:
 		V23.pointer_up(self, event.position)
 		return
 	unlock_audio()
+	V23.begin_dom(self)
 	V23.pointer_down(self, event.position)
+	if not v23.get("gest_down", false):
+		v23["gest_dom"] = false
 	var id := _button_at(event.position)
 	if id == "":
 		return
@@ -2890,7 +2893,7 @@ func _cap_lines(label: String, fs: int, maxw: float) -> Dictionary:
 		f = mini(f, _fit(ln, fs, room, 26 if layout_kind == "port" else 14))
 	return {"lines": best, "fs": f}
 
-func _round_btn(id: String, c: Vector2, dia: float, hit: Rect2, label: String, fs: int, col: Color, enabled: bool) -> void:
+func _round_btn(id: String, c: Vector2, dia: float, hit: Rect2, label: String, fs: int, col: Color, enabled: bool, side := false, side_caption := -1.0) -> void:
 	buttons.append({"rect": hit, "id": id, "enabled": enabled})
 	ui["btn_" + id] = hit
 	var depth := clampf(dia * 0.075, 5.0, 9.0)
@@ -2922,16 +2925,23 @@ func _round_btn(id: String, c: Vector2, dia: float, hit: Rect2, label: String, f
 	draw_texture_rect(tex["btn_round_gloss"], Rect2(r.position + off, r.size), false, Color(1, 1, 1, 0.75 if enabled else 0.2))
 	_press_ring(id, r, col, dia * 0.5)
 	# 銘牌
-	var cl := _cap_lines(label, fs, hit.size.x - 8.0)
+	var caption_w := hit.size.x - 8.0
+	if side:
+		caption_w = hit.end.x - (c.x + dia * 0.5) - 8.0
+		if side_caption > 0.0:
+			caption_w = minf(caption_w, side_caption)
+	var cl := _cap_lines(label, fs, caption_w)
 	var lines: Array = cl.lines
 	var f: int = cl.fs
 	var tw := 0.0
 	for ln in lines:
 		tw = maxf(tw, _tw(ln, f))
-	var pw := minf(tw + 16.0, hit.size.x - 8.0)
+	var pw := minf(tw + 16.0, caption_w)
 	var lh := f * 1.18
 	var ph := lh * lines.size() + f * 0.10
 	var plate := Rect2(c.x - pw * 0.5, hit.end.y - ph - 2.0, pw, ph)
+	if side:
+		plate = Rect2(c.x + dia * 0.5 + 4.0, hit.get_center().y - ph * 0.5, pw, ph)
 	ui["cap_" + id] = plate
 	cap_info.append({"id": id, "x": plate.position.x, "y": plate.position.y, "w": plate.size.x, "h": plate.size.y, "tw": tw, "fs": f, "lines": lines, "bx": c.x - dia * 0.5, "by": c.y - dia * 0.5})
 	rr(plate, Color(0.05, 0.03, 0.02, 0.92), 8, col if enabled else Color(0.35, 0.33, 0.3), 2)
@@ -2956,6 +2966,10 @@ func _console_metrics(n_acts := 0) -> Dictionary:
 		if n_acts >= 4:
 			# 手機動作鍵 4 個以上：排成兩列，每顆變寬，銘牌可用大字不必縮小
 			act_h = 300.0
+			if H < 1050.0:
+				# Short portrait screens: leave more room for the pan and gauge
+				act_h = 180.0
+				heat_h = 116.0
 			return {"two": true, "h": act_h + heat_h, "act_h": act_h, "heat_h": heat_h, "rows": 2}
 	return {"two": true, "h": act_h + heat_h, "act_h": act_h, "heat_h": heat_h}
 
@@ -2993,7 +3007,18 @@ func _draw_console(acts: Array, cm: Dictionary) -> void:
 			for a in row:
 				var hit2 := Rect2(x2 + 1.0, ry + 1.0, slot2 - 2.0, rh - 2.0)
 				var cy2 := hit2.position.y + 4.0 + dia2 * 0.5
-				_round_btn(a[0], Vector2(x2 + slot2 * 0.5, cy2), dia2, hit2, a[1], lfs2, CAP_COLORS.get(a[0], a[2]), a[3])
+				if VS.y < 1050.0:
+					var sd := minf(54.0, rh - 16.0)
+					var avail_label := hit2.size.x - sd - 16.0
+					var scapt := _cap_lines(a[1], 32, avail_label)
+					var sw := 0.0
+					for sl in scapt.lines:
+						sw = maxf(sw, _tw(str(sl), int(scapt.fs)))
+					sw = minf(sw + 16.0, avail_label)
+					var sx := hit2.get_center().x - (sd + 4.0 + sw) * 0.5
+					_round_btn(a[0], Vector2(sx + sd * 0.5, hit2.get_center().y), sd, hit2, a[1], 32, CAP_COLORS.get(a[0], a[2]), a[3], true, avail_label)
+				else:
+					_round_btn(a[0], Vector2(x2 + slot2 * 0.5, cy2), dia2, hit2, a[1], lfs2, CAP_COLORS.get(a[0], a[2]), a[3])
 				x2 += slot2
 		_heat_panel(heat_r)
 		return
@@ -3443,6 +3468,8 @@ func _draw_play() -> void:
 	var gauge_r := Rect2()
 	if layout_kind == "land":
 		var gw := clampf(W * 0.12, 132, 176)
+		if lang == "en":
+			gw = maxf(gw, 156.0)
 		gauge_r = Rect2(10, content_top + 2, gw, ch_h - 8)
 		var chw := clampf(W * 0.22, 220, 310)
 		var bw_ := clampf(W * 0.29, 300, 400)
@@ -3450,31 +3477,24 @@ func _draw_play() -> void:
 		bub_r = Rect2(W - bw_ - 10, content_top + 2, bw_, bh_)
 		chef_r = Rect2(W - chw - 8, content_top + bh_ + 14, chw, ch_h - bh_ - 16)
 		stage = Rect2(gauge_r.end.x + 6, content_top, W - chw - gauge_r.end.x - 14, ch_h)
-	elif layout_kind == "square":
-		var gw := clampf(W * 0.15, 132, 156)
-		gauge_r = Rect2(10, content_top + 2, gw, ch_h * 0.80)
-		var chw := clampf(W * 0.27, 200, 270)
-		var bh_ := clampf(ch_h * 0.30, 130, 180)
-		var bw_ := clampf(W * 0.34, 300, 370)
-		bub_r = Rect2(W - bw_ - 10, content_top + 2, bw_, bh_)
-		chef_r = Rect2(W - chw - 4, content_top + bh_ + 26, chw, ch_h - bh_ - 30)
-		stage = Rect2(gauge_r.end.x + 4, content_top + 20, chef_r.position.x - gauge_r.end.x + 20, ch_h - 24)
 	else:
-		var band_h := clampf(ch_h * 0.29, 130, 280)
-		var chw := W * 0.37
-		chef_r = Rect2(W - chw, content_top, chw, band_h)
+		# Non-landscape: horizontal temperature strip, full-width centered pan
+		var band_h := clampf(ch_h * 0.22, 88, 230)
+		if layout_kind == "square":
+			band_h = clampf(ch_h * 0.14, 108, 150)
+		elif H >= 1050.0:
+			band_h = clampf(ch_h * 0.27, 130, 280)
+		var chw := W * 0.30 if layout_kind == "square" else W * 0.37
+		chef_r = Rect2(W - chw, content_top, chw, band_h - 8.0)
 		var bw_ := W - chw - 8
 		var nl_: int = wrap_lines(bubble_text if bubble_text != "" else "好了沒？", 28, bw_ - 28).size()
 		var bh_ := clampf(nl_ * 34.0 + 34.0, minf(110.0, band_h - 8), band_h - 8)
 		bub_r = Rect2(6, content_top + (band_h - 8 - bh_) * 0.5, bw_, bh_)
-		var gw := 104.0
-		gauge_r = Rect2(6, content_top + band_h + 4, gw, ch_h - band_h - 10)
-		stage = Rect2(gw + 4, content_top + band_h, W - gw - 4, ch_h - band_h - 6)
-	if layout_kind == "port":
-		# Portrait: size the pan from the full screen width and center it; the gauge sits on the left, and the pan moves right only if it is too big
-		stage_full_w = W
-	else:
-		stage_full_w = 0.0
+		var gh := 66.0 if H < 1000.0 else 76.0
+		gauge_r = Rect2(6, content_top + band_h + 2, W - 12, gh)
+		var py := gauge_r.end.y + 4.0
+		stage = Rect2(4, py, W - 8, maxf(content_bottom - py - 4.0, 40.0))
+	stage_full_w = 0.0
 	ui["stage"] = stage
 	ui["chef"] = chef_r
 	ui["gauge"] = gauge_r
@@ -3651,18 +3671,12 @@ func _draw_stage(stage: Rect2) -> void:
 	var avail := stage.grow(-4)
 	var ts := ref.get_size()
 	var pan_cx := stage.get_center().x
-	var fit_w := avail.size.x
-	if layout_kind == "port" and stage_full_w > 0.0:
-		fit_w = stage_full_w - 8.0
-		pan_cx = stage_full_w * 0.5
-	var sc: float = minf(fit_w * 0.95 / ts.x, avail.size.y * 0.86 / ts.y)
+	var height_fit := 0.86 if layout_kind == "land" else 0.94
+	if layout_kind == "square":
+		height_fit = 0.98
+	pan_cx = VS.x * 0.5
+	var sc: float = minf(avail.size.x * 0.95 / ts.x, avail.size.y * height_fit / ts.y)
 	var psz := ts * sc
-	if layout_kind == "port" and stage_full_w > 0.0:
-		var gauge_r: Rect2 = ui.get("gauge", Rect2())
-		var left_limit := gauge_r.end.x + 4.0
-		if pan_cx - psz.x * 0.5 < left_limit:
-			pan_cx = left_limit + psz.x * 0.5
-		pan_cx = minf(pan_cx, stage_full_w - 4.0 - psz.x * 0.5)
 	var pan_rect := Rect2(Vector2(pan_cx - psz.x * 0.5, stage.get_center().y - psz.y * 0.5 - stage.size.y * 0.02) + shake, psz)
 	pan_qa = {"cx": pan_rect.get_center().x, "w": psz.x, "h": psz.y, "screen_cx": VS.x * 0.5}
 	var empty_pot := not has_food and d == "chicken"
@@ -4026,8 +4040,74 @@ func _safe_zone() -> Array:
 			return [165.0, 200.0]
 	return [140.0, 180.0]
 
+func _draw_horizontal_gauge(r: Rect2) -> void:
+	_steel(r, 0.6)
+	var title := "油溫" if S.dish == "chicken" else "鍋溫"
+	var zone := _safe_zone()
+	var status := ""
+	var scol := Color.WHITE
+	if S.pan > 210.0 and S.dish != "steak":
+		status = "危險"; scol = Color("ff5a4a")
+	elif S.pan >= zone[0] and S.pan <= zone[1]:
+		status = "安全"; scol = Color("6dff7f")
+	elif S.pan < zone[0]:
+		status = "偏低"; scol = Color("8fd0ff")
+	else:
+		status = "偏高"; scol = Color("ffb04a")
+	if mode != "tutorial" and status != "危險":
+		status = HEAT_NAMES[S.heat]
+		scol = Color.WHITE
+	var inner := r.size.x - 28.0
+	var fs := 26 if r.size.y < 72.0 else 30
+	var left := Rect2(r.position.x + 14, r.position.y + 3, inner * 0.38, r.size.y * 0.54)
+	var mid := Rect2(left.end.x, left.position.y, inner * 0.24, left.size.y)
+	var right := Rect2(mid.end.x, left.position.y, inner * 0.38, left.size.y)
+	var tf := _fit(tr_(title), fs, left.size.x - 10, 14)
+	txt_center(title, left, tf, Color.WHITE, 4)
+	var value := "%d°C" % int(round(S.pan))
+	txt_center(value, mid, _fit(value, fs, mid.size.x - 10, 14), Color("ffe08a"), 4)
+	var status_text := tr_(status)
+	if mode == "tutorial":
+		status_text += "  " + tr_(HEAT_NAMES[S.heat])
+	var sf := _fit(status_text, fs, right.size.x - 10, 14)
+	txt_center(status_text, right, sf, scol, 4)
+	var bar := Rect2(r.position.x + 18, r.position.y + r.size.y * 0.62, r.size.x - 36, maxf(12.0, r.size.y * 0.24))
+	var segs := 32
+	for i in range(segs):
+		draw_rect(Rect2(bar.position.x + bar.size.x * float(i) / segs, bar.position.y, bar.size.x / segs + 1, bar.size.y), _temp_color(float(i) / segs))
+	draw_rect(bar, Color(1,1,1,0.7), false, 2)
+	var lo: float = _temp_range()[0]
+	var hi: float = _temp_range()[1]
+	var z0 := bar.position.x + bar.size.x * clampf((zone[0] - lo) / (hi - lo), 0, 1)
+	var z1 := bar.position.x + bar.size.x * clampf((zone[1] - lo) / (hi - lo), 0, 1)
+	draw_rect(Rect2(z0, bar.position.y - 2, z1 - z0, bar.size.y + 4), Color("ffe27a"), false, 3)
+	var mx := bar.position.x + bar.size.x * clampf((S.pan - lo) / (hi - lo), 0, 1)
+	draw_line(Vector2(mx, bar.position.y - 5), Vector2(mx, bar.end.y + 5), Color.BLACK, 8)
+	draw_line(Vector2(mx, bar.position.y - 5), Vector2(mx, bar.end.y + 5), Color.WHITE, 4)
+	var over: bool = S.pan > zone[1] + 8.0 or status == "危險"
+	if over:
+		var pulse := 0.5 + 0.5 * sin(t_anim * 6.0)
+		rr(r.grow(-3), Color(1.0, 0.3, 0.05, 0.10 + 0.15 * pulse), 16, Color(1.0, 0.45 * pulse + 0.15, 0.05, 0.95), 5)
+	var labels := [[tr_(title), tf, left.size.x], [value, fs, mid.size.x], [status_text, sf, right.size.x]]
+	var worst := 0.0
+	var worst_w := 0.0
+	var worst_avail := left.size.x
+	for l in labels:
+		var lw := _tw(str(l[0]), int(l[1])) + 8.0
+		if lw - float(l[2]) >= worst or worst_w == 0.0:
+			worst = lw - float(l[2])
+			worst_w = lw
+			worst_avail = float(l[2])
+	gauge_qa = {"rect": [r.position.x, r.position.y, r.size.x, r.size.y], "label": tr_(title),
+		"label_w": _tw(tr_(title), tf) + 8.0, "label_fs": tf, "bar_h": bar.size.y, "bar": true,
+		"compact": true, "horizontal": true, "status": status, "all_labels_fit": worst <= 0.5,
+		"worst_w": worst_w, "worst_avail": worst_avail}
+
 func _draw_gauge(r: Rect2) -> void:
 	if r.size.x <= 0:
+		return
+	if r.size.x > r.size.y * 2.0:
+		_draw_horizontal_gauge(r)
 		return
 	var port := layout_kind == "port"
 	_steel(r, 0.6)
@@ -4531,6 +4611,7 @@ func _js_call(args: Array) -> void:
 		if typeof(gp) == TYPE_ARRAY and gp.size() > 0:
 			var to_screen := func(q) -> Vector2:
 				return get_viewport().get_canvas_transform() * Vector2(float(q[0]), float(q[1]))
+			v23["gest_dom"] = false
 			V23.pointer_down(self, to_screen.call(gp[0]))
 			for i in range(1, gp.size()):
 				V23.pointer_move(self, to_screen.call(gp[i]))

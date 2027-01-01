@@ -86,6 +86,14 @@ def main():
             if any(a <= pos <= b for a, b in spans.get(f, [])):
                 continue
             missing.setdefault(s, []).append("%s:%d" % (os.path.relpath(f, ROOT), text.count("\n", 0, pos) + 1))
+    translations = [unesc(x) for _, x in gd_strings(src[src.index("const EN"):src.index("const EN_PATTERNS")])]
+    for i in range(0, len(translations) - 1, 2):
+        k, v = translations[i], translations[i + 1]
+        if cjk.search(k) and k not in ("繁中", "繁體中文") and (not v.strip() or cjk.search(v)):
+            missing.setdefault(k, []).append("scripts/i18n.gd:EN")
+    for i in range(0, len(ps) - 1, 2):
+        if not ps[i + 1].strip() or cjk.search(ps[i + 1]):
+            missing.setdefault(ps[i], []).append("scripts/i18n.gd:EN_PATTERNS")
     if missing:
         print("I18N CHECK FAILED: %d 個中文字串沒有英文翻譯" % len(missing))
         for k, v in missing.items():

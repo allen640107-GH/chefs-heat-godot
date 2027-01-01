@@ -52,6 +52,34 @@ static func init(m) -> void:
 		(function(){
 		  if (window.__chGest) return;
 		  window.__chGest = {tilt: 0, vib: [], vibOK: false};
+		  try {
+		    var G = window.__chGest;
+		    G.queue = []; G.current = null; G.active = null;
+		    function point(e) {
+		      var c = document.querySelector('canvas');
+		      var r = c ? c.getBoundingClientRect() : {left:0, top:0, width:innerWidth, height:innerHeight};
+		      return [(e.clientX-r.left)/Math.max(r.width,1), (e.clientY-r.top)/Math.max(r.height,1), e.timeStamp/1000, performance.now()/1000];
+		    }
+		    window.addEventListener('pointerdown', function(e) {
+		      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+		      G.current = {id:e.pointerId, pts:[point(e)], done:false};
+		      G.queue.push(G.current);
+		      if (G.queue.length > 20) G.queue.shift();
+		    }, true);
+		    window.addEventListener('pointermove', function(e) {
+		      if (G.current && !G.current.done && e.pointerId === G.current.id) {
+		        G.current.pts.push(point(e));
+		        if (G.current.pts.length > 200) G.current.pts.splice(1,1);
+		      }
+		    }, true);
+		    function end(e) {
+		      if (G.current && !G.current.done && e.pointerId === G.current.id) {
+		        G.current.pts.push(point(e)); G.current.done = true;
+		      }
+		    }
+		    window.addEventListener('pointerup', end, true);
+		    window.addEventListener('pointercancel', end, true);
+		  } catch(e) {}
 		  try { window.__chGest.vibOK = (typeof navigator !== 'undefined') && (typeof navigator.vibrate === 'function'); } catch(e) {}
 		  try {
 		    window.addEventListener('deviceorientation', function(e){
@@ -356,6 +384,38 @@ static func camera_offset(m) -> Vector2:
 static func _canvas_pos(m, pos: Vector2) -> Vector2:
 	return m.get_viewport().get_canvas_transform().affine_inverse() * pos
 
+static func begin_dom(m) -> void:
+	if not OS.has_feature("web"):
+		return
+	var raw = JavaScriptBridge.eval("(function(){var g=window.__chGest;if(!g||!g.queue)return '';g.active=g.queue.length?g.queue.shift():null;return g.active?'1':'';})()", true)
+	m.v23["gest_dom"] = str(raw) == "1"
+
+static func _sync_dom(m) -> void:
+	var v: Dictionary = m.v23
+	if not v.get("gest_dom", false) or not OS.has_feature("web"):
+		return
+	var raw = JavaScriptBridge.eval("(function(){var g=window.__chGest;if(!g||!g.active)return '';return JSON.stringify({pts:g.active.pts,now:performance.now()/1000,done:g.active.done});})()", true)
+	if raw == null or str(raw) == "":
+		return
+	var data = JSON.parse_string(str(raw))
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	var src: Array = data.get("pts", [])
+	if src.is_empty():
+		return
+	var size: Vector2 = m.get_viewport_rect().size
+	var origin: Vector2 = v.get("gest_origin", Vector2.ZERO)
+	var first: Array = src[0]
+	var pts := []
+	var ts := []
+	for q in src:
+		pts.append(origin + Vector2((float(q[0]) - float(first[0])) * size.x, (float(q[1]) - float(first[1])) * size.y))
+		ts.append(float(q[2]))
+	v.gest_pts = pts
+	v.gest_ts = ts
+	v.gest_dom_now = float(data.get("now", ts[-1]))
+	v.gest_t0 = float(ts[0])
+
 static func pointer_down(m, pos: Vector2) -> void:
 	var v: Dictionary = m.v23
 	v.gest_down = false
@@ -368,15 +428,20 @@ static func pointer_down(m, pos: Vector2) -> void:
 	if not stage.has_point(p):
 		return
 	v.gest_down = true
+	v.gest_origin = p
 	v.gest_pts = [p]
 	v.gest_ts = [_now()]
 	v.gest_t0 = _now()
 	v.gest_t = 0.0
 	v.gest_hold_done = false
+	_sync_dom(m)
 
 static func pointer_move(m, pos: Vector2) -> void:
 	var v: Dictionary = m.v23
 	if not v.gest_down:
+		return
+	if v.get("gest_dom", false):
+		_sync_dom(m)
 		return
 	var p := _canvas_pos(m, pos)
 	var pts: Array = v.gest_pts
@@ -457,12 +522,19 @@ static func _hold_check(m) -> void:
 	var v: Dictionary = m.v23
 	if not v.gest_down or v.gest_hold_done:
 		return
+	_sync_dom(m)
 	# 這道菜沒有長按動作：不把觸控判定為長按，之後的滑動一律有效
 	var mp: Dictionary = GESTURES.get(m.S.get("dish", ""), {}) if not m.S.is_empty() else {}
 	if not mp.has("hold"):
 		return
 	# 用按下事件的時間戳計算按住時間，不用每幀累加
 	var held: float = _now() - float(v.get("gest_t0", _now()))
+	if v.get("gest_dom", false):
+		held = float(v.get("gest_dom_now", 0.0)) - float(v.get("gest_t0", 0.0))
+		var dom_ts: Array = v.get("gest_ts", [])
+		var raw_done = JavaScriptBridge.eval("!!(window.__chGest && window.__chGest.active && window.__chGest.active.done)", true)
+		if bool(raw_done) and not dom_ts.is_empty():
+			held = float(dom_ts[-1]) - float(v.get("gest_t0", 0.0))
 	if float(v.gest_t) > 0.0:
 		held = maxf(held, float(v.gest_t))   # 測試指令指定的按住秒數
 	if held < 0.55:

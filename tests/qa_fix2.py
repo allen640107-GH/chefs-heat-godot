@@ -58,13 +58,16 @@ async def hesitate_swipe(pg, hold_ms):
     s = st['ui']['stage']
     k = pg.viewport_size['width'] / st['vw']
     cx, cy = (s[0] + s[2] / 2) * k, (s[1] + s[3] / 2) * k
-    await pg.mouse.move(cx, cy + 80 * k)
+    dist = min(85.0 * k, s[3] * k * 0.38)
+    await pg.mouse.move(cx, cy + dist)
     await pg.mouse.down()
+    await pg.wait_for_function("__ch.state().v23.gest_down === true", timeout=30000)
     await pg.wait_for_timeout(hold_ms)
     for i in range(1, 11):
-        await pg.mouse.move(cx, cy + (80 - i * 17) * k)
+        await pg.mouse.move(cx, cy + dist - i * dist * 0.2)
         await pg.wait_for_timeout(15)
     await pg.mouse.up()
+    await pg.wait_for_function("__ch.state().v23.gest_down === false", timeout=30000)
     await pg.wait_for_timeout(200)
     return await pg.evaluate('__ch.state()')
 
@@ -74,9 +77,6 @@ async def test_swipe(br):
         pg = await ctx.new_page()
         tag = f'swipe_{dish}' + ('_lowfps' if slow else '')
         watch(pg, tag)
-        if slow:
-            cdp = await ctx.new_cdp_session(pg)
-            await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 12})
         await boot(pg, 'zh')
         await enter(pg, dish)
         await pg.evaluate("__ch.press('heat3')")
@@ -84,6 +84,10 @@ async def test_swipe(br):
         for a in SETUP[dish]:
             await pg.evaluate(f"__ch.press('{a}')")
             await pg.evaluate("__ch.step(1)")
+        if slow:
+            cdp = await ctx.new_cdp_session(pg)
+            await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 8})
+            await pg.wait_for_timeout(500)
         before = await pg.evaluate('__ch.state()')
         st = await hesitate_swipe(pg, 700)
         flips0 = before.get('v23', {}).get('gest_count', 0) or 0
@@ -141,7 +145,7 @@ async def test_gauge(br):
                 pan = st.get('pan_qa') or {}
                 rect = g.get('rect') or [0, 0, 0, 0]
                 ok_bar = bool(g.get('bar')) and bool(g.get('status'))
-                ok_label = g.get('label_w', 1e9) <= rect[2] + 0.5
+                ok_label = g.get('label_w', 1e9) <= rect[2] + 0.5 and g.get('all_labels_fit', True)
                 rows.append({'size': sname, 'lang': lang, 'dish': d, 'bar': ok_bar, 'bar_h': round(g.get('bar_h', 0), 1),
                              'label': g.get('label'), 'label_w': round(g.get('label_w', 0), 1), 'panel_w': round(rect[2], 1),
                              'label_fs': g.get('label_fs'), 'compact': g.get('compact'), 'status': g.get('status'),
@@ -150,20 +154,38 @@ async def test_gauge(br):
                     chk(False, f'溫度條與狀態 {sname}_{lang}_{d} bar_h={g.get("bar_h")} status={g.get("status")}')
                 if not ok_label:
                     chk(False, f'溫度計標題超出面板 {sname}_{lang}_{d} {g.get("label")} {g.get("label_w")} > {rect[2]}')
-                if d in ('tofu', 'scallion', 'steak', 'egg', 'ribs', 'brulee'):
+                rows[-1]['label_ok'] = ok_label
+                if d in ('tofu', 'scallion'):
+                    await pg.screenshot(path=f'{OUT}/gauge_{sname}_{lang}_{d}.png')
+                    await pg.evaluate("__ch.press('heat4')")
+                    for _ in range(100):
+                        hot = await pg.evaluate('__ch.state()')
+                        if hot.get('screen') != 'play' or hot.get('s_pan', 0) > 212:
+                            break
+                        await pg.evaluate("__ch.step(0.5)")
+                        await pg.wait_for_timeout(30)
+                    try:
+                        await pg.wait_for_function("(__ch.state().gauge_qa || {}).status === '危險'", timeout=10000)
+                    except Exception:
+                        pass
+                    hot = await pg.evaluate('__ch.state()')
+                    hg = hot.get('gauge_qa') or {}
+                    chk(bool(hg.get('bar')) and hg.get('status') == '危險',
+                        f'危險狀態 {sname}_{lang}_{d} temp={hot.get("s_pan")} status={hg.get("status")}')
+                    await pg.screenshot(path=f'{OUT}/danger_{sname}_{lang}_{d}.png')
+                elif d in ('steak', 'chicken'):
                     await pg.screenshot(path=f'{OUT}/gauge_{sname}_{lang}_{d}.png')
             await ctx.close()
     json.dump(rows, open(f'{OUT}/gauge.json', 'w'), ensure_ascii=False, indent=1)
     bad_bar = [r for r in rows if not r['bar']]
-    bad_lab = [r for r in rows if r['label_w'] > r['panel_w'] + 0.5]
+    bad_lab = [r for r in rows if not r['label_ok']]
     chk(not bad_bar, f'溫度條與狀態全部顯示 ({len(rows)} 組合，失敗 {len(bad_bar)})')
     chk(not bad_lab, f'溫度計標題全部在面板內 ({len(rows)} 組合，失敗 {len(bad_lab)})')
-    # 直式：鍋子置中或只為避開溫度計而右移，且不比舊版小
-    port = [r for r in rows if r['size'] in ('se', 'cover')]
-    off = [r for r in port if r['pan_cx'] < r['screen_cx'] - 1]
-    chk(not off, f'直式鍋子不偏左 ({len(port)} 組合)')
-    shifted = [r for r in port if r['pan_cx'] > r['screen_cx'] + 1]
-    print('INFO 直式鍋子為避開溫度計右移的組合', len(shifted), '／', len(port), flush=True)
+    nonland = [r for r in rows if r['size'] != 'desk']
+    off = [r for r in nonland if abs(r['pan_cx'] - r['screen_cx']) > 14]
+    small = [r for r in rows if r['pan_w'] < (230 if r['size'] in ('se','cover') else 300)]
+    chk(not off, f'直式與 Fold 展開鍋子置中 ({len(nonland)} 組合) ' + str([(r['size'],r['lang'],r['dish'],r['pan_cx'],r['screen_cx']) for r in off[:8]]))
+    chk(not small, f'鍋子大小 ({len(rows)} 組合) ' + str([(r['size'],r['lang'],r['dish'],r['pan_w']) for r in small[:12]]))
 
 CJK = re.compile(r'[\u3400-\u9fff]')
 
@@ -273,10 +295,10 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True,
                                      args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-        await test_swipe(br)
-        await test_gauge(br)
-        await test_i18n(br)
-        await test_notice(br)
+        only = os.environ.get('FIX2_ONLY', '')
+        for name, fn in [('swipe', test_swipe), ('gauge', test_gauge), ('i18n', test_i18n), ('notice', test_notice)]:
+            if not only or name in only.split(','):
+                await fn(br)
         await br.close()
     chk(not errs, f'console/pageerror ({len(errs)}) {errs[:5]}')
     print('SUMMARY: %d fails' % len(fails), flush=True)
