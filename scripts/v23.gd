@@ -514,7 +514,7 @@ static func _move_duration(v: Dictionary, pts: Array, unit: float) -> float:
 	var start := 0
 	for i in range(pts.size()):
 		if ((pts[i] as Vector2) - (pts[0] as Vector2)).length() > unit * 0.03:
-			start = maxi(i - 1, 0)
+			start = i
 			break
 	return maxf(float(ts[-1]) - float(ts[start]), 0.0)
 
