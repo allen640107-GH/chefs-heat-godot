@@ -2568,7 +2568,8 @@ const NOTICE_WORDS := ["公告欄", "更新內容", "中英文", "匯出／匯�
 	"翻面", "淋油", "翻炒", "壓煎", "手勢", "滋滋聲", "火候", "警示聲", "燒焦", "換成", "可見", "備份", "轉移",
 	"新裝置", "不再", "點選", "豆腐", "蔥油餅", "排骨", "烤布蕾", "糖醋", "焦糖", "全部", "舊存檔", "星級",
 	"解鎖", "鍋具", "養鍋", "結局", "動畫", "限時", "放大", "加快", "補齊",
-	"大廚", "皺眉", "搖頭", "鼓掌", "擺盤", "分享", "成果圖", "客人", "點單", "達成", "小費", "後段", "章節", "油爆", "起火", "鍋蓋", "關火", "處理"]
+	"大廚", "皺眉", "搖頭", "鼓掌", "擺盤", "分享", "成果圖", "客人", "點單", "達成", "小費", "後段", "章節", "油爆", "起火", "鍋蓋", "關火", "處理",
+	"實戰", "就有", "寫實", "仍可用", "可用", "變大", "快燒焦", "道菜", "香煎", "街機版", "挑戰", "黑鐵鍋", "小提醒", "想再看", "再到", "選單", "裝置", "依難度"]
 
 func _notice_tokens(para: String) -> Array:
 	var words := NOTICE_WORDS.duplicate()
@@ -2641,7 +2642,7 @@ func wrap_lines(s: String, size: int, width: float, words := false) -> Array:
 					if "，。！？；：、".contains(cur[j]):
 						cut = j + 1
 						break
-				if cut > 0 and font.get_string_size(cur.substr(0, cut), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x >= width * 0.25:
+				if cut > 0 and font.get_string_size(cur.substr(0, cut), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x >= width * 0.25 and font.get_string_size(cur.substr(cut) + str(tk), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
 					out.append(cur.substr(0, cut))
 					cur = cur.substr(cut) + str(tk)
 				else:
@@ -4133,7 +4134,7 @@ func _safe_zone() -> Array:
 	match S.dish:
 		"egg": return [125.0, 175.0]
 		"steak":
-			if S.flips == 0 or not S.butter: return [195.0, 235.0] if not S.butter else [150.0, 185.0]
+			if S.flips == 0 or not S.butter: return [195.0, 220.0] if not S.butter else [150.0, 185.0]
 			return [145.0, 180.0]
 		"scramble": return [120.0, 165.0]
 		"greens": return [170.0, 210.0]
@@ -4146,23 +4147,50 @@ func _safe_zone() -> Array:
 			return [165.0, 200.0]
 	return [140.0, 180.0]
 
+func _gauge_status(zone: Array) -> Dictionary:
+	var lo_z := float(zone[0])
+	var hi_z := float(zone[1])
+	var danger_t := hi_z + 10.0
+	var burning := false
+	if DishesNew.has(S.dish):
+		var c := DishesNew.cur(S)
+		if not c.is_empty():
+			danger_t = minf(float(c.burn), hi_z + 12.0)
+		burning = DishesNew.danger(S)
+	elif DishesPlus.has(S.dish):
+		if S.dish == "brulee":
+			danger_t = hi_z + 8.0
+		else:
+			danger_t = minf(215.0, hi_z + 10.0)
+		burning = DishesPlus.danger(S)
+	else:
+		var cap := 225.0 if S.dish == "steak" else 210.0
+		danger_t = minf(cap, hi_z + 10.0)
+		var lv := V23.levels(S)
+		burning = lv.size() > 2 and float(lv[2]) >= 0.55
+	var status := ""
+	var scol := Color.WHITE
+	if S.pan >= danger_t or (burning and S.pan > hi_z):
+		status = "危險"; scol = Color("ff5a4a")
+	elif S.pan >= lo_z and S.pan <= hi_z:
+		status = "安全"; scol = Color("6dff7f")
+	elif S.pan < lo_z:
+		status = "偏低"; scol = Color("8fd0ff")
+	else:
+		status = "偏高"; scol = Color("ffb04a")
+	var over: bool = status == "危險"
+	if mode != "tutorial" and not over:
+		status = HEAT_NAMES[S.heat]
+		scol = Color.WHITE
+	return {"status": status, "scol": scol, "over": over, "danger_t": danger_t}
+
 func _draw_horizontal_gauge(r: Rect2) -> void:
 	_steel(r, 0.6)
 	var title := "油溫" if S.dish == "chicken" else "鍋溫"
 	var zone := _safe_zone()
-	var status := ""
-	var scol := Color.WHITE
-	if S.pan > 210.0 and S.dish != "steak":
-		status = "危險"; scol = Color("ff5a4a")
-	elif S.pan >= zone[0] and S.pan <= zone[1]:
-		status = "安全"; scol = Color("6dff7f")
-	elif S.pan < zone[0]:
-		status = "偏低"; scol = Color("8fd0ff")
-	else:
-		status = "偏高"; scol = Color("ffb04a")
-	if mode != "tutorial" and status != "危險":
-		status = HEAT_NAMES[S.heat]
-		scol = Color.WHITE
+	var gs := _gauge_status(zone)
+	var status: String = gs.status
+	var scol: Color = gs.scol
 	var inner := r.size.x - 28.0
 	var fs := 26 if r.size.y < 72.0 else 30
 	var left := Rect2(r.position.x + 14, r.position.y + 3, inner * 0.38, r.size.y * 0.54)
@@ -4190,7 +4218,7 @@ func _draw_horizontal_gauge(r: Rect2) -> void:
 	var mx := bar.position.x + bar.size.x * clampf((S.pan - lo) / (hi - lo), 0, 1)
 	draw_line(Vector2(mx, bar.position.y - 5), Vector2(mx, bar.end.y + 5), Color.BLACK, 8)
 	draw_line(Vector2(mx, bar.position.y - 5), Vector2(mx, bar.end.y + 5), Color.WHITE, 4)
-	var over: bool = S.pan > zone[1] + 8.0 or status == "危險"
+	var over: bool = gs.over
 	if over:
 		var pulse := 0.5 + 0.5 * sin(t_anim * 6.0)
 		rr(r.grow(-3), Color(1.0, 0.3, 0.05, 0.10 + 0.15 * pulse), 16, Color(1.0, 0.45 * pulse + 0.15, 0.05, 0.95), 5)
@@ -4206,8 +4234,9 @@ func _draw_horizontal_gauge(r: Rect2) -> void:
 			worst_avail = float(l[2])
 	gauge_qa = {"rect": [r.position.x, r.position.y, r.size.x, r.size.y], "label": tr_(title),
 		"label_w": _tw(tr_(title), tf) + 8.0, "label_fs": tf, "bar_h": bar.size.y, "bar": true,
-		"compact": true, "horizontal": true, "status": status, "all_labels_fit": worst <= 0.5,
-		"worst_w": worst_w, "worst_avail": worst_avail}
+		"compact": true, "horizontal": true, "status": status, "color": scol.to_html(false),
+		"over": over, "pan": S.pan, "zone": zone, "danger_t": float(gs.danger_t),
+		"all_labels_fit": worst <= 0.5, "worst_w": worst_w, "worst_avail": worst_avail}
 
 func _draw_gauge(r: Rect2) -> void:
 	if r.size.x <= 0:
@@ -4265,8 +4294,9 @@ func _draw_gauge(r: Rect2) -> void:
 	var my := bot - bh * frac
 	# 安全區
 	var zone := _safe_zone()
+	var gs := _gauge_status(zone)
 	var zpl := 0.5 + 0.5 * sin(t_anim * 6.0)
-	var over: bool = S.pan > zone[1] + 8.0
+	var over: bool = gs.over
 	if over:
 		rr(r.grow(-3), Color(1.0, 0.3 + 0.25 * zpl, 0.05, 0.10 + 0.22 * zpl), 16, Color(1.0, 0.45 * zpl + 0.15, 0.05, 0.95), 5)
 	var zz1 := bot - bh * clampf((zone[1] - lo) / (hi - lo), 0, 1)
@@ -4283,21 +4313,14 @@ func _draw_gauge(r: Rect2) -> void:
 	draw_cpoly(PackedVector2Array([Vector2(px, my - 10), Vector2(px + 16, my), Vector2(px, my + 10)]), Color.WHITE)
 	draw_line(Vector2(bx - 6, my), Vector2(bx + bw + 4, my), Color.WHITE, 4)
 	# 狀態字
-	var in_zone: bool = S.pan >= zone[0] and S.pan <= zone[1]
-	var status := ""
-	var scol := Color.WHITE
-	if S.pan > 210.0 and S.dish != "steak":
-		status = "危險"; scol = Color("ff5a4a")
-	elif in_zone:
-		status = "安全"; scol = Color("6dff7f")
-	elif S.pan < zone[0]:
-		status = "偏低"; scol = Color("8fd0ff")
-	else:
-		status = "偏高"; scol = Color("ffb04a")
-	if mode != "tutorial" and status != "危險":
-		status = HEAT_NAMES[S.heat]
-		scol = Color.WHITE
+	var status: String = gs.status
+	var scol: Color = gs.scol
 	gauge_qa["status"] = status
+	gauge_qa["color"] = scol.to_html(false)
+	gauge_qa["over"] = over
+	gauge_qa["pan"] = S.pan
+	gauge_qa["zone"] = zone
+	gauge_qa["danger_t"] = float(gs.danger_t)
 	if compact:
 		var cfs := _fit(tr_(status), sfs, label_w, 14)
 		txt_center(status, Rect2(r.position.x, r.end.y - sfs * 1.2 - 4.0, r.size.x, sfs * 1.2), cfs, scol, 4)
@@ -4516,15 +4539,19 @@ func _result_card(card: Rect2, cfs: int, paint: bool) -> float:
 func _draw_result_photo(full_r: Rect2) -> void:
 	var img_r := V24.photo_rect(self, full_r)
 	var it := _result_image()
-	V24.draw_plate_back(self, img_r)
 	var rt: float = clampf(float(fx.result_t) / 0.55, 0.0, 1.0)
 	var rsc := (0.7 + 0.3 * _ease_out_back(rt)) * V23.result_zoom(self)   # v2.3 擺盤特寫
 	var ptx: Transform2D = V24.plate_transform(self, img_r, it, rsc)
 	rsc = ptx.x.x
-	draw_set_transform(ptx.origin, 0.0, Vector2(rsc, rsc))
-	var shown := draw_tex_fit(it, Rect2(-img_r.size * 0.5, img_r.size))
-	shown = Rect2(ptx.origin + shown.position * rsc, shown.size * rsc)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var ts := it.get_size() if it != null else img_r.size
+	var fit_sc := minf(img_r.size.x / maxf(ts.x, 1.0), img_r.size.y / maxf(ts.y, 1.0)) * rsc
+	var dw := ts.x * fit_sc
+	var dh := ts.y * fit_sc
+	var shown := Rect2(ptx.origin.x - dw * 0.5, clampf(ptx.origin.y - dh * 0.5, img_r.position.y, img_r.end.y - dh), dw, dh)
+	ui["dish_photo_rect"] = shown
+	V24.draw_plate_back(self, img_r, shown)
+	if it != null:
+		draw_texture_rect(it, shown, false)
 	if result.visual == "perfect":
 		var smoke: Texture2D = tex["fx_smoke"]
 		for i in range(3):
@@ -4540,17 +4567,19 @@ func _draw_result() -> void:
 	var H := VS.y
 	var base: float = minf(W, H)
 	var port := layout_kind == "port"
-	var top_h := 60.0 if port else clampf(base * 0.085, 54, 68)
-	var top_fs := 30 if port else int(clampf(top_h * 0.44, 24, 30))
+	var short_port := port and H < 1260.0
+	var top_h := (54.0 if short_port else 60.0) if port else clampf(base * 0.085, 54, 68)
+	var top_fs := (28 if short_port else 30) if port else int(clampf(top_h * 0.44, 24, 30))
 	_btn("back", Rect2(8, 8, 84 if port else top_h * 1.5, top_h), "返回", Color("4a3a30"), top_fs + (3 if port else 0))
+	var row2_h := 52.0 if short_port else 60.0
 	if port:
-		_controls_equal(8, 8 + top_h + 8, W - 16, 60, 31)   # 第二列：按鈕夠寬，大字不截斷
+		_controls_equal(8, 8 + top_h + (6.0 if short_port else 8.0), W - 16, row2_h, 29 if short_port else 31)   # 第二列：按鈕夠寬，大字不截斷
 	else:
 		_top_controls(W - 8, 8, top_h, top_fs)
-	var bh := 92.0 if port else clampf(base * 0.12, 80, 100)
-	var btn_y := H - bh - 12
-	var top := top_h + 18 + (68.0 if port else 0.0)
-	var avail := btn_y - top - 10
+	var bh := (78.0 if short_port else 92.0) if port else clampf(base * 0.12, 80, 100)
+	var btn_y := H - bh - (10.0 if short_port else 12.0)
+	var top := top_h + (14.0 if short_port else 18.0) + ((row2_h + (6.0 if short_port else 8.0)) if port else 0.0)
+	var avail := btn_y - top - 8
 	var img_r := Rect2()
 	var card := Rect2()
 	var chef_r := Rect2()
@@ -4561,21 +4590,24 @@ func _draw_result() -> void:
 		# 上：成品圖；中：緊湊大字評價卡；下：大廚＋氣泡與大按鈕
 		var cw := W - 16
 		var need := _result_card(Rect2(8, top, cw, 0), cfs, false)
-		while need + 280 > avail and cfs > 24:
+		var min_rest := 560.0 if short_port else 280.0
+		var min_cfs := 22 if short_port else 24
+		while need + min_rest > avail and cfs > min_cfs:
 			cfs -= 1
 			need = _result_card(Rect2(8, top, cw, 0), cfs, false)
 		var rest := maxf(avail - need - 12, 220.0)
-		var chef_h := clampf(rest * 0.44, 126, 310)
-		if result.has("order") and rest < 560.0:
+		var chef_h := clampf(rest * (0.41 if short_port else 0.44), 195 if short_port else 126, 310)
+		if not short_port and result.has("order") and rest < 560.0:
 			chef_h = maxf(126.0, chef_h - 24.0)
-		var img_h := clampf(rest - chef_h, 120, 390)
+		var img_h := clampf(rest - chef_h, 220 if short_port else 120, 390)
 		var spare := maxf(rest - chef_h - img_h, 0.0)
 		img_r = Rect2(8, top + spare * 0.3, cw, img_h)
 		card = Rect2(8, img_r.end.y + 6 + spare * 0.2, cw, need)
 		var cy := card.end.y + 6
-		var band := btn_y - cy - 8
-		chef_r = Rect2(W * 0.60, cy, W * 0.40 - 4, band)
-		bub_r = Rect2(8, cy + maxf(band - 190, 0) * 0.3, W * 0.60 - 4, minf(band - 6, 190))
+		var band := btn_y - cy - 6
+		var chef_x := W * (0.56 if short_port else 0.60)
+		chef_r = Rect2(chef_x, cy, W - chef_x - 4, band)
+		bub_r = Rect2(8, cy + maxf(band - 190, 0) * 0.3, chef_x - 12, minf(band - 6, 190))
 	else:
 		var cx := W * 0.50
 		var cw := W * 0.48
@@ -4629,7 +4661,8 @@ func _draw_result_extras(img_r: Rect2) -> void:
 	# 分享按鈕左側放金星；空間不足時整組往左移，避免互相遮蓋
 	var star_center := img_r.get_center().x
 	if layout_kind != "land":
-		var share_left := img_r.end.x - clampf(img_r.size.x * 0.34, 110.0, 170.0) - 4.0
+		var share_bw := clampf(img_r.size.x * 0.26, 118.0, 154.0) if layout_kind == "port" else clampf(img_r.size.x * 0.34, 110.0, 170.0)
+		var share_left := img_r.end.x - share_bw - 4.0
 		var half := sr * 3.5 + 4.0
 		if star_center + half > share_left - 8.0:
 			var avail_w := share_left - 8.0 - img_r.position.x

@@ -175,6 +175,15 @@ async def test_share(br):
             chk(False, f'{lang} 分享圖下載失敗 {e}')
         st = await wait_real(pg, lambda s: s['v24']['share_state'] not in ('', 'working'), 10)
         chk(st['v24']['share_state'] in ('downloaded', 'shared'), f"{lang} 分享狀態 {st['v24']['share_state']}")
+        ui = st.get('ui') or {}
+        toast = ui.get('share_toast')
+        photo = ui.get('dish_photo_rect')
+        chef_r = ui.get('chef')
+        chk(bool(toast) and toast[2] >= 400 and toast[3] >= 48, f'{lang} SE 分享成功提示放大 toast={toast}')
+        if toast and photo:
+            chk(not _ov(toast, photo), f'{lang} SE 分享提示不重疊成品圖')
+        if photo and chef_r:
+            chk(photo[3] >= 200 and chef_r[3] >= 190, f'{lang} SE 成品圖與大廚放大 photo_h={photo[3]:.0f} chef_h={chef_r[3]:.0f}')
         await shot(pg, f'share_result_se_{lang}')
         # 備援：停用 Web Share API
         await pg.evaluate("window.__ch.state(); ")
@@ -360,6 +369,14 @@ async def test_sizes(br):
             await steak_good(pg)
             await serve(pg)
             st = await wait_real(pg, lambda s: s['v24']['plate_t'] >= 0.30, 10)
+            p_ui = st.get('ui') or {}
+            pr, dr, orr = p_ui.get('plate_rect'), p_ui.get('dish_photo_rect'), p_ui.get('order_result')
+            if pr and dr:
+                chk(_inside(pr, dr), f'{sname}_{lang} 擺盤白盤不超出成品圖 plate={pr} dish={dr}')
+            if pr and orr:
+                chk(not _ov(pr, orr), f'{sname}_{lang} 擺盤白盤不被點單橫幅遮蓋 plate={pr} order={orr}')
+            if dr and orr:
+                chk(not _ov(dr, orr), f'{sname}_{lang} 成品圖不被點單橫幅遮蓋 dish={dr} order={orr}')
             await shot(pg, f'plating_{sname}_{lang}')
             st = await wait_real(pg, lambda s: s['v24']['plate_t'] >= 2.1, 15)
             await pg.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
@@ -372,6 +389,10 @@ async def test_sizes(br):
             st = await burn_long(pg, 20)
             chk(st['screen'] == 'play' and st['v24']['incident'] == 'none' and not st['v24']['incident_allowed'] and not st['v24']['banner_visible'],
                 f"{sname}_{lang} 教學模式沒有突發狀況 {st['v24']['incident']}")
+            tg = st.get('gauge_qa') or {}
+            if st.get('s_pan', 0) >= 225:
+                chk(tg.get('status') == '危險' and tg.get('color') == 'ff5a4a' and tg.get('over') is True,
+                    f"{sname}_{lang} 教學牛排高溫 {st.get('s_pan', 0):.0f}°C 溫度條顯示危險 gauge={tg}")
             await shot(pg, f'tutorial_{sname}_{lang}')
             await serve(pg)
             await press(pg, 'back')
@@ -393,10 +414,65 @@ async def test_sizes(br):
             await shot(pg, f'notice_{sname}_{lang}_notice_p1')
             await ctx.close()
 
+
+def _ov(a, b, pad=1.0):
+    return (a[0] + pad < b[0] + b[2] and a[0] + a[2] - pad > b[0] and
+            a[1] + pad < b[1] + b[3] and a[1] + a[3] - pad > b[1])
+
+def _inside(inner, outer, pad=1.5):
+    return (inner[0] >= outer[0] - pad and inner[1] >= outer[1] - pad and
+            inner[0] + inner[2] <= outer[0] + outer[2] + pad and
+            inner[1] + inner[3] <= outer[1] + outer[3] + pad)
+
+# ---------------------------------------------------------------- 7 溫度條顏色與文字一致性
+async def test_temp_gauge(br):
+    ctx, pg = await new_page(br, SIZES['desk'], 'zh', tag='gauge_check')
+    # 1) 牛排教學加熱到 >=230°C：必須是紅字「危險」而非綠字「安全」
+    await enter(pg, 'steak', 'tutorial')
+    await press(pg, 'heat4')
+    st = await step_until(pg, lambda s: s.get('s_pan', 0) >= 230, 0.25, 30)
+    g = st.get('gauge_qa') or {}
+    chk(g.get('status') == '危險' and g.get('color') == 'ff5a4a' and g.get('over') is True,
+        f"牛排教學 {st.get('s_pan', 0):.0f}°C 顯示紅字危險 (gauge={g})")
+    # 2) 牛排實戰加熱到 >=230°C：也必須顯示紅字「危險」
+    await enter(pg, 'steak', 'battle')
+    await press(pg, 'heat4')
+    st = await step_until(pg, lambda s: s.get('s_pan', 0) >= 230, 0.25, 30)
+    g = st.get('gauge_qa') or {}
+    chk(g.get('status') == '危險' and g.get('color') == 'ff5a4a' and g.get('over') is True,
+        f"牛排實戰 {st.get('s_pan', 0):.0f}°C 顯示紅字危險 (gauge={g})")
+    # 3) 荷包蛋教學：安全區綠字「安全」，過熱 >=190°C 紅字「危險」
+    await enter(pg, 'egg', 'tutorial')
+    await press(pg, 'heat2')
+    st = await step_until(pg, lambda s: 140 <= s.get('s_pan', 0) <= 165, 0.1, 20)
+    g = st.get('gauge_qa') or {}
+    chk(g.get('status') == '安全' and g.get('color') == '6dff7f' and g.get('over') is False,
+        f"荷包蛋教學 {st.get('s_pan', 0):.0f}°C 顯示綠字安全 (gauge={g})")
+    await press(pg, 'heat4')
+    st = await step_until(pg, lambda s: s.get('s_pan', 0) >= 190, 0.2, 25)
+    g = st.get('gauge_qa') or {}
+    chk(g.get('status') == '危險' and g.get('color') == 'ff5a4a' and g.get('over') is True,
+        f"荷包蛋教學 {st.get('s_pan', 0):.0f}°C 顯示紅字危險 (gauge={g})")
+    # 4) 烤布蕾（DishesPlus）教學過熱 >=145°C：紅字「危險」
+    await enter(pg, 'brulee', 'tutorial')
+    await press(pg, 'heat4')
+    st = await step_until(pg, lambda s: s.get('s_pan', 0) >= 145, 0.2, 25)
+    g = st.get('gauge_qa') or {}
+    chk(g.get('status') == '危險' and g.get('color') == 'ff5a4a' and g.get('over') is True,
+        f"烤布蕾教學 {st.get('s_pan', 0):.0f}°C 顯示紅字危險 (gauge={g})")
+    # 5) 紅燒控肉／三杯雞（DishesNew）教學過熱 >=195°C：紅字「危險」
+    await enter(pg, 'sanbei', 'tutorial')
+    await press(pg, 'heat4')
+    st = await step_until(pg, lambda s: s.get('s_pan', 0) >= 195, 0.2, 25)
+    g = st.get('gauge_qa') or {}
+    chk(g.get('status') == '危險' and g.get('color') == 'ff5a4a' and g.get('over') is True,
+        f"三杯雞教學 {st.get('s_pan', 0):.0f}°C 顯示紅字危險 (gauge={g})")
+    await ctx.close()
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-        for fn in [test_reactions, test_share, test_orders, test_incidents, test_migrate, test_sizes]:
+        for fn in [test_reactions, test_share, test_orders, test_incidents, test_migrate, test_temp_gauge, test_sizes]:
             print('=== ', fn.__name__, time.strftime('%H:%M:%S'), flush=True)
             try:
                 await fn(br)

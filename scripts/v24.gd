@@ -374,11 +374,32 @@ static func draw_play(m) -> void:
 		return
 	# 突發狀況：火焰／油爆疊在鍋上
 	if v.inc_state == "active":
-		var t: Texture2D = m.tex.get("flare24" if v.inc_kind == "flare" else "splatter24")
-		var sz: float = minf(stage.size.x, stage.size.y) * 0.62
-		var c := stage.get_center() + Vector2(0, -stage.size.y * 0.08)
+		var is_flare: bool = v.inc_kind == "flare"
+		var t: Texture2D = m.tex.get("flare24" if is_flare else "splatter24")
+		var sz: float = minf(stage.size.x, stage.size.y) * (0.62 if is_flare else 0.78)
+		var c := stage.get_center() + Vector2(0, -stage.size.y * (0.08 if is_flare else 0.01))
 		var flick := 0.9 + 0.1 * sin(m.t_anim * 18.0)
-		if t:
+		if not is_flare:
+			# Oil splatter: warm glow and flying oil drops for clear visibility
+			var pulse := 0.55 + 0.25 * sin(m.t_anim * 16.0)
+			var glow: Texture2D = m.tex.get("fx_glow")
+			if glow:
+				m.draw_texture_rect(glow, Rect2(c - Vector2(sz * 0.55, sz * 0.55), Vector2(sz * 1.1, sz * 1.1)), false, Color(1.0, 0.78, 0.18, pulse))
+			if t:
+				m.draw_set_transform(c, 0.0, Vector2(flick, 1.0 / flick))
+				m.draw_texture_rect(t, Rect2(Vector2(-sz, -sz) * 0.5, Vector2(sz, sz)), false, Color(1.25, 1.10, 0.78, 1.0))
+				m.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			for i in range(14):
+				var ph := fmod(m.t_anim * 2.1 + float(i) * 0.19, 1.0)
+				var ang := float(i) * (TAU / 14.0) + sin(float(i) * 3.1) * 0.22
+				var rad := sz * (0.12 + 0.44 * ph)
+				var p := c + Vector2(cos(ang), sin(ang) * 0.78 - 0.18 * ph) * rad
+				var dr := maxf(3.0, sz * (0.032 - 0.018 * ph))
+				var a := (1.0 - ph) * 0.95
+				m.draw_circle(p, dr * 1.45, Color(1.0, 0.58, 0.08, a * 0.55))
+				m.draw_circle(p, dr, Color(1.0, 0.88, 0.35, a))
+				m.draw_circle(p - Vector2(dr * 0.25, dr * 0.25), dr * 0.45, Color(1.0, 1.0, 0.85, a))
+		elif t:
 			m.draw_set_transform(c, 0.0, Vector2(flick, 1.0 / flick))
 			m.draw_texture_rect(t, Rect2(Vector2(-sz, -sz * 1.05) * 0.5 - Vector2(0, sz * 0.2), Vector2(sz, sz)), false, Color(1, 1, 1, 0.92))
 			m.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -566,19 +587,23 @@ static func _draw_banner_layer(m, n: Node2D) -> void:
 				n.draw_string_outline(font, Vector2(rect.get_center().x - w * 0.5, by), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.8))
 				n.draw_string(font, Vector2(rect.get_center().x - w * 0.5, by), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 
-# 直式畫面：成品圖下方留出點單結果的位置，避免蓋住料理
+# Port and square: reserve space below dish photo for order banner
 static func photo_rect(m, img_r: Rect2) -> Rect2:
 	var out := img_r
-	if m.layout_kind == "port" and m.result.has("order"):
-		var reserve := 46.0
+	if m.layout_kind in ["port", "square"]:
+		var reserve := 0.0
+		if m.result.has("order"):
+			reserve += 50.0
 		if m.result.has("ta_score"):
 			reserve += 50.0
-		out.size.y = maxf(40.0, img_r.size.y - reserve)
+		if reserve > 0.0:
+			out.size.y = maxf(60.0, img_r.size.y - reserve)
 	return out
 
-static func draw_plate_back(m, img_r: Rect2) -> void:
+static func draw_plate_back(m, img_r: Rect2, shown: Rect2 = Rect2()) -> void:
 	var v := _v(m)
 	var pt: Texture2D = m.tex.get("plate24")
+	m.ui.erase("plate_rect")
 	if pt == null:
 		return
 	var t: float = clampf(float(v.plate_t) / 0.45, 0.0, 1.0)
@@ -587,15 +612,20 @@ static func draw_plate_back(m, img_r: Rect2) -> void:
 	e *= 1.0 - clampf((float(v.plate_t) - 1.3) / 0.6, 0.0, 1.0)
 	if e <= 0.0:
 		return
-	var pw := img_r.size.x * 0.98
+	var bounds := shown if shown.size.x > 1.0 and shown.size.y > 1.0 else img_r
+	# Keep white plate strictly inside dish photo bounds
+	var pw := bounds.size.x * 0.94
 	var ph := pw * pt.get_height() / pt.get_width()
-	if ph > img_r.size.y * 0.7:
-		ph = img_r.size.y * 0.7
+	if ph > bounds.size.y * 0.94:
+		ph = bounds.size.y * 0.94
 		pw = ph * pt.get_width() / pt.get_height()
-	var cy := img_r.end.y - ph * 0.5
 	var slide: float = 1.0 - pow(1.0 - t, 3.0)
-	var cx := img_r.get_center().x - (1.0 - slide) * (img_r.size.x - pw) * 0.5
-	m.draw_texture_rect(pt, Rect2(cx - pw * 0.5, cy - ph * 0.5, pw, ph), false, Color(1, 1, 1, e))
+	var max_shift := maxf(0.0, (bounds.size.x - pw) * 0.5)
+	var cx := bounds.get_center().x - (1.0 - slide) * max_shift
+	var cy := bounds.get_center().y
+	var pr := Rect2(cx - pw * 0.5, cy - ph * 0.5, pw, ph)
+	m.ui["plate_rect"] = pr
+	m.draw_texture_rect(pt, pr, false, Color(1, 1, 1, e))
 
 static func plate_transform(m, img_r: Rect2, it: Texture2D, rsc: float) -> Transform2D:
 	var v := _v(m)
@@ -606,11 +636,11 @@ static func plate_transform(m, img_r: Rect2, it: Texture2D, rsc: float) -> Trans
 	var off := Vector2.ZERO
 	if t < 1.0:
 		var e: float = t * t * (3.0 - 2.0 * t)
-		sc = minf(rsc, lerpf(0.55, 1.0, e))
+		sc = minf(rsc, lerpf(0.76, 1.0, e))
 	sc = minf(sc, minf(img_r.size.x / maxf(base_sz.x, 1.0), img_r.size.y / maxf(base_sz.y, 1.0)))
 	if t < 1.0:
 		var e2: float = t * t * (3.0 - 2.0 * t)
-		off.y = -maxf((img_r.size.y - base_sz.y * sc) * 0.5, 0.0) * (1.0 - e2)
+		off.y = -minf(maxf((img_r.size.y - base_sz.y * sc) * 0.35, 0.0), 18.0) * (1.0 - e2)
 	return Transform2D(Vector2(sc, 0), Vector2(0, sc), img_r.get_center() + off)
 
 static func draw_result(m) -> void:
@@ -639,29 +669,36 @@ static func draw_result(m) -> void:
 		var f: int = m._fit(s, 24, r.size.x - h - 12, 14)
 		m.txt_center(s, Rect2(r.position.x + h, r.position.y, r.size.x - h - 4, h), f, Color.WHITE, 4)
 		m.ui["order_result"] = r
-	# 分享按鈕：成品圖左上角
-	var bw := clampf(img_r.size.x * 0.34, 110.0, 170.0)
+	# 分享按鈕：成品圖右上角
+	var bw := clampf(img_r.size.x * 0.26, 118.0, 154.0) if m.layout_kind == "port" else clampf(img_r.size.x * 0.34, 110.0, 170.0)
 	var sr := Rect2(img_r.end.x - bw - 4, img_r.position.y + 4, bw, 50.0)
 	if m.layout_kind == "land":
 		sr = Rect2(8, m.VS.y - 92.0 - 12.0 + 16.0, clampf(m.VS.x * 0.5 - bw - 24.0, 120.0, 170.0), 60.0)
 	m._btn("share24", sr, "分享成果", Color("8a3fb5"), 26)
 	var st: String = v.share_state
+	m.ui.erase("share_toast")
 	if st != "":
 		var msg: String = {"shared": "已分享！", "downloaded": "已下載分享圖", "cancelled": "已取消分享", "failed": "無法分享，請直接截圖保存", "working": "正在製作分享圖…"}.get(st, "")
 		if msg != "":
-			var mr := Rect2(sr.position.x, sr.end.y + 4, maxf(bw, 200.0), 40.0)
+			var mr := Rect2(sr.position.x, sr.end.y + 4, maxf(bw, 220.0), 44.0)
 			mr.size.x = minf(mr.size.x, img_r.end.x - mr.position.x - 4)
-			if m.layout_kind == "land":
+			var max_fs := 24
+			if m.layout_kind == "port":
+				# Port share toast: top bar right of Back button, large and clear
+				var top_h := 54.0 if m.VS.y < 1260.0 else 60.0
+				mr = Rect2(102.0, 8.0, m.VS.x - 110.0, top_h)
+				max_fs = 28
+			elif m.layout_kind == "land":
 				# 橫式分享按鈕在畫面底部，提示改放上方返回鍵右側
 				var top_h := clampf(minf(m.VS.x, m.VS.y) * 0.085, 54.0, 68.0)
 				var left := 8.0 + top_h * 1.5 + 16.0
 				var right := float(m.ui.get("top_controls_left", m.VS.x * 0.65)) - 12.0
 				var text_w: float = m.font.get_string_size(m.tr_(msg), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 32.0
 				mr = Rect2(left, 8.0 + (top_h - 44.0) * 0.5, maxf(80.0, minf(maxf(text_w, 200.0), right - left)), 44.0)
-
-			m.rr(mr, Color(0, 0, 0, 0.75), 10)
-			var f2: int = m._fit(m.tr_(msg), 22, mr.size.x - 8, 13)
+			m.rr(mr, Color(0.08, 0.08, 0.10, 0.88), 12, Color("ffd23a"), 2)
+			var f2: int = m._fit(m.tr_(msg), max_fs, mr.size.x - 16, 15)
 			m.txt_center(msg, mr, f2, Color.WHITE, 3)
+			m.ui["share_toast"] = mr
 
 # ------------------------------------------------------------------ 分享圖
 class CardPainter extends Node2D:
