@@ -455,7 +455,7 @@ static func _draw_incident(m, r: Rect2, ci: CanvasItem = null) -> void:
 	var bw := clampf(r.size.x * 0.26, 96.0, 170.0)
 	var tw := r.size.x - bw - 24.0
 	var s1: String = m.tr_(title)
-	var s2: String = m.tr_("剩 %d 秒・下滑可蓋鍋蓋") % int(ceil(left))
+	var s2: String = m.tr_("剩 %d 秒・下滑可蓋鍋蓋" % int(ceil(left)))
 	var f1: int = m._fit(s1, 25, tw, 15)
 	var f2: int = m._fit(s2, 20, tw, 13)
 	_txt(m, ci, s1, Vector2(r.position.x + 10, r.position.y + r.size.y * 0.46), f1, Color("fff4c8"))
@@ -612,9 +612,9 @@ static func draw_result(m) -> void:
 		var met: bool = od.met
 		var s: String
 		if met:
-			s = m.tr_("點單達成！小費 +%d・累計 %d") % [int(od.tip), int(m.result.get("tips_total", 0))]
+			s = m.tr_("點單達成！小費 +%d・累計 %d" % [int(od.tip), int(m.result.get("tips_total", 0))])
 		else:
-			s = m.tr_("點單未達成・沒有小費・累計 %d") % int(m.result.get("tips_total", 0))
+			s = m.tr_("點單未達成・沒有小費・累計 %d" % int(m.result.get("tips_total", 0)))
 		var h := 40.0
 		var r := Rect2(img_r.position.x + 6, img_r.end.y - h - 4, img_r.size.x - 12, h)
 		if m.result.has("ta_score"):
