@@ -92,6 +92,9 @@ static func incidents_allowed(m) -> bool:
 # ------------------------------------------------------------------ 每幀更新
 static func update(m, dt: float) -> void:
 	var v := _v(m)
+	# 橫幅在最上層子節點；離開烹飪畫面（結算、返回標題、公告欄）時要收起，否則會蓋住結算與公告
+	if m.screen != "play":
+		_hide_banner_layer(m)
 	if v.react_t > 0.0:
 		v.react_t = maxf(0.0, float(v.react_t) - dt)
 		if v.react_t <= 0.0:
@@ -407,7 +410,7 @@ static func draw_play(m) -> void:
 		bh = 58.0
 	var y := stage.position.y + 2.0
 	# 橫幅畫在最上層的子節點：v2.3 的上色／焦痕 Sprite 是子節點，會蓋住主畫布；
-	# iPhone SE 這類較矮的直式畫面鍋子會伸到橫幅位置，畫在主畫布會被鍋子蓋住。
+	# iPhone SE 這類較短的直式畫面鍋子會伸到橫幅位置，畫在主畫布會被鍋子蓋住。
 	var banner_layer := _banner_layer(m)
 	banner_layer.queue_redraw()
 	for b in banners:
@@ -511,7 +514,7 @@ static func _lidbtn(m, ci, id: String, rect: Rect2, label: String, col: Color, f
 	if ci == null:
 		m._btn(id, rect, label, col, fs, enabled, lit)
 		return
-	# 只登記按鈕，外觀畫在最上層
+	# 只記錄按鈕，外觀畫在最上層
 	m.buttons.append({"rect": rect, "id": id, "enabled": enabled})
 	m.ui["btn_" + id] = rect
 	_cmds(m).append(["btn", rect, label, col, fs])

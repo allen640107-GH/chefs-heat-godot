@@ -4618,7 +4618,7 @@ func _draw_result_extras(img_r: Rect2) -> void:
 	var sr := clampf(minf(img_r.size.x, img_r.size.y) * 0.075, 14.0, 30.0)
 	for k in range(3):
 		var t: float = clampf((float(fx.result_t) - 0.35 - k * 0.22) / 0.35, 0.0, 1.0)
-		# 窄直式畫面（摺疊機外螢幕）中文「分享成果」按鈕較寬，金星整組往左移，避免被按鈕蓋住
+		# 窄直式畫面（折疊手機外螢幕）中文「分享成果」按鈕較寬，金星整組往左移，避免被按鈕蓋住
 		var star_shift := 0.0
 		if layout_kind != "land" and VS.x < 360.0:
 			star_shift = -28.0
