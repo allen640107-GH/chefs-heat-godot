@@ -13,6 +13,7 @@ const Notice = preload("res://scripts/notice.gd")
 const V23 = preload("res://scripts/v23.gd")
 const V24 = preload("res://scripts/v24.gd")
 var v23 := {}
+var v24 := {}      # v2.4 狀態
 const TA_LIMIT := {"egg": 55, "scramble": 50, "greens": 55, "steak": 85, "salmon": 90, "gyoza": 95, "shrimp": 70, "chicken": 110, "teriyaki": 95, "sanbei": 100, "pork_belly": 115, "tofu": 70, "scallion": 85, "ribs": 100, "brulee": 110}
 const SETUP_ACTS := ["oil", "egg_in", "scramble_in", "chicken_in", "salmon_in", "gyoza_in"]
 const FONT_PATH := "res://assets/fonts/NotoSansTC-Bold.otf"
@@ -1858,7 +1859,6 @@ func finish() -> void:
 		result["img"] = DishesNew.result_tex(d, visual)
 	elif DishesPlus.has(d):
 		result["img"] = DishesPlus.result_tex(d, visual)
-	V24.on_result(self)
 	_write_save()
 	screen = "result"
 	pan_panel = false
@@ -1889,6 +1889,8 @@ func finish() -> void:
 		chef_mood = "facepalm"
 	fx.result_t = 0.0
 	v23["serve_zoom"] = 0.0
+	V24.on_result(self)
+	_write_save()
 	queue_redraw()
 
 func _near_miss(d: String) -> Array:

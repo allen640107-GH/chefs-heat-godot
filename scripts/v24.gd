@@ -439,7 +439,7 @@ static func _draw_incident(m, r: Rect2) -> void:
 	var bw := clampf(r.size.x * 0.26, 96.0, 170.0)
 	var tw := r.size.x - bw - 24.0
 	var s1: String = m.tr_(title)
-	var s2: String = m.tr_("剩下 %d 秒・往下滑也可以蓋鍋蓋") % int(ceil(left))
+	var s2: String = m.tr_("剩 %d 秒・下滑可蓋鍋蓋") % int(ceil(left))
 	var f1: int = m._fit(s1, 25, tw, 15)
 	var f2: int = m._fit(s2, 20, tw, 13)
 	m.txt(s1, Vector2(r.position.x + 10, r.position.y + r.size.y * 0.46), f1, Color("fff4c8"))
@@ -456,9 +456,16 @@ static func draw_plate_back(m, img_r: Rect2) -> void:
 		return
 	var t: float = clampf(float(v.plate_t) / 0.45, 0.0, 1.0)
 	var e: float = 1.0 - pow(1.0 - t, 3.0)
-	var pw := img_r.size.x * 0.92
+	# 擺盤完成後底盤淡出，只留下成品照本身的盤子
+	e *= 1.0 - clampf((float(v.plate_t) - 1.3) / 0.6, 0.0, 1.0)
+	if e <= 0.0:
+		return
+	var pw := img_r.size.x * 0.98
 	var ph := pw * pt.get_height() / pt.get_width()
-	var cy := img_r.position.y + img_r.size.y * 0.62
+	if ph > img_r.size.y * 0.7:
+		ph = img_r.size.y * 0.7
+		pw = ph * pt.get_width() / pt.get_height()
+	var cy := img_r.end.y - ph * 0.42
 	var cx := img_r.get_center().x - (1.0 - e) * img_r.size.x * 0.8
 	m.draw_texture_rect(pt, Rect2(cx - pw * 0.5, cy - ph * 0.5, pw, ph), false, Color(1, 1, 1, e))
 
@@ -499,7 +506,9 @@ static func draw_result(m) -> void:
 		m.ui["order_result"] = r
 	# 分享按鈕：成品圖左上角
 	var bw := clampf(img_r.size.x * 0.34, 110.0, 170.0)
-	var sr := Rect2(img_r.position.x + 4, img_r.position.y + 4, bw, 50.0)
+	var sr := Rect2(img_r.end.x - bw - 4, img_r.position.y + 4, bw, 50.0)
+	if m.layout_kind == "land":
+		sr = Rect2(8, m.VS.y - 92.0 - 12.0 + 16.0, clampf(m.VS.x * 0.5 - bw - 24.0, 120.0, 170.0), 60.0)
 	m._btn("share24", sr, "分享成果", Color("8a3fb5"), 26)
 	var st: String = v.share_state
 	if st != "":
@@ -547,10 +556,10 @@ class CardPainter extends Node2D:
 		var gs := "F" if grade == "失敗" and host.lang == "en" else grade
 		draw_string(f, Vector2(bc.x - 60, bc.y + gfs * 0.36), gs, HORIZONTAL_ALIGNMENT_CENTER, 120, gfs, Color("4a2c00") if grade != "失敗" else Color.WHITE)
 		for k in range(3):
-			var c := Vector2(360 + (k - 1) * 90, 800)
+			var c := Vector2(360 + (k - 1) * 90, 775)
 			_star(c, 38, Color("f2b81a") if k < stars else Color(0.4, 0.3, 0.2, 0.35))
 		var foot := "Master of Heat" if host.lang == "en" else "火候大師"
-		draw_string(f, Vector2(80, 900), foot, HORIZONTAL_ALIGNMENT_CENTER, 560, 34, Color("7a3b10"))
+		draw_string(f, Vector2(80, 880), foot, HORIZONTAL_ALIGNMENT_CENTER, 560, 32, Color("7a3b10"))
 	func _star(c: Vector2, r: float, col: Color) -> void:
 		var pts := PackedVector2Array()
 		for i in range(10):

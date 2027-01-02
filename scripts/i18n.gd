@@ -1047,14 +1047,10 @@ const EN_PATTERNS := [
 	["^金星 (-?[0-9]+) / (-?[0-9]+)　主線 (-?[0-9]+) / (-?[0-9]+) 全通關$", "Stars {1} / {2}    Main dishes {3} / {4} cleared"],
 	["^步驟還沒做完就上桌：(.*?)！$", "Served before finishing: {1}!"],
 	["^・([\\s\\S]*)$", "· {1}"],
-	"^客人趕時間，請在\\ (-?[0-9]+)\\ 秒內上菜$",
-	"In a hurry: serve within {1} s",
-	"^剩下\\ (-?[0-9]+)\\ 秒・往下滑也可以蓋鍋蓋$",
-	"{1} s left. Swipe down to cover",
-	"^點單達成！小費\\ \\+(-?[0-9]+)・累計\\ (-?[0-9]+)$",
-	"Order done! Tip +{1}, total {2}",
-	"^點單未達成・沒有小費・累計\\ (-?[0-9]+)$",
-	"Order missed. No tip. Total {1}",
+	["^客人趕時間，請在\\ (-?[0-9]+)\\ 秒內上菜$", "In a hurry: serve within {1} s"],
+	["^剩 (-?[0-9]+) 秒・下滑可蓋鍋蓋$", "{1}s left, swipe down"],
+	["^點單達成！小費\\ \\+(-?[0-9]+)・累計\\ (-?[0-9]+)$", "Order done! Tip +{1}, total {2}"],
+	["^點單未達成・沒有小費・累計\\ (-?[0-9]+)$", "Order missed. No tip. Total {1}"],
 ]
 
 static func t(s: String) -> String:
