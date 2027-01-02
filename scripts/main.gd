@@ -4509,7 +4509,8 @@ func _result_card(card: Rect2, cfs: int, paint: bool) -> float:
 			y += dfs * 1.22
 	return y - card.position.y + 14
 
-func _draw_result_photo(img_r: Rect2) -> void:
+func _draw_result_photo(full_r: Rect2) -> void:
+	var img_r := V24.photo_rect(self, full_r)
 	var it := _result_image()
 	V24.draw_plate_back(self, img_r)
 	var rt: float = clampf(float(fx.result_t) / 0.55, 0.0, 1.0)
@@ -4561,6 +4562,8 @@ func _draw_result() -> void:
 			need = _result_card(Rect2(8, top, cw, 0), cfs, false)
 		var rest := maxf(avail - need - 12, 220.0)
 		var chef_h := clampf(rest * 0.44, 126, 310)
+		if result.has("order") and rest < 560.0:
+			chef_h = maxf(126.0, chef_h - 24.0)
 		var img_h := clampf(rest - chef_h, 120, 390)
 		var spare := maxf(rest - chef_h - img_h, 0.0)
 		img_r = Rect2(8, top + spare * 0.3, cw, img_h)
@@ -4617,14 +4620,23 @@ func _draw_result_extras(img_r: Rect2) -> void:
 	# 金星彈出＋限時分數＋解鎖／進階慶祝橫幅
 	var got := Progress.dish_stars({"best": {result.dish + "_x": ""}}, result.dish)
 	got = Progress.grade_stars(result.grade)
-	var sr := clampf(minf(img_r.size.x, img_r.size.y) * 0.075, 14.0, 30.0)
+	var star_area := V24.photo_rect(self, img_r)
+	var sr := clampf(minf(star_area.size.x, star_area.size.y) * 0.075, 14.0, 30.0)
+	# 分享按鈕左側放金星；空間不足時整組往左移，避免互相遮蓋
+	var star_center := img_r.get_center().x
+	if layout_kind != "land":
+		var share_left := img_r.end.x - clampf(img_r.size.x * 0.34, 110.0, 170.0) - 4.0
+		var half := sr * 3.5 + 4.0
+		if star_center + half > share_left - 8.0:
+			var avail_w := share_left - 8.0 - img_r.position.x
+			sr = minf(sr, maxf(10.0, (avail_w - 8.0) / 7.0))
+			if layout_kind == "port":
+				star_center = img_r.position.x + avail_w * 0.5
+			else:
+				star_center = share_left - 8.0 - (sr * 3.5 + 4.0)
 	for k in range(3):
 		var t: float = clampf((float(fx.result_t) - 0.35 - k * 0.22) / 0.35, 0.0, 1.0)
-		# 窄直式畫面（折疊手機外螢幕）中文「分享成果」按鈕較寬，金星整組往左移，避免被按鈕蓋住
-		var star_shift := 0.0
-		if layout_kind != "land" and VS.x < 360.0:
-			star_shift = -28.0
-		var c := Vector2(img_r.get_center().x + star_shift + (k - 1) * sr * 2.5, img_r.position.y + sr + 6 - (4.0 if k == 1 else 0.0))
+		var c := Vector2(star_center + (k - 1) * sr * 2.5, img_r.position.y + sr + 6 - (4.0 if k == 1 else 0.0))
 		Menu.gold_star(self, c, sr, false)
 		if k < got and t > 0.0:
 			Menu.gold_star(self, c, sr * _ease_out_back(t), true)

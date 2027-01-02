@@ -566,6 +566,16 @@ static func _draw_banner_layer(m, n: Node2D) -> void:
 				n.draw_string_outline(font, Vector2(rect.get_center().x - w * 0.5, by), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.8))
 				n.draw_string(font, Vector2(rect.get_center().x - w * 0.5, by), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 
+# 直式畫面：成品圖下方留出點單結果的位置，避免蓋住料理
+static func photo_rect(m, img_r: Rect2) -> Rect2:
+	var out := img_r
+	if m.layout_kind == "port" and m.result.has("order"):
+		var reserve := 46.0
+		if m.result.has("ta_score"):
+			reserve += 50.0
+		out.size.y = maxf(40.0, img_r.size.y - reserve)
+	return out
+
 static func draw_plate_back(m, img_r: Rect2) -> void:
 	var v := _v(m)
 	var pt: Texture2D = m.tex.get("plate24")
@@ -641,6 +651,14 @@ static func draw_result(m) -> void:
 		if msg != "":
 			var mr := Rect2(sr.position.x, sr.end.y + 4, maxf(bw, 200.0), 40.0)
 			mr.size.x = minf(mr.size.x, img_r.end.x - mr.position.x - 4)
+			if m.layout_kind == "land":
+				# 橫式分享按鈕在畫面底部，提示改放上方返回鍵右側
+				var top_h := clampf(minf(m.VS.x, m.VS.y) * 0.085, 54.0, 68.0)
+				var left := 8.0 + top_h * 1.5 + 16.0
+				var right := float(m.ui.get("top_controls_left", m.VS.x * 0.65)) - 12.0
+				var text_w: float = m.font.get_string_size(m.tr_(msg), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 32.0
+				mr = Rect2(left, 8.0 + (top_h - 44.0) * 0.5, maxf(80.0, minf(maxf(text_w, 200.0), right - left)), 44.0)
+
 			m.rr(mr, Color(0, 0, 0, 0.75), 10)
 			var f2: int = m._fit(m.tr_(msg), 22, mr.size.x - 8, 13)
 			m.txt_center(msg, mr, f2, Color.WHITE, 3)
@@ -657,7 +675,7 @@ class CardPainter extends Node2D:
 		if card_tex:
 			draw_texture_rect(card_tex, Rect2(0, 0, 720, 960), false)
 		var f: Font = host.font
-		var y := 150.0
+		var y := 196.0
 		for i in range(lines.size()):
 			var ln: Dictionary = lines[i]
 			var fs: int = ln.fs
@@ -668,23 +686,23 @@ class CardPainter extends Node2D:
 			draw_string(f, Vector2(80, y), s, HORIZONTAL_ALIGNMENT_CENTER, 560, fs, ln.col)
 			y += fs * 1.25
 		if dish_tex:
-			var box := Rect2(120, 330, 480, 400)
+			var box := Rect2(120, 285, 480, 390)
 			var ts := dish_tex.get_size()
 			var sc: float = minf(box.size.x / ts.x, box.size.y / ts.y)
 			var sz := ts * sc
 			draw_texture_rect(dish_tex, Rect2(box.get_center() - sz * 0.5, sz), false)
 		# 評級徽章
-		var bc := Vector2(560, 350)
+		var bc := Vector2(560, 335)
 		draw_circle(bc, 62, Color("6b4a12"))
 		draw_circle(bc, 54, Color("f2b81a") if grade == "S" else (Color("d8d8e0") if grade == "A" else (Color("c98a4b") if grade == "B" else Color("8a8a8a"))))
 		var gfs := 72 if grade != "失敗" else 36
 		var gs := "F" if grade == "失敗" and host.lang == "en" else grade
 		draw_string(f, Vector2(bc.x - 60, bc.y + gfs * 0.36), gs, HORIZONTAL_ALIGNMENT_CENTER, 120, gfs, Color("4a2c00") if grade != "失敗" else Color.WHITE)
 		for k in range(3):
-			var c := Vector2(360 + (k - 1) * 90, 775)
-			_star(c, 38, Color("f2b81a") if k < stars else Color(0.4, 0.3, 0.2, 0.35))
+			var c := Vector2(360 + (k - 1) * 90, 716)
+			_star(c, 32, Color("f2b81a") if k < stars else Color(0.4, 0.3, 0.2, 0.35))
 		var foot := "Master of Heat" if host.lang == "en" else "火候大師"
-		draw_string(f, Vector2(80, 880), foot, HORIZONTAL_ALIGNMENT_CENTER, 560, 32, Color("7a3b10"))
+		draw_string(f, Vector2(80, 786), foot, HORIZONTAL_ALIGNMENT_CENTER, 560, 32, Color("7a3b10"))
 	func _star(c: Vector2, r: float, col: Color) -> void:
 		var pts := PackedVector2Array()
 		for i in range(10):
