@@ -82,7 +82,7 @@ async def main():
                     qa = st.get('notice_qa') or {}
                     ids = qa.get('item_ids', [])
                     if tab == 'update':
-                        chk('2027.01.01-1' in ids and '2026.12.28-2' in ids and '2026.12.28-1' in ids and '2026.12.24-v2.0' not in ids,
+                        chk('2027.01.02-1' in ids and '2027.01.01-1' in ids and '2026.12.28-2' in ids and '2026.12.28-1' in ids and '2026.12.24-v2.0' not in ids,
                             f'{sname}_{lang} 7天內顯示近7天更新 (ids={ids})')
                     else:
                         chk('2026.12.28-howto' in ids, f'{sname}_{lang} 公告分頁顯示 (ids={ids})')
@@ -107,11 +107,11 @@ async def main():
                 ids7 = qa.get('item_ids', [])
                 await pg.screenshot(path=f'{OUT}/{sname}_{lang}_day7_boundary.png')
                 probs7 = check_layout(qa, f'{sname}_{lang}_day7')
-                chk('2027.01.01-1' in ids7 and '2026.12.28-2' not in ids7 and '2026.12.24-v2.0' not in ids7 and len(probs7) == 0,
+                chk('2027.01.02-1' in ids7 and '2027.01.01-1' in ids7 and '2026.12.28-2' not in ids7 and '2026.12.24-v2.0' not in ids7 and len(probs7) == 0,
                     f'{sname}_{lang} 剛好7天邊界 (ids={ids7})' + ('' if not probs7 else ' -> ' + '; '.join(probs7[:2])))
 
-                # 3) 超過 7 天：2027-01-09（v2.3 已 8 天，全部過期 -> 顯示空狀態；公告分頁仍正常）
-                await pg.evaluate("() => { window.__ch.qa({now_date:'2027-01-09'}); window.__ch.press('notice_tab_update'); }")
+                # 3) 超過 7 天：2027-01-10（v2.4 已 8 天，全部過期 -> 顯示空狀態；公告分頁仍正常）
+                await pg.evaluate("() => { window.__ch.qa({now_date:'2027-01-10'}); window.__ch.press('notice_tab_update'); }")
                 await asyncio.sleep(0.3)
                 st = await pg.evaluate('() => window.__ch.state()')
                 qa = st.get('notice_qa') or {}

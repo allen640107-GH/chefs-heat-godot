@@ -275,8 +275,8 @@ async def test_migration_v23(br, errs):
     chk(st['pan'] == 'copper' and st['wok_clears'] == 5, f'v2.2 鍋具與養鍋保留 ({st["pan"]}, {st["wok_clears"]})')
     chk(st['lang'] == 'en' and st['hidden'] is True, f'v2.2 語言與隱藏解鎖保留 ({st["lang"]}, {st["hidden"]})')
     chk(st['ta'] == v22_save['ta'], f'v2.2 限時紀錄保留 ({st["ta"]})')
-    chk(st['notice_open'] is True and st['notice_version'] == '2027.01.01-1',
-        f'舊玩家自動跳出 v2.3 公告 (open={st["notice_open"]} ver={st["notice_version"]})')
+    chk(st['notice_open'] is True and st['notice_version'] == '2027.01.02-1',
+        f'舊玩家自動跳出 v2.4 公告 (open={st["notice_open"]} ver={st["notice_version"]})')
     await ctx.close()
 
 async def test_multi_size_shots(br, errs):

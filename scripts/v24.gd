@@ -227,7 +227,6 @@ static func _begin(m) -> void:
 	v.inc_hot = 0.0
 	v.inc_count = int(v.inc_count) + 1
 	v.inc_kind = INCIDENT_KIND.get(str(m.S.dish), "flare")
-	m.say("v24_incident", "shocked", 0.0, true)
 	_react(m, "frown", "incident", 2.0)
 	V23.vibrate(m, [60, 40, 60], "incident")
 
@@ -383,8 +382,6 @@ static func draw_play(m) -> void:
 			m.draw_set_transform(c, 0.0, Vector2(flick, 1.0 / flick))
 			m.draw_texture_rect(t, Rect2(Vector2(-sz, -sz * 1.05) * 0.5 - Vector2(0, sz * 0.2), Vector2(sz, sz)), false, Color(1, 1, 1, 0.92))
 			m.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		if float(v.lid_t) > 0.0:
-			pass
 	if float(v.lid_t) > 0.0:
 		var lt: Texture2D = m.tex.get("lid24")
 		var lw: float = minf(stage.size.x, stage.size.y) * 0.8
@@ -399,8 +396,6 @@ static func draw_play(m) -> void:
 		banners.append("order")
 	if v.inc_state == "active":
 		banners.append("incident")
-	elif v.inc_state == "handled" and float(v.get("handled_show", 0.0)) > 0.0:
-		pass
 	if banners.is_empty():
 		_hide_banner_layer(m)
 		return
@@ -587,18 +582,26 @@ static func draw_plate_back(m, img_r: Rect2) -> void:
 	if ph > img_r.size.y * 0.7:
 		ph = img_r.size.y * 0.7
 		pw = ph * pt.get_width() / pt.get_height()
-	var cy := img_r.end.y - ph * 0.42
-	var cx := img_r.get_center().x - (1.0 - e) * img_r.size.x * 0.8
+	var cy := img_r.end.y - ph * 0.5
+	var slide: float = 1.0 - pow(1.0 - t, 3.0)
+	var cx := img_r.get_center().x - (1.0 - slide) * (img_r.size.x - pw) * 0.5
 	m.draw_texture_rect(pt, Rect2(cx - pw * 0.5, cy - ph * 0.5, pw, ph), false, Color(1, 1, 1, e))
 
-static func plate_offset(m, img_r: Rect2) -> Vector2:
+static func plate_transform(m, img_r: Rect2, it: Texture2D, rsc: float) -> Transform2D:
 	var v := _v(m)
-	var t: float = clampf((float(v.plate_t) - 0.35) / 0.55, 0.0, 1.0)
-	if t >= 1.0:
-		return Vector2.ZERO
-	var e: float = 1.0 - pow(1.0 - t, 3.0)
-	var bounce := sin(t * PI) * img_r.size.y * 0.04
-	return Vector2(0, -(1.0 - e) * img_r.size.y * 0.9 - bounce)
+	var ts := it.get_size() if it != null else img_r.size
+	var base_sz := ts * minf(img_r.size.x / maxf(ts.x, 1.0), img_r.size.y / maxf(ts.y, 1.0))
+	var t: float = clampf((float(v.plate_t) - 0.15) / 0.85, 0.0, 1.0)
+	var sc := rsc
+	var off := Vector2.ZERO
+	if t < 1.0:
+		var e: float = t * t * (3.0 - 2.0 * t)
+		sc = minf(rsc, lerpf(0.55, 1.0, e))
+	sc = minf(sc, minf(img_r.size.x / maxf(base_sz.x, 1.0), img_r.size.y / maxf(base_sz.y, 1.0)))
+	if t < 1.0:
+		var e2: float = t * t * (3.0 - 2.0 * t)
+		off.y = -maxf((img_r.size.y - base_sz.y * sc) * 0.5, 0.0) * (1.0 - e2)
+	return Transform2D(Vector2(sc, 0), Vector2(0, sc), img_r.get_center() + off)
 
 static func draw_result(m) -> void:
 	var v := _v(m)
@@ -792,5 +795,5 @@ static func state(m) -> Dictionary:
 		"incident": v.inc_state, "incident_kind": v.inc_kind, "incident_t": v.inc_t,
 		"incident_count": v.inc_count, "incident_failed": v.inc_failed, "incident_handled": v.inc_handled,
 		"lid_t": v.lid_t, "share_state": v.share_state, "share_count": v.share_count, "share_bytes": v.share_bytes,
-		"plate_t": v.plate_t, "save_v24": bool(m.save.get("v24", false)),
+		"banner_visible": bool(m.get_node_or_null("v24_banners") and m.get_node("v24_banners").visible), "plate_t": v.plate_t, "save_v24": bool(m.save.get("v24", false)),
 	}

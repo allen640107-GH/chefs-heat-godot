@@ -286,9 +286,13 @@ async def test_notice(br):
             pages_seen[f'{sname}_{tab}'] = seen
         await ctx.close()
     print('INFO notice pages', pages_seen, flush=True)
-    # 頁數：更新內容 3 頁、公告 1 頁（與修正前相同）
+    # 頁數：近 7 天每則更新各 1 頁、公告 1 頁
+    import datetime
+    today = datetime.date.today()
+    notices = json.load(open(os.path.join(ROOT, 'assets/notices.json'), encoding='utf-8'))['notices']
+    recent = [n for n in notices if n['category'] == 'update' and 0 <= (today - datetime.date.fromisoformat(n['date'])).days <= 7]
     for k, v in pages_seen.items():
-        exp = 3 if k.endswith('update') else 1
+        exp = len(recent) if k.endswith('update') else 1
         chk(v == exp, f'公告頁數 {k} = {v}（預期 {exp}）')
 
 async def main():

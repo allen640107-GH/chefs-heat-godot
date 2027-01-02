@@ -74,6 +74,8 @@ async def auto_route(pg, d, kind, cache):
         for i in range(400):
             st = await pg.evaluate("__ch.state()")
             if st["screen"] != "play": break
+            if (st.get("v24") or {}).get("incident") == "active":
+                await pg.evaluate("__ch.press('lid24')")
             st["hint"] = st.get("thint", "")  # 實戰模式不顯示提示，QA 讀隱藏提示駕駛
             a = decide(d, st)
             if a: await pg.evaluate(f"__ch.press('{a}')")
@@ -109,6 +111,8 @@ async def wait_for(pg, cond, step=0.1, limit=120.0):
     t = 0.0
     st = await pg.evaluate("__ch.state()")
     while t < limit:
+        if st.get("screen") == "play" and (st.get("v24") or {}).get("incident") == "active":
+            await pg.evaluate("__ch.press('lid24')")
         if st.get("screen") != "play" or cond(st):
             return st
         await pg.evaluate(f"__ch.step({step})")

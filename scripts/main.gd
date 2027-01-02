@@ -4514,9 +4514,11 @@ func _draw_result_photo(img_r: Rect2) -> void:
 	V24.draw_plate_back(self, img_r)
 	var rt: float = clampf(float(fx.result_t) / 0.55, 0.0, 1.0)
 	var rsc := (0.7 + 0.3 * _ease_out_back(rt)) * V23.result_zoom(self)   # v2.3 擺盤特寫
-	draw_set_transform(img_r.get_center() + V24.plate_offset(self, img_r), 0.0, Vector2(rsc, rsc))
+	var ptx: Transform2D = V24.plate_transform(self, img_r, it, rsc)
+	rsc = ptx.x.x
+	draw_set_transform(ptx.origin, 0.0, Vector2(rsc, rsc))
 	var shown := draw_tex_fit(it, Rect2(-img_r.size * 0.5, img_r.size))
-	shown = Rect2(img_r.get_center() + V24.plate_offset(self, img_r) + shown.position * rsc, shown.size * rsc)
+	shown = Rect2(ptx.origin + shown.position * rsc, shown.size * rsc)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if result.visual == "perfect":
 		var smoke: Texture2D = tex["fx_smoke"]

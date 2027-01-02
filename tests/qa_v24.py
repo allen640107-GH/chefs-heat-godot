@@ -85,14 +85,27 @@ async def serve(pg):
     return await wait_real(pg, lambda s: s['screen'] == 'result', 15)
 
 async def steak_good(pg):
+    async def until(cond):
+        t = 0.0
+        while t < 90.0:
+            st = await state(pg)
+            if st.get('screen') != 'play':
+                return
+            if st['v24']['incident'] == 'active':
+                await press(pg, 'lid24')
+            if cond(st):
+                return
+            await pg.evaluate("__ch.step(0.05)")
+            t += 0.05
     await press(pg, 'heat4')
-    await step_until(pg, lambda s: s.get('s_side_a', 0) >= 0.72, 0.05)
+    await until(lambda s: s.get('s_side_a', 0) >= 0.72)
     await press(pg, 'flip')
-    await step_until(pg, lambda s: s.get('s_side_b', 0) >= 0.60, 0.05)
+    await until(lambda s: s.get('s_side_b', 0) >= 0.60)
     await press(pg, 'heat2')
     await press(pg, 'butter')
-    await step_until(pg, lambda s: s.get('s_butter_melt', 0) >= 0.50, 0.05)
-    await step_until(pg, lambda s: s.get('s_core', 0) >= 56.5, 0.05)
+    await until(lambda s: s.get('s_butter_melt', 0) >= 0.50)
+    await until(lambda s: s.get('s_core', 0) >= 56.5)
+
 
 def watch(pg, tag):
     pg.on('console', lambda m: errors.append(tag + ': ' + m.text) if m.type == 'error' else None)
@@ -346,10 +359,21 @@ async def test_sizes(br):
             await enter(pg, 'steak', 'battle')
             await steak_good(pg)
             await serve(pg)
-            await pg.wait_for_timeout(700)
+            st = await wait_real(pg, lambda s: s['v24']['plate_t'] >= 0.30, 10)
             await shot(pg, f'plating_{sname}_{lang}')
-            await pg.wait_for_timeout(1800)
+            st = await wait_real(pg, lambda s: s['v24']['plate_t'] >= 2.1, 15)
+            await pg.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
+            st = await state(pg)
+            chk(st['v24']['plate_t'] >= 2.1 and not st['v24']['banner_visible'], f'{sname}_{lang} 結算畫面已收起烹飪橫幅')
+            chk(st['result']['grade'] in ('S', 'A'), f"{sname}_{lang} 處理突發狀況後的牛排評級 {st['result']['grade']}")
+            chk(not st.get('i18n_missing'), f"{sname}_{lang} 結算畫面翻譯完整 {st.get('i18n_missing')}")
             await shot(pg, f'result_{sname}_{lang}')
+            await enter(pg, 'steak', 'tutorial')
+            st = await burn_long(pg, 20)
+            chk(st['screen'] == 'play' and st['v24']['incident'] == 'none' and not st['v24']['incident_allowed'] and not st['v24']['banner_visible'],
+                f"{sname}_{lang} 教學模式沒有突發狀況 {st['v24']['incident']}")
+            await shot(pg, f'tutorial_{sname}_{lang}')
+            await serve(pg)
             await press(pg, 'back')
             await wait_real(pg, lambda s: s['screen'] == 'title', 10)
             await press(pg, 'notice_open')
