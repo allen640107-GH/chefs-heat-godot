@@ -364,9 +364,11 @@ static func chef_bob(m) -> float:
 static func draw_play(m) -> void:
 	var v := _v(m)
 	if m.screen != "play" or m.S.is_empty():
+		_hide_banner_layer(m)
 		return
 	var stage: Rect2 = m.ui.get("stage", Rect2())
 	if stage.size.x <= 0:
+		_hide_banner_layer(m)
 		return
 	# 突發狀況：火焰／油爆疊在鍋上
 	if v.inc_state == "active":
@@ -397,12 +399,17 @@ static func draw_play(m) -> void:
 	elif v.inc_state == "handled" and float(v.get("handled_show", 0.0)) > 0.0:
 		pass
 	if banners.is_empty():
+		_hide_banner_layer(m)
 		return
 	var port: bool = m.layout_kind != "land"
 	var bh := 64.0 if port else 58.0
 	if port and m.VS.y < 700.0:
 		bh = 58.0
 	var y := stage.position.y + 2.0
+	# 橫幅畫在最上層的子節點：v2.3 的上色／焦痕 Sprite 是子節點，會蓋住主畫布；
+	# iPhone SE 這類較矮的直式畫面鍋子會伸到橫幅位置，畫在主畫布會被鍋子蓋住。
+	var banner_layer := _banner_layer(m)
+	banner_layer.queue_redraw()
 	for b in banners:
 		var rw := stage.size.x - 8.0
 		if m.layout_kind == "land" and m.ui.has("bubble"):
@@ -411,19 +418,20 @@ static func draw_play(m) -> void:
 			if bb.size.x > 0.0 and bb.position.x > stage.position.x + 200.0:
 				rw = minf(rw, bb.position.x - stage.position.x - 12.0)
 		var r := Rect2(stage.position.x + 4.0, y, rw, bh)
+		var layer: Node2D = banner_layer
 		if b == "order":
-			_draw_order(m, r, o)
+			_draw_order(m, r, o, layer)
 		else:
-			_draw_incident(m, r)
+			_draw_incident(m, r, layer)
 		y += bh + 4.0
 
-static func _draw_order(m, r: Rect2, o: Dictionary) -> void:
-	m.rr(Rect2(r.position + Vector2(0, 3), r.size), Color(0, 0, 0, 0.35), 14)
-	m.rr(r, Color(1.0, 0.97, 0.86, 0.95), 14, Color("c98a2b"), 3)
+static func _draw_order(m, r: Rect2, o: Dictionary, ci: CanvasItem = null) -> void:
+	_rr(m, ci, Rect2(r.position + Vector2(0, 3), r.size), Color(0, 0, 0, 0.35), 14)
+	_rr(m, ci, r, Color(1.0, 0.97, 0.86, 0.95), 14, Color("c98a2b"), 3)
 	var ct: Texture2D = m.tex.get(str(o.customer))
 	var pw := r.size.y - 6.0
 	if ct:
-		m.draw_tex_fit(ct, Rect2(r.position.x + 3, r.position.y + 3, pw, pw))
+		_texfit(m, ci, ct, Rect2(r.position.x + 3, r.position.y + 3, pw, pw))
 	var tx := r.position.x + pw + 8.0
 	var tw := r.end.x - tx - 6.0
 	var kind_name: String = {"doneness": "熟度", "texture": "口感", "time": "時間"}.get(str(o.kind), "熟度")
@@ -431,14 +439,14 @@ static func _draw_order(m, r: Rect2, o: Dictionary) -> void:
 	var l2: String = m.tr_("提示：") + m.tr_(str(o.hint))
 	var f1: int = m._fit(l1, 24, tw, 15)
 	var f2: int = m._fit(l2, 21, tw, 14)
-	m.txt(l1, Vector2(tx, r.position.y + r.size.y * 0.46), f1, Color("5a1a08"))
-	m.txt(l2, Vector2(tx, r.position.y + r.size.y * 0.90), f2, Color("1d4d7a"))
+	_txt(m, ci, l1, Vector2(tx, r.position.y + r.size.y * 0.46), f1, Color("5a1a08"))
+	_txt(m, ci, l2, Vector2(tx, r.position.y + r.size.y * 0.90), f2, Color("1d4d7a"))
 	m.ui["order_card"] = r
 
-static func _draw_incident(m, r: Rect2) -> void:
+static func _draw_incident(m, r: Rect2, ci: CanvasItem = null) -> void:
 	var v := _v(m)
 	var pulse := 0.5 + 0.5 * sin(m.t_anim * 8.0)
-	m.rr(r, Color(0.55, 0.05, 0.02, 0.94), 14, Color(1.0, 0.85, 0.3, 0.7 + 0.3 * pulse), 4)
+	_rr(m, ci, r, Color(0.55, 0.05, 0.02, 0.94), 14, Color(1.0, 0.85, 0.3, 0.7 + 0.3 * pulse), 4)
 	var left: float = maxf(INCIDENT_LIMIT - float(v.inc_t), 0.0)
 	var title: String = "起火了！快蓋鍋蓋或關火" if v.inc_kind == "flare" else "油爆了！快蓋鍋蓋或關火"
 	var bw := clampf(r.size.x * 0.26, 96.0, 170.0)
@@ -447,13 +455,119 @@ static func _draw_incident(m, r: Rect2) -> void:
 	var s2: String = m.tr_("剩 %d 秒・下滑可蓋鍋蓋") % int(ceil(left))
 	var f1: int = m._fit(s1, 25, tw, 15)
 	var f2: int = m._fit(s2, 20, tw, 13)
-	m.txt(s1, Vector2(r.position.x + 10, r.position.y + r.size.y * 0.46), f1, Color("fff4c8"))
-	m.txt(s2, Vector2(r.position.x + 10, r.position.y + r.size.y * 0.90), f2, Color.WHITE)
+	_txt(m, ci, s1, Vector2(r.position.x + 10, r.position.y + r.size.y * 0.46), f1, Color("fff4c8"))
+	_txt(m, ci, s2, Vector2(r.position.x + 10, r.position.y + r.size.y * 0.90), f2, Color.WHITE)
 	var br := Rect2(r.end.x - bw - 6.0, r.position.y + 6.0, bw, r.size.y - 12.0)
-	m._btn("lid24", br, "蓋鍋蓋", Color("2a7fe0"), 26, true, true)
+	_lidbtn(m, ci, "lid24", br, "蓋鍋蓋", Color("2a7fe0"), 26, true, true)
 	m.ui["incident_banner"] = r
 
 # ------------------------------------------------------------------ 畫面：擺盤動畫與結果
+
+# ------------------------------------------------------------------ 橫幅最上層
+static func _banner_layer(m) -> Node2D:
+	var n: Node2D = m.get_node_or_null("v24_banners")
+	if n == null:
+		n = Node2D.new()
+		n.name = "v24_banners"
+		n.z_index = 5
+		m.add_child(n)
+		n.draw.connect(func(): _draw_banner_layer(m, n))
+	var v := _v(m)
+	v["banner_cmds"] = []
+	n.visible = m.screen == "play"
+	n.position = V23.camera_offset(m) if m.screen == "play" else Vector2.ZERO
+	return n
+
+static func _hide_banner_layer(m) -> void:
+	var n: Node2D = m.get_node_or_null("v24_banners")
+	if n:
+		n.visible = false
+
+static func _cmds(m) -> Array:
+	var v := _v(m)
+	if not v.has("banner_cmds"):
+		v["banner_cmds"] = []
+	return v["banner_cmds"]
+
+static func _rr(m, ci, rect: Rect2, col: Color, radius := 20.0, border := Color(0, 0, 0, 0), bw := 0.0) -> void:
+	if ci == null:
+		m.rr(rect, col, radius, border, bw)
+	else:
+		_cmds(m).append(["rr", rect, col, radius, border, bw])
+
+static func _texfit(m, ci, t: Texture2D, rect: Rect2) -> void:
+	if ci == null:
+		m.draw_tex_fit(t, rect)
+	else:
+		_cmds(m).append(["tex", t, rect])
+
+static func _txt(m, ci, s: String, pos: Vector2, size: int, col: Color) -> void:
+	if ci == null:
+		m.txt(s, pos, size, col)
+	else:
+		_cmds(m).append(["txt", s, pos, size, col])
+
+static func _lidbtn(m, ci, id: String, rect: Rect2, label: String, col: Color, fs: int, enabled := true, lit := false) -> void:
+	if ci == null:
+		m._btn(id, rect, label, col, fs, enabled, lit)
+		return
+	# 只登記按鈕，外觀畫在最上層
+	m.buttons.append({"rect": rect, "id": id, "enabled": enabled})
+	m.ui["btn_" + id] = rect
+	_cmds(m).append(["btn", rect, label, col, fs])
+
+static func _draw_banner_layer(m, n: Node2D) -> void:
+	if m.screen != "play":
+		return
+	var font: Font = m.font
+	for c in _cmds(m):
+		match str(c[0]):
+			"rr":
+				var sb := StyleBoxFlat.new()
+				sb.bg_color = c[2]
+				sb.set_corner_radius_all(int(c[3]))
+				sb.corner_detail = 10
+				sb.anti_aliasing = true
+				if float(c[5]) > 0.0:
+					sb.border_color = c[4]
+					sb.set_border_width_all(int(c[5]))
+				n.draw_style_box(sb, c[1])
+			"tex":
+				var t: Texture2D = c[1]
+				if t == null:
+					continue
+				var rect: Rect2 = c[2]
+				var ts := t.get_size()
+				var sc: float = minf(rect.size.x / ts.x, rect.size.y / ts.y)
+				var sz := ts * sc
+				n.draw_texture_rect(t, Rect2(rect.position + (rect.size - sz) * 0.5, sz), false)
+			"txt":
+				n.draw_string(font, c[2], m.tr_(str(c[1])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(c[3]), c[4])
+			"btn":
+				var rect: Rect2 = c[1]
+				var depth := clampf(rect.size.y * 0.09, 5.0, 9.0)
+				var sb2 := StyleBoxFlat.new()
+				sb2.bg_color = Color(0, 0, 0, 0.45)
+				sb2.set_corner_radius_all(int(rect.size.y * 0.3))
+				n.draw_style_box(sb2, Rect2(rect.position + Vector2(0, depth), rect.size))
+				var sb3 := StyleBoxFlat.new()
+				sb3.bg_color = c[3]
+				sb3.set_corner_radius_all(int(rect.size.y * 0.28))
+				sb3.border_color = Color(1, 1, 1, 0.55)
+				sb3.set_border_width_all(2)
+				n.draw_style_box(sb3, Rect2(rect.position + Vector2(0, -depth * 0.4), rect.size))
+				var label: String = m.tr_(str(c[2]))
+				var fs: int = int(c[4])
+				var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+				while w > rect.size.x - 10.0 and fs > 14:
+					fs -= 1
+					w = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+				var asc := font.get_ascent(fs)
+				var desc := font.get_descent(fs)
+				var by := rect.position.y - depth * 0.4 + (rect.size.y + asc - desc) * 0.5
+				n.draw_string_outline(font, Vector2(rect.get_center().x - w * 0.5, by), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.8))
+				n.draw_string(font, Vector2(rect.get_center().x - w * 0.5, by), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+
 static func draw_plate_back(m, img_r: Rect2) -> void:
 	var v := _v(m)
 	var pt: Texture2D = m.tex.get("plate24")

@@ -2567,7 +2567,8 @@ const NOTICE_WORDS := ["公告欄", "更新內容", "中英文", "匯出／匯�
 	"重排", "標示", "保留", "修正", "缺字", "改善", "直式", "讀取", "畫面", "食物", "加熱", "上色", "焦脆", "油泡", "蒸氣", "黑煙",
 	"翻面", "淋油", "翻炒", "壓煎", "手勢", "滋滋聲", "火候", "警示聲", "燒焦", "換成", "可見", "備份", "轉移",
 	"新裝置", "不再", "點選", "豆腐", "蔥油餅", "排骨", "烤布蕾", "糖醋", "焦糖", "全部", "舊存檔", "星級",
-	"解鎖", "鍋具", "養鍋", "結局", "動畫", "限時", "放大", "加快", "補齊"]
+	"解鎖", "鍋具", "養鍋", "結局", "動畫", "限時", "放大", "加快", "補齊",
+	"大廚", "皺眉", "搖頭", "鼓掌", "擺盤", "分享", "成果圖", "客人", "點單", "達成", "小費", "後段", "章節", "油爆", "起火", "鍋蓋", "關火", "處理"]
 
 func _notice_tokens(para: String) -> Array:
 	var words := NOTICE_WORDS.duplicate()
@@ -4617,7 +4618,11 @@ func _draw_result_extras(img_r: Rect2) -> void:
 	var sr := clampf(minf(img_r.size.x, img_r.size.y) * 0.075, 14.0, 30.0)
 	for k in range(3):
 		var t: float = clampf((float(fx.result_t) - 0.35 - k * 0.22) / 0.35, 0.0, 1.0)
-		var c := Vector2(img_r.get_center().x + (k - 1) * sr * 2.5, img_r.position.y + sr + 6 - (4.0 if k == 1 else 0.0))
+		# 窄直式畫面（摺疊機外螢幕）中文「分享成果」按鈕較寬，金星整組往左移，避免被按鈕蓋住
+		var star_shift := 0.0
+		if layout_kind != "land" and VS.x < 360.0:
+			star_shift = -28.0
+		var c := Vector2(img_r.get_center().x + star_shift + (k - 1) * sr * 2.5, img_r.position.y + sr + 6 - (4.0 if k == 1 else 0.0))
 		Menu.gold_star(self, c, sr, false)
 		if k < got and t > 0.0:
 			Menu.gold_star(self, c, sr * _ease_out_back(t), true)
