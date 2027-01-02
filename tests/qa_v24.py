@@ -284,7 +284,7 @@ IDB_PUT_LS = None
 async def test_migrate(br):
     save = {"version": 2, "audio_pref_v2": True, "persona": "gentle", "mode": "battle", "last_dish_id": "salmon", "lang": "en",
             "best": {"egg_tutorial": "S", "steak_battle": "A", "salmon_battle": "S", "pork_belly_battle": "B"},
-            "pan": "copper", "wok_clears": 4, "ta": {"steak": {"time": 60, "score": 1500}},
+            "pan": "iron_wok", "wok_clears": 4, "ta": {"steak": {"time": 60, "score": 1500}},
             "order_v22": True, "v23": True, "notice_seen": "2027.01.01-1", "keep_hidden_v22": True}
     ctx = await br.new_context(viewport={'width': 1280, 'height': 800})
     pg = await ctx.new_page(); watch(pg, 'migrate')
@@ -304,7 +304,7 @@ async def test_migrate(br):
     st = await wait_real(pg, lambda s: s['screen'] == 'title', 60)
     chk(st['best'] == save['best'], f"遷移：成績保留 {st['best']}")
     chk(st['ta'] == save['ta'], f"遷移：限時紀錄保留 {st['ta']}")
-    chk(st['pan'] == 'copper' and st['wok_clears'] == 4, f"遷移：鍋具與養鍋保留 {st['pan']} {st['wok_clears']}")
+    chk(st['pan'] == 'iron_wok' and st['wok_clears'] == 4, f"遷移：鍋具與養鍋保留 {st['pan']} {st['wok_clears']}")
     chk(st['lang'] == 'en', f"遷移：語言保留 {st['lang']}")
     chk(st['stars'] == 3 + 2 + 3 + 1, f"遷移：星星保留 {st['stars']}")
     chk(st['hidden'], '遷移：隱藏菜解鎖保留')
