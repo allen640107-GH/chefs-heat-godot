@@ -267,7 +267,10 @@ async def test_migration_v23(br, errs):
     await pg.evaluate("(t) => { localStorage.setItem('chefs_heat_save', t); }", json.dumps(v22_save))
     await pg.goto(URL + '?nc=%d' % int(time.time() * 1000))
     await pg.wait_for_function('window.__ch !== undefined', timeout=120000)
-    await pg.wait_for_timeout(1500)
+    try:
+        await pg.wait_for_function("() => window.__ch && window.__ch.state().screen === 'title' && window.__ch.state().notice_open === true", timeout=30000)
+    except Exception:
+        pass  # 下方檢查會記錄實際狀態
     st = await pg.evaluate('__ch.state()')
     chk(st['v23']['save_v23'] is True, f'v2.3 遷移標記寫入 ({st["v23"]["save_v23"]})')
     chk(st['best'] == v22_save['best'], f'v2.2 成績保留 ({st["best"]})')
