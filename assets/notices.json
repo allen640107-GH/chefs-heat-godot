@@ -1,6 +1,25 @@
 {
-  "version": "2027.01.01-1",
+  "version": "2027.01.02-1",
   "notices": [
+    {
+      "id": "2027.01.02-1",
+      "date": "2027-01-02",
+      "category": "update",
+      "zh": {
+        "title": "v2.4 大廚與客人",
+        "lines": [
+          "大廚會皺眉、搖頭或鼓掌，擺盤動畫與分享成果圖。",
+          "實戰有客人點單，達成就有小費；後段章節會油爆或起火，用鍋蓋或關火處理。"
+        ]
+      },
+      "en": {
+        "title": "v2.4 Chef and Guests",
+        "lines": [
+          "Chef frowns, shakes head or claps; plating and share image.",
+          "Battle orders give tips; later chapters may flare up: use lid or heat off."
+        ]
+      }
+    },
     {
       "id": "2027.01.01-1",
       "date": "2027-01-01",

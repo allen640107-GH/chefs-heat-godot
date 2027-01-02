@@ -11,6 +11,7 @@ const Finale = preload("res://scripts/finale.gd")
 const I18n = preload("res://scripts/i18n.gd")
 const Notice = preload("res://scripts/notice.gd")
 const V23 = preload("res://scripts/v23.gd")
+const V24 = preload("res://scripts/v24.gd")
 var v23 := {}
 const TA_LIMIT := {"egg": 55, "scramble": 50, "greens": 55, "steak": 85, "salmon": 90, "gyoza": 95, "shrimp": 70, "chicken": 110, "teriyaki": 95, "sanbei": 100, "pork_belly": 115, "tofu": 70, "scallion": 85, "ribs": 100, "brulee": 110}
 const SETUP_ACTS := ["oil", "egg_in", "scramble_in", "chicken_in", "salmon_in", "gyoza_in"]
@@ -259,11 +260,13 @@ func _load_textures() -> void:
 	for n in ["plated_chicken_burnt", "plated_chicken_raw", "plated_chicken_soggy", "plated_chicken_pale", "plated_chicken_outraw", "plated_chicken_soggyraw", "plated_egg_burnt", "plated_egg_raw", "plated_greens_burnt", "plated_greens_raw", "plated_scramble_burnt", "plated_scramble_raw", "plated_steak_burnt", "plated_steak_outraw", "plated_steak_rare"]:
 		tex[n] = _lt(IMG + n + ".webp")
 	V23.load_textures(self)
+	V24.load_textures(self)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 func _ready_rest() -> void:
 	_load_save()   # 先讀存檔，音訊初始化時才能套用上次的音樂／音效開關
 	V23.init(self)
+	V24.init(self)
 	sel = 0
 	for i in range(DISHES.size()):
 		if DISHES[i].id == str(save.get("last_dish_id", "")):
@@ -346,6 +349,7 @@ func _load_save() -> void:
 			save["audio_pref_v2"] = true   # 新玩家直接用預設：音樂開、音效開、音量大
 			save["order_v22"] = true
 			save["v23"] = true
+		V24.migrate(save)
 		return
 	for k in d.keys():
 		save[k] = d[k]
@@ -354,6 +358,7 @@ func _load_save() -> void:
 	save["version"] = max(int(save.get("version", 1)), SAVE_VERSION)
 	_migrate_audio_pref(d)
 	Progress.migrate_v22(save)
+	V24.migrate(save)
 	if not bool(save.get("v23", false)):
 		save["v23"] = true
 	if not save.has("last_dish_id") and d.has("last_dish"):
@@ -699,6 +704,7 @@ func start_dish(idx: int) -> void:
 	bubble_text = ""
 	bubble_t = 0.0
 	idle_t = 0.0
+	V24.start(self)
 	last_say.clear()
 	screen = "play"
 	combo = 0; best_combo = 0; golden_id = ""
@@ -747,6 +753,9 @@ func say(key: String, mood := "normal", cooldown := 6.0, force := false) -> void
 	play_voice(key if pick == 0 else "%s_%d" % [key, pick + 1])
 
 func chef_texture_for(m: String) -> Texture2D:
+	var t24: Texture2D = V24.chef_texture(self, m)
+	if t24 != null:
+		return t24
 	match m:
 		"eating": return tex.chef_eating
 		"facepalm": return tex.chef_facepalm
@@ -1775,6 +1784,10 @@ func finish() -> void:
 	look = _clamp_score(look)
 	if fatal:
 		look = minf(look, 30.0)   # 失敗的成品外觀不能還是滿分
+	var pen24: float = float(V24.before_grade(self, reasons).penalty)
+	if pen24 > 0.0:
+		heat_score = maxf(heat_score - pen24, 0.0)
+		look = maxf(look - pen24 * 0.5, 0.0)
 	var total := doneness * 0.4 + heat_score * 0.3 + look * 0.3
 	var grade := "B"
 	if fatal or doneness < 45.0 or look < 35.0:
@@ -1845,6 +1858,7 @@ func finish() -> void:
 		result["img"] = DishesNew.result_tex(d, visual)
 	elif DishesPlus.has(d):
 		result["img"] = DishesPlus.result_tex(d, visual)
+	V24.on_result(self)
 	_write_save()
 	screen = "result"
 	pan_panel = false
@@ -2085,6 +2099,8 @@ func _process(dt: float) -> void:
 	_update_loops(dt)
 	_update_bgm(dt)
 	V23.update(self, dt)
+	V24.update(self, dt)
+	V24.poll_share_state(self)
 	_update_fx(dt)
 	if extra_state == "retry":
 		extra_retry_t -= dt
@@ -2224,6 +2240,7 @@ func _input(event: InputEvent) -> void:
 	if not event.pressed:
 		held_id = ""
 		V23.pointer_up(self, event.position)
+		V24.check_swipe_down(self)
 		return
 	unlock_audio()
 	V23.begin_dom(self)
@@ -2316,6 +2333,7 @@ func _apply_import(d: Dictionary) -> void:
 	if not save.has("best") or typeof(save["best"]) != TYPE_DICTIONARY:
 		save["best"] = {}
 	Progress.migrate_v22(save)
+	V24.migrate(save)
 	if not bool(save.get("v23", false)):
 		save["v23"] = true
 	lang = "en" if str(save.get("lang", "zh")) == "en" else "zh"
@@ -2367,6 +2385,10 @@ func _press(id: String) -> void:
 	if id != "mute" and id != "vol" and id != "music" and not id.begins_with("heat"):
 		play_sfx("arcade", 1.0, -6.0)
 	match id:
+		"lid24":
+			V24.use_lid(self)
+		"share24":
+			V24.share(self)
 		"persona":
 			var i := PERSONAS.find(save.get("persona", "toxic"))
 			save["persona"] = PERSONAS[(i + 1) % PERSONAS.size()]
@@ -3582,6 +3604,7 @@ func _draw_play() -> void:
 	_draw_gauge(gauge_r)
 	_draw_chef(chef_r, bub_r)
 	_draw_console(acts, cm)
+	V24.draw_play(self)
 	if mode == "timeattack":
 		_draw_ta_hud(stage)
 
@@ -4308,11 +4331,11 @@ func _draw_chef(cr: Rect2, br: Rect2) -> void:
 	# 舊表情淡出
 	if mix < 1.0 and fx.chef_prev != "":
 		var k_old := 1.0 - _smooth(mix)
-		draw_set_transform(pivot + base_off, 0.0, scl * (1.0 + 0.03 * _smooth(mix)))
+		draw_set_transform(pivot + base_off + Vector2(0, V24.chef_bob(self)), V24.chef_rot(self), scl * (1.0 + 0.03 * _smooth(mix)))
 		draw_tex_fit(chef_texture_for(fx.chef_prev), Rect2(cr.position - pivot, cr.size), Color(1, 1, 1, k_old))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var pop := 0.94 + 0.06 * e if mix < 1.0 else 1.0
-	draw_set_transform(pivot + base_off, 0.0, scl * pop)
+	draw_set_transform(pivot + base_off + Vector2(0, V24.chef_bob(self)), V24.chef_rot(self), scl * pop)
 	draw_tex_fit(chef_texture_for(fx.chef_cur), Rect2(cr.position - pivot, cr.size), Color(1, 1, 1, _smooth(minf(mix * 1.6, 1.0)) if mix < 1.0 else 1.0))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var persona: String = save.get("persona", "toxic")
@@ -4485,11 +4508,12 @@ func _result_card(card: Rect2, cfs: int, paint: bool) -> float:
 
 func _draw_result_photo(img_r: Rect2) -> void:
 	var it := _result_image()
+	V24.draw_plate_back(self, img_r)
 	var rt: float = clampf(float(fx.result_t) / 0.55, 0.0, 1.0)
 	var rsc := (0.7 + 0.3 * _ease_out_back(rt)) * V23.result_zoom(self)   # v2.3 擺盤特寫
-	draw_set_transform(img_r.get_center(), 0.0, Vector2(rsc, rsc))
+	draw_set_transform(img_r.get_center() + V24.plate_offset(self, img_r), 0.0, Vector2(rsc, rsc))
 	var shown := draw_tex_fit(it, Rect2(-img_r.size * 0.5, img_r.size))
-	shown = Rect2(img_r.get_center() + shown.position * rsc, shown.size * rsc)
+	shown = Rect2(img_r.get_center() + V24.plate_offset(self, img_r) + shown.position * rsc, shown.size * rsc)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if result.visual == "perfect":
 		var smoke: Texture2D = tex["fx_smoke"]
@@ -4582,6 +4606,7 @@ func _draw_result() -> void:
 	_btn("retry", Rect2(W * 0.5 - bw - 8, btn_y, bw, bh), "再做一次", Color("e08a1e"), bfs)
 	_btn("next", Rect2(W * 0.5 + 8, btn_y, bw, bh), "下一道料理", Color("2e8b3a"), bfs)
 	_draw_result_extras(img_r)
+	V24.draw_result(self)
 
 func _draw_result_extras(img_r: Rect2) -> void:
 	# 金星彈出＋限時分數＋解鎖／進階慶祝橫幅
@@ -4715,6 +4740,7 @@ func _js_call(args: Array) -> void:
 				v23["gest_t"] = hold
 				V23._hold_check(self)
 			V23.pointer_up(self, to_screen.call(gp[-1]))
+			V24.check_swipe_down(self)
 	elif cmd.begins_with("step:"):
 		var sec := float(cmd.substr(5))
 		var n := int(ceil(sec / 0.05))
@@ -4757,6 +4783,7 @@ func _state_dict() -> Dictionary:
 	out["stars"] = Progress.total_stars(save); out["hidden"] = Progress.hidden_unlocked(save); out["ta"] = save.get("ta", {})
 	out["finale_t"] = finale_t; out["finale_seen"] = bool(save.get("finale_seen", false)); out["fps"] = Engine.get_frames_per_second()
 	out["i18n_missing"] = I18n.missing.keys()
+	out["v24"] = V24.state(self)
 	out["v23"] = {"brown": v23.get("brown", 0.0), "crisp": v23.get("crisp", 0.0), "burn": v23.get("burn", 0.0),
 		"steam": v23.get("steam", 0.0), "bubbles": v23.get("bubbles", 0.0), "smoke": v23.get("smoke", 0.0),
 		"gest_last": v23.get("gest_last", ""), "gest_pts": (v23.get("gest_pts", []) as Array).size(), "gest_down": v23.get("gest_down", false), "gest_count": v23.get("gest_count", 0),

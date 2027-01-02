@@ -599,3 +599,55 @@
 631|The dough is setting. Wait a moment before pressing.
 632|Pressed before the dough set, so it stuck.
 633|No updates in the last 7 days.
+634|Set whites, runny yolk
+635|Use med-low heat; serve once the whites set
+636|Greens green and crisp
+637|Stir-fry on high; serve when reduced
+638|Soft, just-set eggs
+639|Keep stirring; serve once set
+640|Golden tofu, crisp outside
+641|Pat dry; flip once after a crust forms
+642|Shrimp just cooked, not tough
+643|Serve when shrimp turn pink and curl
+644|Golden, crispy scallion pancake
+645|Press both sides; serve when golden
+646|Crispy salmon skin
+647|Skin-side down until crisp, then flip
+648|Golden ice crust on the gyoza
+649|Steam with slurry, uncover, crisp the crust
+650|Cooked thigh with reduced teriyaki
+651|Crisp the skin, then reduce the sauce
+652|Steak medium
+653|Sear on high; serve at 57-62 C inside
+654|Golden, crispy fried chicken
+655|Hot oil first; fry until golden
+656|Sweet-sour ribs, sauce reduced
+657|Brown, add sauce, serve when reduced
+658|Three-cup chicken, sauce reduced
+659|Reduce the sauce; basil last
+660|Brulee with a crackly caramel crust
+661|Chill, sprinkle sugar, torch the crust
+662|Crispy pork belly skin
+663|Skin down, render slowly until crisp
+664|In a hurry: serve within %d s
+665|Work quickly; serve when ready
+666|Oil splatter or fire was not handled! Points lost.
+667|Order
+668|Tip: 
+669|Fire! Use the lid or turn off heat
+670|Oil splatter! Use the lid or turn off heat
+671|%d s left. Swipe down to cover
+672|Lid
+673|Order done! Tip +%d, total %d
+674|Order missed. No tip. Total %d
+675|Share
+676|Shared!
+677|Share image downloaded
+678|Share cancelled
+679|Cannot share. Please take a screenshot.
+680|Making share image...
+681|My Dish
+682|Just right
+683|Doneness
+684|Texture
+685|Time
