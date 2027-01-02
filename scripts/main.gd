@@ -4168,6 +4168,12 @@ func _gauge_status(zone: Array) -> Dictionary:
 		danger_t = minf(cap, hi_z + 10.0)
 		var lv := V23.levels(S)
 		burning = lv.size() > 2 and float(lv[2]) >= 0.55
+	# The inclusive upper end of the safe zone is still safe (e.g. greens at 210 C).
+	if danger_t <= hi_z:
+		danger_t = minf(hi_z + 5.0, 250.0)
+	# Already burning food above its safe zone is dangerous on both text and bar.
+	if burning:
+		danger_t = hi_z + 0.0001
 	var status := ""
 	var scol := Color.WHITE
 	if S.pan >= danger_t or (burning and S.pan > hi_z):
