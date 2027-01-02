@@ -4363,6 +4363,10 @@ func _draw_chef(cr: Rect2, br: Rect2) -> void:
 		var mid := lb.get_center().y
 		var reach := clampf(cr.position.x - br.end.x + 2.0, 6.0, 16.0)
 		draw_cpoly(PackedVector2Array([Vector2(lb.end.x - 3, mid - 10), Vector2(lb.end.x - 3, mid + 10), Vector2(lb.end.x + reach, mid + 2)]), Color(1, 1, 1, 0.96 * al))
+	elif screen == "result" and cr.position.x >= br.end.x:
+		# 結算畫面的對話框指向右側大廚，避免蓋住下方按鈕
+		var mid := lb.get_center().y
+		draw_cpoly(PackedVector2Array([Vector2(lb.end.x - 3, mid - 12), Vector2(lb.end.x - 3, mid + 12), Vector2(lb.end.x + 16, mid + 2)]), Color(1, 1, 1, 0.96 * al))
 	else:
 		draw_cpoly(PackedVector2Array([Vector2(tail_x, lb.end.y - 2), Vector2(tail_x + 26, lb.end.y - 2), Vector2(tail_x + 30, lb.end.y + 24)]), Color(1, 1, 1, 0.96 * al))
 	var padded := screen == "play" and layout_kind != "land"
