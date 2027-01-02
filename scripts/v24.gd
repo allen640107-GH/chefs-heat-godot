@@ -271,9 +271,8 @@ static func before_grade(m, reasons: Array) -> Dictionary:
 	if incidents_allowed(m):
 		var failed: int = int(v.inc_failed)
 		if v.inc_state == "active":
-			failed += 1   # 起鍋時突發狀況還在，視同放任
-			v.inc_failed = failed
-			v.inc_state = "failed"
+			# 還在處理時間內就起鍋，不算放任；超過時間會先變成 failed
+			v.inc_state = "handled"
 		if failed > 0:
 			pen = 16.0 * failed
 			reasons.append("油爆或起火沒有處理，成品被波及扣分！")
@@ -405,7 +404,13 @@ static func draw_play(m) -> void:
 		bh = 58.0
 	var y := stage.position.y + 2.0
 	for b in banners:
-		var r := Rect2(stage.position.x + 4.0, y, stage.size.x - 8.0, bh)
+		var rw := stage.size.x - 8.0
+		if m.layout_kind == "land" and m.ui.has("bubble"):
+			# 橫式畫面：不要蓋到右上角的大廚對話框
+			var bb: Rect2 = m.ui["bubble"]
+			if bb.size.x > 0.0 and bb.position.x > stage.position.x + 200.0:
+				rw = minf(rw, bb.position.x - stage.position.x - 12.0)
+		var r := Rect2(stage.position.x + 4.0, y, rw, bh)
 		if b == "order":
 			_draw_order(m, r, o)
 		else:
