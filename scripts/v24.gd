@@ -379,27 +379,7 @@ static func draw_play(m) -> void:
 		var sz: float = minf(stage.size.x, stage.size.y) * (0.62 if is_flare else 0.78)
 		var c := stage.get_center() + Vector2(0, -stage.size.y * (0.08 if is_flare else 0.01))
 		var flick := 0.9 + 0.1 * sin(m.t_anim * 18.0)
-		if not is_flare:
-			# Oil splatter: warm glow and flying oil drops for clear visibility
-			var pulse := 0.55 + 0.25 * sin(m.t_anim * 16.0)
-			var glow: Texture2D = m.tex.get("fx_glow")
-			if glow:
-				m.draw_texture_rect(glow, Rect2(c - Vector2(sz * 0.55, sz * 0.55), Vector2(sz * 1.1, sz * 1.1)), false, Color(1.0, 0.78, 0.18, pulse))
-			if t:
-				m.draw_set_transform(c, 0.0, Vector2(flick, 1.0 / flick))
-				m.draw_texture_rect(t, Rect2(Vector2(-sz, -sz) * 0.5, Vector2(sz, sz)), false, Color(1.25, 1.10, 0.78, 1.0))
-				m.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			for i in range(14):
-				var ph := fmod(m.t_anim * 2.1 + float(i) * 0.19, 1.0)
-				var ang := float(i) * (TAU / 14.0) + sin(float(i) * 3.1) * 0.22
-				var rad := sz * (0.12 + 0.44 * ph)
-				var p := c + Vector2(cos(ang), sin(ang) * 0.78 - 0.18 * ph) * rad
-				var dr := maxf(3.0, sz * (0.032 - 0.018 * ph))
-				var a := (1.0 - ph) * 0.95
-				m.draw_circle(p, dr * 1.45, Color(1.0, 0.58, 0.08, a * 0.55))
-				m.draw_circle(p, dr, Color(1.0, 0.88, 0.35, a))
-				m.draw_circle(p - Vector2(dr * 0.25, dr * 0.25), dr * 0.45, Color(1.0, 1.0, 0.85, a))
-		elif t:
+		if is_flare and t:
 			m.draw_set_transform(c, 0.0, Vector2(flick, 1.0 / flick))
 			m.draw_texture_rect(t, Rect2(Vector2(-sz, -sz * 1.05) * 0.5 - Vector2(0, sz * 0.2), Vector2(sz, sz)), false, Color(1, 1, 1, 0.92))
 			m.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -535,9 +515,59 @@ static func _lidbtn(m, ci, id: String, rect: Rect2, label: String, col: Color, f
 	m.ui["btn_" + id] = rect
 	_cmds(m).append(["btn", rect, label, col, fs])
 
+static func _draw_splatter(m, n: Node2D) -> void:
+	var stage: Rect2 = m.ui.get("stage", Rect2())
+	if stage.size.x <= 0.0:
+		return
+	var top := stage.position.y
+	if m.ui.has("incident_banner"):
+		top = maxf(top, (m.ui["incident_banner"] as Rect2).end.y + 2.0)
+	var area := Rect2(stage.position.x, top, stage.size.x, maxf(40.0, stage.end.y - top))
+	var sz: float = minf(area.size.x * 0.90, area.size.y * 0.98)
+	var c := area.get_center()
+	if m.layout_kind == "land":
+		c.x = stage.get_center().x
+	var flick := 0.96 + 0.04 * sin(m.t_anim * 18.0)
+	var t: Texture2D = m.tex.get("splatter24")
+	var rect := Rect2(Vector2(-sz * 0.5, -sz * 0.5), Vector2(sz, sz))
+	m.ui["splatter_fx"] = Rect2(c - Vector2(sz, sz) * 0.5, Vector2(sz, sz))
+	n.draw_set_transform(c, 0.0, Vector2(flick, 1.0 / flick))
+	if t:
+		var d := maxf(2.0, sz * 0.012)
+		for off in [Vector2(-d, 0), Vector2(d, 0), Vector2(0, -d), Vector2(0, d)]:
+			n.draw_texture_rect(t, Rect2(rect.position + off, rect.size), false, Color(0.25, 0.08, 0.0, 0.85))
+		n.draw_texture_rect(t, rect, false, Color(1.6, 1.45, 1.05, 1.0))
+		n.draw_texture_rect(t, rect, false, Color(1.5, 1.25, 0.75, 0.65))
+	n.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# Burst rings and large droplets
+	for k in range(2):
+		var rp := fmod(m.t_anim * 1.6 + float(k) * 0.5, 1.0)
+		var base := c + Vector2(0, sz * 0.28)
+		n.draw_set_transform(base, 0.0, Vector2(1.0, 0.35))
+		n.draw_arc(Vector2.ZERO, sz * (0.16 + 0.30 * rp), 0, TAU, 48, Color(1.0, 0.72, 0.08, (1.0 - rp) * 0.9), maxf(3.0, sz * 0.018), true)
+		n.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for i in range(24):
+		var ph := fmod(m.t_anim * 1.8 + float(i) * 0.137, 1.0)
+		var ang := float(i) * (TAU / 24.0) + sin(float(i) * 3.1) * 0.12
+		var dir := Vector2(cos(ang), sin(ang) * 0.85)
+		var rad := sz * (0.20 + 0.27 * ph)
+		var p := c + dir * rad
+		var dr := maxf(4.0, sz * (0.038 - 0.016 * ph))
+		p.x = clampf(p.x, area.position.x + dr * 1.5, area.end.x - dr * 1.5)
+		p.y = clampf(p.y, area.position.y + dr * 1.5, area.end.y - dr * 1.5)
+		n.draw_line(p - dir * dr * 2.0, p, Color(0.36, 0.12, 0.0, 0.9), dr * 1.5, true)
+		n.draw_line(p - dir * dr * 2.0, p, Color(1.0, 0.65, 0.0), dr * 0.9, true)
+		n.draw_circle(p, dr * 1.3, Color(0.36, 0.12, 0.0, 0.95))
+		n.draw_circle(p, dr, Color(1.0, 0.72, 0.02))
+		n.draw_circle(p, dr * 0.65, Color(1.0, 0.94, 0.40))
+		n.draw_circle(p - Vector2(dr * 0.25, dr * 0.25), dr * 0.28, Color(1, 1, 0.9))
+
 static func _draw_banner_layer(m, n: Node2D) -> void:
 	if m.screen != "play":
 		return
+	var vv := _v(m)
+	if vv.inc_state == "active" and vv.inc_kind == "splatter":
+		_draw_splatter(m, n)
 	var font: Font = m.font
 	for c in _cmds(m):
 		match str(c[0]):
@@ -847,7 +877,7 @@ static func state(m) -> Dictionary:
 		"order": o, "order_met": v.order_met, "tip": v.tip, "tips_total": int(m.save.get("tips", 0)),
 		"tips_by_dish": m.save.get("tips_by_dish", {}), "orders_met": int(m.save.get("orders_met", 0)),
 		"incident_allowed": incidents_allowed(m) if not m.S.is_empty() else false,
-		"incident": v.inc_state, "incident_kind": v.inc_kind, "incident_t": v.inc_t,
+		 "splatter_visible": bool(m.ui.has("splatter_fx")), "incident": v.inc_state, "incident_kind": v.inc_kind, "incident_t": v.inc_t,
 		"incident_count": v.inc_count, "incident_failed": v.inc_failed, "incident_handled": v.inc_handled,
 		"lid_t": v.lid_t, "share_state": v.share_state, "share_count": v.share_count, "share_bytes": v.share_bytes,
 		"banner_visible": bool(m.get_node_or_null("v24_banners") and m.get_node("v24_banners").visible), "plate_t": v.plate_t, "save_v24": bool(m.save.get("v24", false)),

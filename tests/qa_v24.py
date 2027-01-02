@@ -362,6 +362,11 @@ async def test_sizes(br):
             await enter(pg, 'chicken', 'battle')
             await press(pg, 'chicken_in')
             st = await burn_long(pg)
+            st = await wait_real(pg, lambda s: 'splatter_fx' in s['ui'], 5)
+            chk(st['v24']['incident_kind'] == 'splatter' and st['v24'].get('splatter_visible', False) and 'splatter_fx' in st['ui'],
+                f'{sname}_{lang} 油爆效果顯示在食材上方')
+            if 'splatter_fx' in st['ui']:
+                chk(_inside(st['ui']['splatter_fx'], st['ui']['stage']), f'{sname}_{lang} 油爆效果在烹飪區內')
             await shot(pg, f'incident_{sname}_{lang}')
             if st['v24']['incident'] == 'active':
                 await press(pg, 'lid24')
@@ -371,6 +376,7 @@ async def test_sizes(br):
             st = await wait_real(pg, lambda s: s['v24']['plate_t'] >= 0.30, 10)
             p_ui = st.get('ui') or {}
             pr, dr, orr = p_ui.get('plate_rect'), p_ui.get('dish_photo_rect'), p_ui.get('order_result')
+            chk(bool(pr) and bool(dr) and bool(orr), f'{sname}_{lang} 擺盤白盤、成品圖與點單橫幅均存在')
             if pr and dr:
                 chk(_inside(pr, dr), f'{sname}_{lang} 擺盤白盤不超出成品圖 plate={pr} dish={dr}')
             if pr and orr:
@@ -467,6 +473,41 @@ async def test_temp_gauge(br):
     g = st.get('gauge_qa') or {}
     chk(g.get('status') == '危險' and g.get('color') == 'ff5a4a' and g.get('over') is True,
         f"三杯雞教學 {st.get('s_pan', 0):.0f}°C 顯示紅字危險 (gauge={g})")
+    # All dishes, phases and modes: temperature, text, status colour and bar colour agree.
+    rows = await pg.evaluate('__ch.gauge_sweep()')
+    bad = []
+    for g in rows:
+        pan, lo, hi = g['pan'], g['zone'][0], g['zone'][1]
+        danger = g['status'] == '危險'
+        ok = g['over'] == danger
+        if danger:
+            ok = ok and g['color'] == 'ff5a4a' and pan > hi
+        elif lo <= pan <= hi:
+            ok = ok and g['bar'] == '35c46a'
+            if g['mode'] == 'tutorial':
+                ok = ok and g['status'] == '安全' and g['color'] == '6dff7f'
+        elif pan < lo:
+            ok = ok and g['bar'] == '3a9be0'
+            if g['mode'] == 'tutorial':
+                ok = ok and g['status'] == '偏低'
+        else:
+            ok = ok and g['bar'] == 'ffb04a'
+            if g['mode'] == 'tutorial':
+                ok = ok and g['status'] == '偏高'
+        if pan >= hi + 12:
+            ok = ok and danger
+        if g['burn'] >= 0 and pan > g['burn']:
+            ok = ok and danger
+        if danger:
+            ok = ok and g['bar'] == 'f02a1a'
+        if g['dish'] == 'steak' and pan >= 225:
+            ok = ok and danger
+        if not ok:
+            bad.append(g)
+    covered = {(g['dish'], g['mode']) for g in rows}
+    chk(len(covered) == len(ORDER) * 3 and not bad,
+        f'全部料理／階段／模式溫度條 {len(rows)} 組，{len(covered)} 道菜模式組合；不符 {len(bad)} {bad[:3]}')
+
     await ctx.close()
 
 async def main():

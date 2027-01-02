@@ -4208,7 +4208,7 @@ func _draw_horizontal_gauge(r: Rect2) -> void:
 	var bar := Rect2(r.position.x + 18, r.position.y + r.size.y * 0.62, r.size.x - 36, maxf(12.0, r.size.y * 0.24))
 	var segs := 32
 	for i in range(segs):
-		draw_rect(Rect2(bar.position.x + bar.size.x * float(i) / segs, bar.position.y, bar.size.x / segs + 1, bar.size.y), _temp_color(float(i) / segs))
+		draw_rect(Rect2(bar.position.x + bar.size.x * float(i) / segs, bar.position.y, bar.size.x / segs + 1, bar.size.y), _temp_color_at(lerpf(20.0, 250.0, (float(i) + 0.5) / segs), zone, float(gs.danger_t)))
 	draw_rect(bar, Color(1,1,1,0.7), false, 2)
 	var lo: float = _temp_range()[0]
 	var hi: float = _temp_range()[1]
@@ -4281,11 +4281,12 @@ func _draw_gauge(r: Rect2) -> void:
 		"label_w": _tw(tr_(title), tfs) + 8.0, "label_fs": tfs, "bar_h": bh, "bar": bh >= 30.0, "compact": compact, "status": ""}
 	if bh < 30:
 		return
-	# 漸層：下藍→綠→黃→橘→紅
+	var zone := _safe_zone()
+	var gs := _gauge_status(zone)
 	var segs := 24
 	for i in range(segs):
-		var f := 1.0 - float(i) / segs
-		var col := _temp_color(f)
+		var f := 1.0 - (float(i) + 0.5) / segs
+		var col := _temp_color_at(lerpf(20.0, 250.0, f), zone, float(gs.danger_t))
 		draw_rect(Rect2(bx, top + bh * float(i) / segs, bw, bh / segs + 1), col)
 	draw_rect(Rect2(bx, top, bw, bh), Color(1, 1, 1, 0.7), false, 2)
 	var lo: float = _temp_range()[0]
@@ -4293,8 +4294,6 @@ func _draw_gauge(r: Rect2) -> void:
 	var frac := clampf((S.pan - lo) / (hi - lo), 0, 1)
 	var my := bot - bh * frac
 	# 安全區
-	var zone := _safe_zone()
-	var gs := _gauge_status(zone)
 	var zpl := 0.5 + 0.5 * sin(t_anim * 6.0)
 	var over: bool = gs.over
 	if over:
@@ -4327,6 +4326,16 @@ func _draw_gauge(r: Rect2) -> void:
 	else:
 		txt_center(status, Rect2(r.position.x, r.end.y - sfs * 2.3, r.size.x, sfs * 1.3), sfs, scol, 5)
 		txt_center(HEAT_NAMES[S.heat] if mode == "tutorial" else "", Rect2(r.position.x, r.end.y - sfs * 1.15, r.size.x, sfs * 1.1), maxi(int(sfs * 0.85), 24), Color("ffe9b0"), 4)
+
+# Colour each part of the bar for this dish and phase.
+func _temp_color_at(temp: float, zone: Array, danger_t: float) -> Color:
+	if temp >= danger_t:
+		return Color("f02a1a")
+	if temp < float(zone[0]):
+		return Color("3a9be0")
+	if temp <= float(zone[1]):
+		return Color("35c46a")
+	return Color("ffb04a")
 
 func _temp_color(f: float) -> Color:
 	if f < 0.25: return Color("3a7bff").lerp(Color("35c46a"), f / 0.25)
@@ -4746,7 +4755,8 @@ func _setup_js() -> void:
 	w.__chCall = _js_cb
 	JavaScriptBridge.eval("""
 	window.__ch = {
-	  state: function(){ window.__chCall('state'); return JSON.parse(window.__chState || '{}'); },
+	  gauge_sweep: function(){ window.__chCall('gauge_sweep'); return JSON.parse(window.__chGaugeSweep || '[]'); },
+  state: function(){ window.__chCall('state'); return JSON.parse(window.__chState || '{}'); },
 	  press: function(id){ window.__chCall('press:' + id); },
 	  step: function(sec){ window.__chCall('step:' + sec); },
 	  qa: function(o){ window.__chCall('qa:' + JSON.stringify(o)); },
@@ -4757,8 +4767,56 @@ func _setup_js() -> void:
 	};
 	""", true)
 
+func _qa_gauge_sweep() -> Array:
+	var saved_s: Dictionary = S
+	var saved_mode = mode
+	var rows := []
+	for md in ["tutorial", "battle", "timeattack"]:
+		mode = md
+		for d in DISHES:
+			var id: String = d.id
+			var variants: Array = [{}]
+			if id == "steak":
+				variants = [{"flips": 0, "butter": false}, {"flips": 1, "butter": false}, {"flips": 1, "butter": true}, {"flips": 1, "butter": false, "face": 1, "side_b": 1.4}]
+			elif id == "chicken":
+				variants = [{"food": false, "core": 20.0}, {"food": true, "core": 75.0}]
+			elif id == "gyoza":
+				variants = [{"water": 0.0}, {"water": 0.5}]
+			elif id == "ribs":
+				variants = [{"sauced": false}, {"sauced": true}]
+			elif id == "brulee":
+				variants = []
+				for stg in [0, 1, 2, 3, 4, 5, 7]:
+					variants.append({"stage": stg})
+			elif DishesNew.has(id):
+				variants = []
+				for stp in range(DishesNew.DEF[id].phases.size() + 1):
+					variants.append({"step": stp})
+			for vi in range(variants.size()):
+				S = {"dish": id, "heat": 2, "pan": 20.0, "oil": false, "food": false, "burn": 0.0, "prog": 0.0,
+					"surf": 0.0, "flips": 0, "butter": false, "face": 0, "side_a": 0.0, "side_b": 0.0, "core": 20.0, "water": 0.0, "step": 0, "sauced": false, "stage": 0, "curdle": 0.0, "caramel": 0.0}
+				S.merge(variants[vi], true)
+				var zone := _safe_zone()
+				var temps := [20.0, float(zone[0]) - 1.0, float(zone[0]), (float(zone[0]) + float(zone[1])) * 0.5, float(zone[1]), float(zone[1]) + 1.0, float(zone[1]) + 12.0, 210.0, 220.0, 225.0, 232.0, 250.0]
+				var burn_at := -1.0
+				if DishesNew.has(id) and not DishesNew.cur(S).is_empty():
+					burn_at = float(DishesNew.cur(S).burn)
+					temps.append(burn_at + 0.5)
+				for temp in temps:
+					S.pan = temp
+					var g := _gauge_status(zone)
+					rows.append({"dish": id, "mode": md, "variant": vi, "pan": temp, "zone": zone, "burn": burn_at,
+						"status": g.status, "color": (g.scol as Color).to_html(false), "over": g.over,
+						"bar": _temp_color_at(temp, zone, float(g.danger_t)).to_html(false), "text": tr_(str(g.status))})
+	S = saved_s
+	mode = saved_mode
+	return rows
+
 func _js_call(args: Array) -> void:
 	var cmd := str(args[0])
+	if cmd == "gauge_sweep":
+		JavaScriptBridge.eval("window.__chGaugeSweep = %s;" % JSON.stringify(JSON.stringify(_qa_gauge_sweep())), true)
+		return
 	if cmd.begins_with("press:"):
 		unlock_audio()
 		_press(cmd.substr(6))
